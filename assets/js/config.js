@@ -191,20 +191,20 @@ window.DARAK_CONFIG = {
     show_prices: true,           // false → shows "اتصل للسعر" everywhere
     whatsapp_float: true,        // floating WhatsApp button
 
-    /* The passcode on staff.html, as a SHA-256 hash so it is not sitting
-       in the repository in plain sight.
+    /* The passcode on staff.html.
 
-       CHANGE THIS. The value below is the placeholder "darak-madinaty"
-       and it is written down in README.md, which makes it public. To set
-       your own, run this and paste the result here:
-
-         python -c "import hashlib,getpass;print(hashlib.sha256(getpass.getpass('new passcode: ').encode()).hexdigest())"
-
-       Read the header of assets/js/account.js before relying on this for
-       anything. It keeps a passer-by out of a tool that would only
-       confuse them. It is not security, and it cannot be: every line of
-       this file is downloaded by every visitor. What actually stops an
-       outsider publishing a listing is push access to the repository. */
-    staff_passcode_sha256: '4e5441bc28244a9b2bdb48c773e2e2b4ef6125fe15ea8fd7c4fc53221f587a76'
+       Set it with:  python tools/set-passcode.py
+       The passcode itself is never stored here -- only PBKDF2-HMAC-SHA256
+       of it, with the random salt below and 250000 iterations. See the
+       header of tools/set-passcode.py for why it is not a plain hash, and
+       the header of assets/js/account.js for what this gate is and is not.
+       It keeps a passer-by out of a tool that would only confuse them. What
+       actually stops an outsider publishing a listing is push access to the
+       repository. */
+    staff_passcode: {
+      salt: 'd4f607656d0cb2d418224cd571ed8dd8',
+      iterations: 250000,
+      hash: 'b6d02d52a567bf7cadcb6485f032b03994fa09fa858f08b65c86c56fafb31b0b'
+    }
   }
 };

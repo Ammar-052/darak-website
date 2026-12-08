@@ -32,7 +32,7 @@ darak-website/
 ├── about.html            Company story, services, a guide to Madinaty's groups
 ├── contact.html          Contact form, phones, offices, hours
 ├── add-property.html     "List your unit" — owner form with instalment fields
-├── owners.html           Owner area — your units, the reference, more photos
+├── owners.html           Owner area — your requests, where each one got to
 ├── staff.html            Darak's own door: the listing tool and the catalogue
 ├── admin.html            The listing form itself (reached through staff.html)
 ├── 404.html              Not-found page
@@ -54,9 +54,14 @@ darak-website/
         ├── staff.js      The staff area
         ├── properties.js Listing page
         └── property.js   Single unit page
-└── tests/
-    ├── filter-check.html  Open this in a browser to check the search
-    └── filter-check.js    The filter rules, implemented a second time
+├── tests/
+│   ├── filter-check.html  Open this in a browser to check the search
+│   └── filter-check.js    The filter rules, implemented a second time
+├── tools/
+│   ├── build-data.py      Rebuilds data.js from the Property Finder export
+│   ├── check-photos.py    Asks the CDN whether the photos still serve
+│   └── set-passcode.py    Sets the staff passcode (§ 4c)
+└── bump-version.py        Re-stamps every ?v= so nobody gets a stale script
 ```
 
 The two files with a ⭐ are the only ones you normally need to touch.
@@ -353,17 +358,37 @@ section 5C has the note on Supabase, which is where that starts.
 
 ### Changing the staff passcode
 
-The placeholder is `darak-madinaty`, and because it is written here it is
-public. Set your own:
-
 ```
-python -c "import hashlib,getpass;print(hashlib.sha256(getpass.getpass('new passcode: ').encode()).hexdigest())"
+python tools/set-passcode.py             # type your own, twice, hidden
+python tools/set-passcode.py --random    # generate one and save it locally
 ```
 
-Paste the hash into `staff_passcode_sha256` in `assets/js/config.js`. A
-six-character code is brute-forced out of a hash in seconds by anybody who
-cares to, so the hash is there to stop a passer-by reading it over your
-shoulder in the page source — nothing more.
+Either way the tool writes a fresh random salt and the PBKDF2 of the
+passcode into `assets/js/config.js`. **The passcode itself is never written
+to the repository.** With `--random` it goes to `STAFF-PASSCODE.local`,
+which `.gitignore` already excludes — that file is the only copy, so put it
+somewhere you will still have it when you change machines.
+
+Then `python bump-version.py`, commit and push.
+
+#### Why PBKDF2 and not a plain hash
+
+`config.js` is downloaded by every visitor, so whatever checks the passcode
+is public either way. The question is only what that public value costs to
+attack. A plain SHA-256 costs nothing: a graphics card tries billions of
+guesses a second and a passcode built out of the company name falls in well
+under a second.
+
+The stored value is PBKDF2-HMAC-SHA256, random salt, 250,000 iterations.
+The salt kills rainbow tables; the iterations make each guess cost about a
+millisecond, so the same attack takes weeks rather than seconds. Signing in
+takes about 40 ms, which nobody notices.
+
+That is the whole of the improvement, and it is worth saying what it is not.
+This is still not authentication and it cannot be, for the reason the header
+of `assets/js/account.js` gives at length: there is no server. It keeps a
+passer-by out of a tool that would only confuse them. What actually stops an
+outsider publishing a listing is push access to this repository.
 
 ---
 
@@ -621,8 +646,9 @@ Three routes, cheapest first:
 - [ ] **Google Business Profile** — also in **[GOOGLE.md](GOOGLE.md)**. For an
       agent working one compound this is probably worth more than ordinary
       search results: it is what puts Darak on Maps.
-- [ ] **Change the staff passcode** — the placeholder `darak-madinaty` is
-      written down in § 4c, which makes it public
+- [x] **Change the staff passcode** — done: PBKDF2 with a fresh salt, and
+      the passcode itself is in `STAFF-PASSCODE.local`, never in git. Run
+      `python tools/set-passcode.py` to change it again (§ 4c)
 - [ ] Confirm the working hours and the walk-in office with Darak (see § 3)
 - [ ] Connect a lead destination (section 5) and **send a test enquiry end to end**
 - [ ] Review the Madinaty text on `about.html`, then remove the `dev-note` box

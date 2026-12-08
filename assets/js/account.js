@@ -281,19 +281,66 @@ window.DARAK_ACCOUNT = (function () {
       .map(b => b.toString(16).padStart(2, '0')).join('');
   }
 
+  /* Bytes out of a hex string, for the salt. */
+  function unhex(hex) {
+    const out = new Uint8Array(String(hex || '').length / 2);
+    for (let i = 0; i < out.length; i++) out[i] = parseInt(hex.substr(i * 2, 2), 16);
+    return out;
+  }
+
+  /**
+   * PBKDF2-HMAC-SHA256, the same derivation tools/set-passcode.py does.
+   *
+   * Why not the plain sha256() above: config.js is downloaded by every
+   * visitor, so whatever this compares against is public. A graphics card
+   * tries billions of SHA-256 guesses a second, and a passcode built out of
+   * the company name falls in under a second. The salt kills rainbow
+   * tables and the iterations make each guess cost about a millisecond, so
+   * the same attack takes weeks instead. That is the whole improvement --
+   * it does not make this authentication, and nothing here pretends it is.
+   */
+  async function pbkdf2(passcode, saltHex, iterations) {
+    const key = await window.crypto.subtle.importKey(
+      'raw', new TextEncoder().encode(passcode), 'PBKDF2', false, ['deriveBits']);
+    const bits = await window.crypto.subtle.deriveBits(
+      { name: 'PBKDF2', salt: unhex(saltHex), iterations: iterations, hash: 'SHA-256' },
+      key, 256);
+    return Array.from(new Uint8Array(bits))
+      .map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  /* Compare without leaking how much of the value matched through timing.
+     Not that it matters when both strings are already public -- but a
+     comparison people may copy into somewhere it does matter should be the
+     right one. */
+  function sameSecret(a, b) {
+    if (a.length !== b.length) return false;
+    let diff = 0;
+    for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+    return diff === 0;
+  }
+
   async function signInStaff(passcode) {
-    const want = (window.DARAK_CONFIG &&
-                  window.DARAK_CONFIG.options &&
-                  window.DARAK_CONFIG.options.staff_passcode_sha256) || '';
+    const o = (window.DARAK_CONFIG && window.DARAK_CONFIG.options) || {};
+    const pc = o.staff_passcode;
+    /* staff_passcode_sha256 is what this used before tools/set-passcode.py
+       existed. Still accepted so an older config keeps working, but
+       set-passcode.py replaces it the first time it is run. */
+    const legacy = o.staff_passcode_sha256 || '';
+    const want = (pc && pc.hash) || legacy;
     if (!want) return { ok: false, why: 'unset' };
     if (!window.crypto || !window.crypto.subtle) return { ok: false, why: 'nocrypto' };
+
+    const typed = String(passcode || '').trim();
     let got;
     try {
-      got = await sha256(String(passcode || '').trim());
+      got = (pc && pc.hash)
+        ? await pbkdf2(typed, pc.salt, Number(pc.iterations) || 250000)
+        : await sha256(typed);
     } catch (e) {
       return { ok: false, why: 'nocrypto' };
     }
-    if (got !== want) return { ok: false, why: 'wrong' };
+    if (!sameSecret(got, want)) return { ok: false, why: 'wrong' };
     set(KEY_ROLE, STAFF);
     set(KEY_WHO, JSON.stringify({ display: 'Darak', since: new Date().toISOString() }));
     announce();

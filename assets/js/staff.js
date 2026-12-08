@@ -230,8 +230,8 @@
       }
       if (res.why === 'unset') {
         fail(form, ar()
-          ? 'لم يُضبط رمز الفريق بعد — اضبط staff_passcode_sha256 في assets/js/config.js.'
-          : 'No staff passcode is set — set staff_passcode_sha256 in assets/js/config.js.');
+          ? 'لم يُضبط رمز الفريق بعد — شغّل python tools/set-passcode.py'
+          : 'No staff passcode is set — run python tools/set-passcode.py');
       } else if (res.why === 'nocrypto') {
         /* crypto.subtle is only available over https (and on localhost).
            Opening the file with file:// gives no SubtleCrypto at all, and
