@@ -1014,6 +1014,7 @@ input[type="range"] { width: 100%; accent-color: var(--brand-600); }
   unicode-bidi: isolate;
   text-align: start;
 }
+.range__hint { margin: .45rem 0 0; }
 .range__unit {
   flex: 0 0 auto;
   padding-block-end: .62rem;

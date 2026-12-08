@@ -116,17 +116,29 @@
       return {
         lo: Math.max(0, Math.floor(b.min / step) * step),
         hi: Math.ceil(b.max / step) * step,
-        step: step
+        step: step, raw: b
       };
     }
     const b = DARAK.priceBounds({ group: state.group });
-    if (!b) return { lo: 0, hi: isRent() ? 100000 : 10000000, step: isRent() ? 1000 : 100000 };
+    if (!b) return { lo: 0, hi: isRent() ? 100000 : 10000000, step: isRent() ? 1000 : 100000, raw: null };
     const step = priceStep(b.max);
     return {
       lo: Math.max(0, Math.floor(b.min / step) * step),
       hi: Math.ceil(b.max / step) * step,
-      step: step
+      step: step, raw: b
     };
+  }
+
+  /* "Currently listed: 5.4M – 62M EGP". The slider's own end stops are rounded
+     to a tidy step, so they are not the real spread; this line is, and it
+     answers "what have you actually got?" before anyone drags anything. */
+  function rangeHint(kind, b) {
+    if (!b.raw) return '';
+    const lbl = I18N.lang === 'ar' ? 'المعروض حاليًا:' : 'Currently listed:';
+    const txt = kind === 'area'
+      ? I18N.num(b.raw.min) + ' – ' + I18N.num(b.raw.max) + ' ' + (I18N.lang === 'ar' ? 'م²' : 'm²')
+      : I18N.money(b.raw.min, { short: true, bare: true }) + ' – ' + I18N.money(b.raw.max, { short: true });
+    return '<p class="range__hint u-small u-muted">' + lbl + ' ' + DARAK.esc(txt) + '</p>';
   }
 
   const PRESETS = {
@@ -270,6 +282,7 @@
             ' step="' + b.step + '" value="' + (state[maxKey] || '') + '" placeholder="' + b.hi + '"></label>' +
           '<span class="range__unit">' + unit + '</span>' +
         '</div>' +
+        rangeHint(kind, b) +
       '</div>';
   }
 
