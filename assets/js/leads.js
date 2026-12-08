@@ -1,0 +1,243 @@
+/* =============================================================================
+   DARAK — LEAD CAPTURE
+   =============================================================================
+   Every enquiry form on the site goes through this one file, so connecting a
+   cloud backend later means changing `leads.mode` in config.js — not touching
+   any page.
+
+   WHAT HAPPENS TODAY (mode: 'local')
+     1. The form is validated (Egyptian mobile format included).
+     2. The lead is saved in this browser under the key "darak_leads", so a
+        demo never loses an enquiry.
+     3. The visitor is shown a confirmation and offered a WhatsApp hand-off
+        with the whole enquiry pre-written.
+
+   To read the saved leads at any time, open the browser console and run:
+        DARAK_LEADS.list()          → array of leads
+        DARAK_LEADS.exportCsv()     → downloads them as a CSV file
+        DARAK_LEADS.clear()         → wipes them
+
+   SWITCHING TO A REAL BACKEND — see README.md § "Connecting the cloud".
+   ========================================================================== */
+
+const DARAK_LEADS = (function () {
+  const KEY = 'darak_leads';
+  const cfg = () => window.DARAK_CONFIG.leads;
+
+  /* ------------------------------ storage ------------------------------- */
+  function list() {
+    try { return JSON.parse(localStorage.getItem(KEY) || '[]'); }
+    catch (e) { return []; }
+  }
+  function save(lead) {
+    try {
+      const all = list();
+      all.unshift(lead);
+      localStorage.setItem(KEY, JSON.stringify(all.slice(0, 500)));
+    } catch (e) { /* private mode / storage full — the send still happens */ }
+  }
+  function clear() { try { localStorage.removeItem(KEY); } catch (e) {} return 'cleared'; }
+
+  function exportCsv() {
+    const all = list();
+    if (!all.length) { alert('No saved leads yet.'); return; }
+    const cols = ['received_at', 'form', 'name', 'phone', 'email', 'purpose', 'city', 'type',
+      'budget', 'beds', 'property_code', 'message', 'page', 'lang'];
+    const cell = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+    const csv = [cols.join(',')]
+      .concat(all.map(l => cols.map(c => cell(l[c])).join(',')))
+      .join('\r\n');
+    const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'darak-leads-' + new Date().toISOString().slice(0, 10) + '.csv';
+    a.click();
+    URL.revokeObjectURL(a.href);
+    return all.length + ' leads exported';
+  }
+
+  /* ----------------------------- validation ----------------------------- */
+  // Accepts 01X XXXX XXXX (Egypt) or an international number with country code.
+  function validPhone(v) {
+    const d = String(v || '').replace(/[^\d+]/g, '');
+    if (/^01[0125]\d{8}$/.test(d)) return true;              // 11-digit local
+    if (/^(\+?20)1[0125]\d{8}$/.test(d)) return true;        // +20 form
+    if (/^\+?\d{9,15}$/.test(d)) return true;                // other countries
+    return false;
+  }
+
+  function validate(form) {
+    let ok = true;
+    form.querySelectorAll('.err').forEach(e => e.remove());
+    form.querySelectorAll('.is-bad').forEach(e => e.classList.remove('is-bad'));
+
+    form.querySelectorAll('[required]').forEach(el => {
+      if (!String(el.value || '').trim()) { fail(el, I18N.t('required')); ok = false; }
+    });
+    const phone = form.querySelector('[name="phone"]');
+    if (phone && String(phone.value).trim() && !validPhone(phone.value)) {
+      fail(phone, I18N.t('bad_phone')); ok = false;
+    }
+    return ok;
+  }
+
+  function fail(el, msg) {
+    el.classList.add('is-bad');
+    const e = document.createElement('span');
+    e.className = 'err';
+    e.textContent = msg;
+    (el.closest('.field') || el.parentNode).appendChild(e);
+    if (!document.querySelector('.is-bad:focus')) el.focus();
+  }
+
+  /* ------------------------------ payload ------------------------------- */
+  function collect(form, extra) {
+    const data = {};
+    new FormData(form).forEach((v, k) => { data[k] = typeof v === 'string' ? v.trim() : v; });
+    return Object.assign({
+      received_at: new Date().toISOString(),
+      form: form.getAttribute('data-lead-form') || 'generic',
+      page: location.pathname + location.search,
+      lang: I18N.lang,
+      referrer: document.referrer || ''
+    }, data, extra || {});
+  }
+
+  /* --------------------------- WhatsApp text ---------------------------- */
+  function whatsappText(lead) {
+    const L = I18N.lang === 'ar';
+    const lines = [L ? 'طلب جديد من موقع داراك' : 'New enquiry from the Darak website', ''];
+    const row = (labAr, labEn, val) => { if (val) lines.push((L ? labAr : labEn) + ': ' + val); };
+    row('الاسم', 'Name', lead.name);
+    row('الموبايل', 'Phone', lead.phone);
+    row('البريد', 'Email', lead.email);
+    row('كود الوحدة', 'Unit ref', lead.property_code);
+    row('الغرض', 'Purpose', lead.purpose && DARAK.label(DARAK.data().purposes, lead.purpose));
+    row('المدينة', 'City', lead.city && DARAK.label(DARAK.data().cities, lead.city));
+    row('النوع', 'Type', lead.type && DARAK.typeLabel(lead.type));
+    row('الميزانية', 'Budget', lead.budget && I18N.money(lead.budget));
+    row('غرف', 'Bedrooms', lead.beds);
+    if (lead.message) { lines.push(''); lines.push(lead.message); }
+    return lines.join('\n');
+  }
+
+  /* ------------------------------ senders ------------------------------- */
+  async function send(lead) {
+    const c = cfg();
+
+    if (c.mode === 'formspree' && c.formspree_id) {
+      const r = await fetch('https://formspree.io/f/' + c.formspree_id, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(lead)
+      });
+      if (!r.ok) throw new Error('formspree ' + r.status);
+      return 'sent';
+    }
+
+    if (c.mode === 'sheets' && c.sheets_url) {
+      // Google Apps Script web apps don't send CORS headers, so this is a
+      // fire-and-forget post: the row lands in the sheet, the browser can't
+      // read the reply. See README for the 12-line script.
+      await fetch(c.sheets_url, {
+        method: 'POST', mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(lead)
+      });
+      return 'sent';
+    }
+
+    if (c.mode === 'supabase' && c.supabase.url && c.supabase.anon_key) {
+      const r = await fetch(c.supabase.url.replace(/\/$/, '') + '/rest/v1/' + c.supabase.table, {
+        method: 'POST',
+        headers: {
+          apikey: c.supabase.anon_key,
+          Authorization: 'Bearer ' + c.supabase.anon_key,
+          'Content-Type': 'application/json',
+          Prefer: 'return=minimal'
+        },
+        body: JSON.stringify(lead)
+      });
+      if (!r.ok) throw new Error('supabase ' + r.status);
+      return 'sent';
+    }
+
+    if (c.mode === 'custom' && c.custom_endpoint) {
+      const r = await fetch(c.custom_endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(lead)
+      });
+      if (!r.ok) throw new Error('endpoint ' + r.status);
+      return 'sent';
+    }
+
+    return 'local';   // no backend configured yet
+  }
+
+  /* ------------------------------ success UI ---------------------------- */
+  function showSuccess(form, lead, state) {
+    const box = form.parentNode.querySelector('.form-ok') ||
+                document.querySelector('[data-lead-ok]');
+    const waHref = DARAK.waLink(whatsappText(lead));
+
+    if (box) {
+      box.innerHTML =
+        '<b>' + I18N.t('lead_ok_title') + '</b>' +
+        '<p>' + I18N.t('lead_ok_body') +
+          (state === 'local' ? ' <span class="u-small u-muted">(' + I18N.t('saved_offline') + ')</span>' : '') +
+        '</p>' +
+        (window.DARAK_CONFIG.leads.also_whatsapp
+          ? '<a class="btn btn--wa btn--sm" href="' + waHref + '" target="_blank" rel="noopener">' +
+            DARAK.icon('whatsapp') + I18N.t('lead_wa') + '</a>'
+          : '');
+      box.setAttribute('data-show', 'true');
+      form.hidden = true;
+      box.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    } else {
+      DARAK.toast(I18N.t('lead_ok_title'));
+      form.reset();
+    }
+  }
+
+  /* -------------------------------- submit ------------------------------ */
+  async function submit(form, extra) {
+    if (!validate(form)) return false;
+
+    const btn = form.querySelector('[type="submit"]');
+    const original = btn ? btn.innerHTML : '';
+    if (btn) { btn.disabled = true; btn.textContent = I18N.t('sending'); }
+
+    const lead = collect(form, extra);
+    save(lead);                      // always keep a local copy first
+
+    let state = 'local';
+    try {
+      state = await send(lead);
+    } catch (err) {
+      console.warn('[Darak] lead send failed, kept locally:', err);
+      DARAK.toast(I18N.t('lead_err'));
+    }
+
+    if (btn) { btn.disabled = false; btn.innerHTML = original; }
+    showSuccess(form, lead, state);
+    return true;
+  }
+
+  /* Wire every <form data-lead-form="..."> on the page automatically. */
+  function init() {
+    document.querySelectorAll('form[data-lead-form]').forEach(form => {
+      form.setAttribute('novalidate', '');
+      form.addEventListener('submit', e => {
+        e.preventDefault();
+        const extra = {};
+        if (form.dataset.propertyCode) extra.property_code = form.dataset.propertyCode;
+        submit(form, extra);
+      });
+    });
+  }
+
+  return { init, submit, list, clear, exportCsv, validPhone, whatsappText };
+})();
+
+window.DARAK_LEADS = DARAK_LEADS;

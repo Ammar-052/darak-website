@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-en="List your unit | Free valuation in Madinaty | Darak">أضف عقارك | تقييم مجاني لوحدتك في مدينتي | داراك</title>
+<meta name="description" content="اعرض وحدتك في مدينتي مع داراك: تقييم مجاني من أسعار تعاقدات حقيقية، تصوير احترافي، وإدارة كاملة للمالكين بالخارج.">
+<meta name="theme-color" content="#0A3526">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body>
+<a class="skip-link" href="#main" data-en="Skip to content">تجاوز إلى المحتوى</a>
+
+<div class="topbar">
+  <div class="container">
+    <a class="topbar__item" data-cfg-tel href="tel:"><i data-icon="phone"></i><span data-cfg-phone></span></a>
+    <span class="topbar__item topbar__item--hours"><i data-icon="clock"></i><span data-cfg-hours></span></span>
+    <span class="topbar__spacer"></span>
+    <span class="topbar__socials" data-cfg-socials hidden></span>
+    <div class="langswitch" role="group" aria-label="Language">
+      <button type="button" data-lang-btn="ar" aria-pressed="true">عربي</button>
+      <button type="button" data-lang-btn="en" aria-pressed="false">EN</button>
+    </div>
+  </div>
+</div>
+
+<header class="site-header">
+  <div class="container">
+    <a class="brand" href="index.html"><img src="assets/img/logo.svg" alt="داراك" width="240" height="64"></a>
+    <nav class="nav" aria-label="Main">
+      <ul>
+        <li><a href="index.html" data-en="Home">الرئيسية</a></li>
+        <li class="has-mega">
+          <button class="navlink" type="button" aria-expanded="false"><span data-en="Properties">العقارات</span><i class="caret" data-icon="chevron"></i></button>
+          <div class="mega">
+            <div class="mega__grid">
+              <div class="mega__col">
+                <h4 data-en="By purpose">حسب الغرض</h4>
+                <a href="properties.html?purpose=sale_cash" data-en="For sale — cash">للبيع كاش</a>
+                <a href="properties.html?purpose=sale_installment" data-en="For sale — instalments">للبيع بالتقسيط</a>
+                <a href="properties.html?purpose=rent_newlaw" data-en="For rent — new law">للإيجار قانون جديد</a>
+                <a href="properties.html?purpose=rent_furnished" data-en="For rent — furnished">للإيجار مفروش</a>
+              </div>
+              <div class="mega__col">
+                <h4 data-en="By type">حسب النوع</h4>
+                <a href="properties.html?type=apartment" data-en="Apartments">شقق</a>
+                <a href="properties.html?type=villa" data-en="Villas">فيلات</a>
+                <a href="properties.html?type=twinhouse" data-en="Twin houses">توين هاوس</a>
+                <a href="properties.html?type=shop" data-en="Shops">محلات تجارية</a>
+                <a href="properties.html?type=office" data-en="Offices">مكاتب إدارية</a>
+                <a href="properties.html?type=clinic" data-en="Clinics">عيادات</a>
+              </div>
+              <div class="mega__col">
+                <h4 data-en="By area">حسب المنطقة</h4>
+                <a href="properties.html?city=madinaty" data-en="Madinaty">مدينتي</a>
+                <a href="properties.html?city=privado" data-en="Privado">بريفادو</a>
+                <a href="properties.html?city=celia" data-en="Celia">سيليا</a>
+                <a href="properties.html?city=noor" data-en="Noor City">مدينة نور</a>
+                <a href="properties.html?city=rehab" data-en="Al Rehab">الرحاب</a>
+                <a href="properties.html?city=southmed" data-en="South Med">ساوث ميد</a>
+              </div>
+            </div>
+            <div class="mega__foot">
+              <a class="arrowlink" href="properties.html"><span data-en="Browse all units">تصفّح كل الوحدات</span><i data-icon="arrow"></i></a>
+            </div>
+          </div>
+        </li>
+        <li class="has-mega">
+          <button class="navlink" type="button" aria-expanded="false"><span data-en="Madinaty">مدينتي</span><i class="caret" data-icon="chevron"></i></button>
+          <div class="mega"><div class="mega__grid" data-madinaty-menu></div></div>
+        </li>
+        <li><a href="about.html#services" data-en="Services">خدماتنا</a></li>
+        <li><a href="about.html" data-en="About">من نحن</a></li>
+        <li><a href="contact.html" data-en="Contact">تواصل معنا</a></li>
+      </ul>
+    </nav>
+    <div class="header__cta">
+      <a class="btn btn--ghost btn--sm btn--hideable" href="add-property.html" data-en="List your unit">أضف عقارك</a>
+      <a class="btn btn--sm" data-cfg-tel href="tel:"><i data-icon="phone"></i><span data-en="Call now">اتصل الآن</span></a>
+      <button class="burger" type="button" data-drawer-open aria-label="القائمة"><span></span></button>
+    </div>
+  </div>
+</header>
+
+<div class="drawer" data-open="false">
+  <div class="drawer__panel" role="dialog" aria-modal="true" aria-label="القائمة">
+    <div class="drawer__head">
+      <img src="assets/img/logo.svg" alt="داراك" width="180" height="48">
+      <button class="drawer__close" type="button" data-drawer-close aria-label="إغلاق">✕</button>
+    </div>
+    <nav>
+      <ul>
+        <li><a href="index.html" data-en="Home">الرئيسية</a></li>
+        <li><a href="properties.html" data-en="All units">كل الوحدات</a></li>
+        <li data-open="false">
+          <button class="acc" type="button"><span data-en="Areas">المناطق</span><i data-icon="chevron"></i></button>
+          <div class="acc__body" data-areas-drawer></div>
+        </li>
+        <li><a href="about.html#services" data-en="Services">خدماتنا</a></li>
+        <li><a href="about.html" data-en="About">من نحن</a></li>
+        <li><a href="contact.html" data-en="Contact">تواصل معنا</a></li>
+      </ul>
+    </nav>
+    <div class="drawer__cta">
+      <a class="btn btn--block" href="add-property.html" data-en="List your unit">أضف عقارك</a>
+      <a class="btn btn--wa btn--block" data-cfg-wa="" href="#" target="_blank" rel="noopener"><i data-icon="whatsapp"></i><span data-en="WhatsApp">واتساب</span></a>
+    </div>
+  </div>
+</div>
+
+<main id="main">
+
+  <div class="pagehead">
+    <div class="container">
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a href="index.html" data-en="Home">الرئيسية</a><span class="sep">/</span>
+        <span data-en="List your unit">أضف عقارك</span>
+      </nav>
+      <h1 data-en="List your unit with Darak">أضف عقارك مع داراك</h1>
+      <p data-en="Free valuation, professional photos, and we handle the viewings and the developer paperwork.">تقييم مجاني، تصوير احترافي، ونتولى المعاينات وإجراءات الشركة.</p>
+    </div>
+  </div>
+
+  <section class="section">
+    <div class="container">
+      <div class="split">
+        <div id="valuation">
+          <span class="eyebrow" data-en="Why list with us">لماذا تعرض معنا</span>
+          <h2 data-en="Most of our sales come from demand we already hold">معظم بيعاتنا تأتي من طلب موجود لدينا بالفعل</h2>
+          <p data-en="We keep a long list of buyers and tenants waiting for specific groups and models. When a unit comes in, it is often matched before it is ever published — which is faster, and keeps your unit off the open market if you prefer that.">
+            لدينا قائمة طويلة من المشترين والمستأجرين ينتظرون مجموعات ونماذج محددة. وعندما تدخل وحدة جديدة، كثيراً ما تُطابق قبل نشرها — وهو أسرع، ويُبقي وحدتك بعيدة عن السوق المفتوح إن كنت تفضّل ذلك.
+          </p>
+          <ul class="ticks u-mt2">
+            <li><i data-icon="checkcircle"></i><span data-en="A valuation from real contract prices in your phase — not a guess.">تقييم من أسعار تعاقدات حقيقية في مرحلتك — لا تقدير عشوائي.</span></li>
+            <li><i data-icon="checkcircle"></i><span data-en="We screen enquiries, so only serious buyers reach your door.">نفرز الاستفسارات، فلا يصل إلى بابك إلا الجاد.</span></li>
+            <li><i data-icon="checkcircle"></i><span data-en="Professional photography and a full unit write-up at our cost.">تصوير احترافي ووصف كامل للوحدة على حسابنا.</span></li>
+            <li><i data-icon="checkcircle"></i><span data-en="We walk the developer transfer through to the end.">نتابع إجراءات النقل مع الشركة حتى النهاية.</span></li>
+            <li><i data-icon="checkcircle"></i><span data-en="Full management available if you live outside Egypt.">إدارة كاملة متاحة إن كنت تقيم خارج مصر.</span></li>
+          </ul>
+
+          <div class="dev-note u-mt3" data-en="Photo uploads need a server, so this form collects the unit details and a consultant then asks you for photos on WhatsApp. Direct uploads can be added once the site is connected to the cloud — see README.md.">
+            رفع الصور يحتاج سيرفر، لذا يجمع هذا النموذج بيانات الوحدة ثم يطلب منك المستشار الصور على واتساب. ويمكن إضافة الرفع المباشر بعد ربط الموقع بالسحابة — انظر README.md.
+          </div>
+        </div>
+
+        <div>
+          <div class="formcard">
+            <h2 class="u-mt0" data-en="Unit details">بيانات الوحدة</h2>
+            <form data-lead-form="list-unit">
+              <div class="field-row">
+                <div class="field">
+                  <label for="a-name" data-en="Owner name">اسم المالك</label>
+                  <input class="input" id="a-name" name="name" type="text" required>
+                </div>
+                <div class="field">
+                  <label for="a-phone" data-en="Mobile / WhatsApp">الموبايل / واتساب</label>
+                  <input class="input" id="a-phone" name="phone" type="tel" required dir="ltr" placeholder="01xxxxxxxxx">
+                </div>
+              </div>
+
+              <div class="field-row">
+                <div class="field">
+                  <label for="r-purpose" data-en="I want to">أرغب في</label>
+                  <select class="select" id="r-purpose" name="purpose"></select>
+                </div>
+                <div class="field">
+                  <label for="r-type" data-en="Property type">نوع العقار</label>
+                  <select class="select" id="r-type" name="type"></select>
+                </div>
+              </div>
+
+              <div class="field-row">
+                <div class="field">
+                  <label for="r-city" data-en="City / project">المدينة أو المشروع</label>
+                  <select class="select" id="r-city" name="city"></select>
+                </div>
+                <div class="field">
+                  <label for="a-phase" data-en="Phase / group">المرحلة</label>
+                  <select class="select" id="a-phase" name="phase"></select>
+                </div>
+              </div>
+
+              <div class="field-row">
+                <div class="field">
+                  <label for="a-model" data-en="Unit model">نموذج الوحدة</label>
+                  <input class="input" id="a-model" name="model" type="text" placeholder="T14" dir="ltr">
+                </div>
+                <div class="field">
+                  <label for="a-area" data-en="Area (m²)">المساحة (م²)</label>
+                  <input class="input" id="a-area" name="area" type="number" min="0" step="1">
+                </div>
+              </div>
+
+              <div class="field-row">
+                <div class="field">
+                  <label for="a-beds" data-en="Bedrooms">غرف النوم</label>
+                  <input class="input" id="a-beds" name="beds" type="number" min="0" max="12" step="1">
+                </div>
+                <div class="field">
+                  <label for="a-baths" data-en="Bathrooms">الحمامات</label>
+                  <input class="input" id="a-baths" name="baths" type="number" min="0" max="12" step="1">
+                </div>
+              </div>
+
+              <div class="field-row">
+                <div class="field">
+                  <label for="a-floor" data-en="Floor">الدور</label>
+                  <select class="select" id="a-floor" name="floor"></select>
+                </div>
+                <div class="field">
+                  <label for="a-finishing" data-en="Finishing">التشطيب</label>
+                  <select class="select" id="a-finishing" name="finishing"></select>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="a-price" data-en="Asking price / monthly rent (EGP)">السعر المطلوب أو الإيجار الشهري (ج.م)</label>
+                <input class="input" id="a-price" name="budget" type="number" min="0" step="50000">
+              </div>
+
+              <div class="field-row">
+                <div class="field">
+                  <label for="a-paid" data-en="Paid to developer so far (EGP)">المدفوع للشركة حتى الآن (ج.م)</label>
+                  <input class="input" id="a-paid" name="paid_to_developer" type="number" min="0" step="50000">
+                </div>
+                <div class="field">
+                  <label for="a-monthly" data-en="Remaining monthly instalment (EGP)">القسط الشهري المتبقي (ج.م)</label>
+                  <input class="input" id="a-monthly" name="monthly_instalment" type="number" min="0" step="1000">
+                </div>
+              </div>
+
+              <div class="field-row">
+                <div class="field">
+                  <label for="a-years" data-en="Years left on the plan">السنوات المتبقية في التقسيط</label>
+                  <input class="input" id="a-years" name="years_left" type="number" min="0" max="25" step="1">
+                </div>
+                <div class="field">
+                  <label for="a-delivery" data-en="Handover date">تاريخ الاستلام</label>
+                  <input class="input" id="a-delivery" name="delivery_date" type="month">
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="a-notes" data-en="Anything else we should know?">أي تفاصيل أخرى؟</label>
+                <textarea class="textarea" id="a-notes" name="message" rows="3"
+                  placeholder="مثال: فيو حديقة، رووف خاص، الوحدة مؤجرة حتى يونيو"
+                  data-en-placeholder="e.g. garden view, private roof, currently let until June"></textarea>
+              </div>
+
+              <label class="check">
+                <input type="checkbox" name="consent" value="yes" required>
+                <span data-en="I agree that Darak may contact me about this unit and market it on my behalf.">
+                  أوافق على أن تتواصل معي داراك بشأن هذه الوحدة وأن تسوّقها نيابة عني.
+                </span>
+              </label>
+
+              <button class="btn btn--block btn--lg u-mt1" type="submit" data-en="Submit my unit">أرسل بيانات وحدتي</button>
+              <p class="form-note" data-en="No fees to list. Commission is only due on a completed deal, at the rate we agree in writing.">
+                لا توجد رسوم للعرض. العمولة تُستحق فقط عند إتمام الصفقة، بالنسبة المتفق عليها كتابةً.
+              </p>
+            </form>
+            <div class="form-ok" data-show="false"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer__grid">
+      <div class="footer__about">
+        <div class="footer__brand"><img src="assets/img/logo-light.svg" alt="داراك" width="200" height="53"></div>
+        <p data-en="Darak Real Estate — brokerage, investment consulting and property management in Madinaty and the surrounding New Cairo projects.">
+          داراك للتسويق العقاري — وساطة عقارية واستشارات استثمارية وإدارة أملاك في مدينتي والمشروعات المحيطة بالقاهرة الجديدة.
+        </p>
+        <div class="footer__socials" data-cfg-socials hidden></div>
+      </div>
+      <div>
+        <h4 data-en="Explore">تصفّح</h4>
+        <ul>
+          <li><a href="properties.html?purpose=sale_cash" data-en="For sale — cash">للبيع كاش</a></li>
+          <li><a href="properties.html?purpose=sale_installment" data-en="For sale — instalments">للبيع بالتقسيط</a></li>
+          <li><a href="properties.html?purpose=rent_newlaw" data-en="For rent — new law">للإيجار قانون جديد</a></li>
+          <li><a href="properties.html?purpose=rent_furnished" data-en="For rent — furnished">للإيجار مفروش</a></li>
+          <li><a href="properties.html" data-en="All units">كل الوحدات</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4 data-en="How we help">كيف نساعدك</h4>
+        <ul>
+          <li><a href="add-property.html" data-en="List your unit">أضف عقارك</a></li>
+          <li><a href="add-property.html#valuation" data-en="Free valuation">تقييم مجاني</a></li>
+          <li><a href="index.html#calculator" data-en="Instalment calculator">حاسبة التقسيط</a></li>
+          <li><a href="contact.html" data-en="Search help">مساعدة في البحث</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4 data-en="Visit or call us">تواصل معنا</h4>
+        <div data-cfg-offices></div>
+        <ul>
+          <li><a data-cfg-tel href="tel:"><span data-cfg-phone></span></a></li>
+          <li><a data-cfg-email href="mailto:"></a></li>
+          <li><span data-cfg-hours></span></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer__bottom">
+      <span>© <span data-cfg-year></span> <span data-cfg-legal></span>. <span data-en="All rights reserved.">جميع الحقوق محفوظة.</span></span>
+      <span class="u-small" data-en="Prices and availability change daily — please confirm with a consultant.">الأسعار والتوافر تتغير يومياً — يُرجى التأكيد مع المستشار.</span>
+    </div>
+  </div>
+</footer>
+
+<a class="wa-float" href="#" target="_blank" rel="noopener" aria-label="WhatsApp">
+  <i data-icon="whatsapp"></i><span data-en="Chat with us">تحدّث معنا</span>
+</a>
+
+<script src="assets/js/config.js"></script>
+<script src="assets/js/i18n.js"></script>
+<script src="assets/js/data.js"></script>
+<script src="assets/js/ui.js"></script>
+<script src="assets/js/leads.js"></script>
+<script src="assets/js/home.js"></script>
+</body>
+</html>

@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-en="About us | Darak Real Estate in Madinaty">من نحن | داراك للتسويق العقاري في مدينتي</title>
+<meta name="description" content="داراك للتسويق العقاري: تأسست 2004 وفي مدينتي منذ 2010. وساطة عقارية واستشارات استثمارية وإدارة أملاك، ودليل لفهم مجموعات مدينتي ونماذجها.">
+<meta name="theme-color" content="#0A3526">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body>
+<a class="skip-link" href="#main" data-en="Skip to content">تجاوز إلى المحتوى</a>
+
+<div class="topbar">
+  <div class="container">
+    <a class="topbar__item" data-cfg-tel href="tel:"><i data-icon="phone"></i><span data-cfg-phone></span></a>
+    <span class="topbar__item topbar__item--hours"><i data-icon="clock"></i><span data-cfg-hours></span></span>
+    <span class="topbar__spacer"></span>
+    <span class="topbar__socials" data-cfg-socials hidden></span>
+    <div class="langswitch" role="group" aria-label="Language">
+      <button type="button" data-lang-btn="ar" aria-pressed="true">عربي</button>
+      <button type="button" data-lang-btn="en" aria-pressed="false">EN</button>
+    </div>
+  </div>
+</div>
+
+<header class="site-header">
+  <div class="container">
+    <a class="brand" href="index.html"><img src="assets/img/logo.svg" alt="داراك" width="240" height="64"></a>
+    <nav class="nav" aria-label="Main">
+      <ul>
+        <li><a href="index.html" data-en="Home">الرئيسية</a></li>
+        <li class="has-mega">
+          <button class="navlink" type="button" aria-expanded="false"><span data-en="Properties">العقارات</span><i class="caret" data-icon="chevron"></i></button>
+          <div class="mega">
+            <div class="mega__grid">
+              <div class="mega__col">
+                <h4 data-en="By purpose">حسب الغرض</h4>
+                <a href="properties.html?purpose=sale_cash" data-en="For sale — cash">للبيع كاش</a>
+                <a href="properties.html?purpose=sale_installment" data-en="For sale — instalments">للبيع بالتقسيط</a>
+                <a href="properties.html?purpose=rent_newlaw" data-en="For rent — new law">للإيجار قانون جديد</a>
+                <a href="properties.html?purpose=rent_furnished" data-en="For rent — furnished">للإيجار مفروش</a>
+              </div>
+              <div class="mega__col">
+                <h4 data-en="By type">حسب النوع</h4>
+                <a href="properties.html?type=apartment" data-en="Apartments">شقق</a>
+                <a href="properties.html?type=villa" data-en="Villas">فيلات</a>
+                <a href="properties.html?type=twinhouse" data-en="Twin houses">توين هاوس</a>
+                <a href="properties.html?type=shop" data-en="Shops">محلات تجارية</a>
+                <a href="properties.html?type=office" data-en="Offices">مكاتب إدارية</a>
+                <a href="properties.html?type=clinic" data-en="Clinics">عيادات</a>
+              </div>
+              <div class="mega__col">
+                <h4 data-en="By area">حسب المنطقة</h4>
+                <a href="properties.html?city=madinaty" data-en="Madinaty">مدينتي</a>
+                <a href="properties.html?city=privado" data-en="Privado">بريفادو</a>
+                <a href="properties.html?city=celia" data-en="Celia">سيليا</a>
+                <a href="properties.html?city=noor" data-en="Noor City">مدينة نور</a>
+                <a href="properties.html?city=rehab" data-en="Al Rehab">الرحاب</a>
+                <a href="properties.html?city=southmed" data-en="South Med">ساوث ميد</a>
+              </div>
+            </div>
+            <div class="mega__foot">
+              <a class="arrowlink" href="properties.html"><span data-en="Browse all units">تصفّح كل الوحدات</span><i data-icon="arrow"></i></a>
+            </div>
+          </div>
+        </li>
+        <li class="has-mega">
+          <button class="navlink" type="button" aria-expanded="false"><span data-en="Madinaty">مدينتي</span><i class="caret" data-icon="chevron"></i></button>
+          <div class="mega"><div class="mega__grid" data-madinaty-menu></div></div>
+        </li>
+        <li><a href="about.html#services" data-en="Services">خدماتنا</a></li>
+        <li><a href="about.html" data-en="About">من نحن</a></li>
+        <li><a href="contact.html" data-en="Contact">تواصل معنا</a></li>
+      </ul>
+    </nav>
+    <div class="header__cta">
+      <a class="btn btn--ghost btn--sm btn--hideable" href="add-property.html" data-en="List your unit">أضف عقارك</a>
+      <a class="btn btn--sm" data-cfg-tel href="tel:"><i data-icon="phone"></i><span data-en="Call now">اتصل الآن</span></a>
+      <button class="burger" type="button" data-drawer-open aria-label="القائمة"><span></span></button>
+    </div>
+  </div>
+</header>
+
+<div class="drawer" data-open="false">
+  <div class="drawer__panel" role="dialog" aria-modal="true" aria-label="القائمة">
+    <div class="drawer__head">
+      <img src="assets/img/logo.svg" alt="داراك" width="180" height="48">
+      <button class="drawer__close" type="button" data-drawer-close aria-label="إغلاق">✕</button>
+    </div>
+    <nav>
+      <ul>
+        <li><a href="index.html" data-en="Home">الرئيسية</a></li>
+        <li><a href="properties.html" data-en="All units">كل الوحدات</a></li>
+        <li data-open="false">
+          <button class="acc" type="button"><span data-en="Areas">المناطق</span><i data-icon="chevron"></i></button>
+          <div class="acc__body" data-areas-drawer></div>
+        </li>
+        <li><a href="about.html#services" data-en="Services">خدماتنا</a></li>
+        <li><a href="about.html" data-en="About">من نحن</a></li>
+        <li><a href="contact.html" data-en="Contact">تواصل معنا</a></li>
+      </ul>
+    </nav>
+    <div class="drawer__cta">
+      <a class="btn btn--block" href="add-property.html" data-en="List your unit">أضف عقارك</a>
+      <a class="btn btn--wa btn--block" data-cfg-wa="" href="#" target="_blank" rel="noopener"><i data-icon="whatsapp"></i><span data-en="WhatsApp">واتساب</span></a>
+    </div>
+  </div>
+</div>
+
+<main id="main">
+
+  <div class="pagehead">
+    <div class="container">
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a href="index.html" data-en="Home">الرئيسية</a><span class="sep">/</span>
+        <span data-en="About">من نحن</span>
+      </nav>
+      <h1 data-en="Two decades in New Cairo, fifteen years inside Madinaty">عشرون عاماً في القاهرة الجديدة، وخمسة عشر داخل مدينتي</h1>
+      <p data-en="Who we are, what we do, and why staying in one market this long matters.">من نحن، وماذا نقدم، ولماذا يهم البقاء في سوق واحد كل هذه المدة.</p>
+    </div>
+  </div>
+
+  <section class="section">
+    <div class="container">
+      <div class="split split--media-end">
+        <div>
+          <span class="eyebrow" data-en="Our story">قصتنا</span>
+          <h2 data-en="Built on one market, not on advertising">بُنينا على سوق واحد، لا على الإعلانات</h2>
+          <p data-en="Darak Real Estate began in Nasr City and New Cairo in 2004, and opened inside Madinaty in 2010 — a few years after the first residents moved in. We watched the compound fill group by group, which is why we can tell you what a specific model on a specific floor in a specific phase is genuinely worth today.">
+            بدأت داراك للتسويق العقاري في مدينة نصر والقاهرة الجديدة عام 2004، وافتتحت مكتبها داخل مدينتي عام 2010 — بعد سنوات قليلة من انتقال أول السكان. رأينا الكومباوند يمتلئ مجموعة بعد مجموعة، ولهذا نستطيع أن نخبرك بالقيمة الحقيقية اليوم لنموذج معيّن في دور معيّن داخل مرحلة معيّنة.
+          </p>
+          <p data-en="Over that time we built one of the largest unit databases in Madinaty. Other brokers use our listings and our read on the market, and we would rather tell a client that a unit is overpriced than close a deal we cannot defend a year later.">
+            خلال هذه المدة بنينا واحدة من أكبر قواعد بيانات الوحدات في مدينتي. وتعتمد مكاتب أخرى على معروضاتنا وعلى قراءتنا للسوق، ونفضّل أن نخبر العميل بأن سعر الوحدة مبالغ فيه على أن نُتم بيعة لا نستطيع الدفاع عنها بعد عام.
+          </p>
+          <ul class="ticks u-mt2">
+            <li><i data-icon="checkcircle"></i><span data-en="Established 2004 — Nasr City and New Cairo.">تأسست 2004 — مدينة نصر والقاهرة الجديدة.</span></li>
+            <li><i data-icon="checkcircle"></i><span data-en="Inside Madinaty since 2010, with offices in the Craft Zone and East Hub.">داخل مدينتي منذ 2010، بمكاتب في الكرافت زون وإيست هاب.</span></li>
+            <li><i data-icon="checkcircle"></i><span data-en="A team of consultants split by desk: apartments, villas, commercial and rentals.">فريق مستشارين مقسّم حسب التخصص: شقق، فيلات، تجاري، وإيجارات.</span></li>
+            <li><i data-icon="checkcircle"></i><span data-en="Service in Arabic and English for buyers and owners living abroad.">خدمة بالعربية والإنجليزية للمشترين والمالكين المقيمين بالخارج.</span></li>
+          </ul>
+        </div>
+        <div class="split__media"><img src="assets/img/about.svg" alt="" width="800" height="560"></div>
+      </div>
+      <div class="stats u-mt3" data-stats></div>
+    </div>
+  </section>
+
+  <section class="section section--sand" id="services">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-head__text">
+          <span class="eyebrow" data-en="Services">خدماتنا</span>
+          <h2 data-en="What we actually do for you">ما نقوم به فعلياً</h2>
+          <p data-en="Four services, each handled by people who do only that.">أربع خدمات، كل واحدة يتولاها من يعمل بها وحدها.</p>
+        </div>
+      </div>
+      <div class="svc-grid" data-services></div>
+    </div>
+  </section>
+
+  <section class="section" id="madinaty">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-head__text">
+          <span class="eyebrow" data-en="The compound">الكومباوند</span>
+          <h2 data-en="About Madinaty">عن مدينتي</h2>
+          <p data-en="Madinaty is a large residential development on the eastern edge of Greater Cairo, built by Talaat Moustafa Group and spanning roughly 8,000 acres. It is laid out as numbered residential groups, each with its own services, schools, mosques and green spaces, plus separate commercial zones such as the Craft Zone, East Hub and the Open Air Mall.">
+            مدينتي مشروع سكني كبير على الطرف الشرقي للقاهرة الكبرى، نفّذته مجموعة طلعت مصطفى، وتبلغ مساحته نحو 8000 فدان. وهو مُقسّم إلى مجموعات سكنية مرقّمة، لكل منها خدماتها ومدارسها ومساجدها ومساحاتها الخضراء، إلى جانب مناطق تجارية منفصلة مثل الكرافت زون وإيست هاب وأوبن إير مول.
+          </p>
+        </div>
+      </div>
+      <div class="svc-grid">
+        <article class="svc">
+          <span class="svc__icon"><i data-icon="building"></i></span>
+          <h3 data-en="Groups, not streets">المجموعات، لا الشوارع</h3>
+          <p data-en="Addresses in Madinaty are given by group (B1, B3, B8 …) and unit model. The group decides your distance from the gates, the malls and the schools — and it moves the price more than the finish does.">
+            العنوان في مدينتي يُحدَّد بالمجموعة (B1، B3، B8 …) وبنموذج الوحدة. والمجموعة هي ما يحدد بُعدك عن البوابات والمولات والمدارس — وتأثيرها في السعر أكبر من تأثير التشطيب.
+          </p>
+        </article>
+        <article class="svc">
+          <span class="svc__icon"><i data-icon="ruler"></i></span>
+          <h3 data-en="Models repeat">النماذج تتكرر</h3>
+          <p data-en="The same unit models repeat across phases, so two units with identical layouts can differ in price by millions depending on floor, view and handover date. Comparing model to model is the only fair comparison.">
+            تتكرر نفس نماذج الوحدات في المراحل المختلفة، لذا قد تختلف وحدتان بنفس التقسيم بملايين حسب الدور والإطلالة وتاريخ الاستلام. والمقارنة العادلة الوحيدة هي مقارنة النموذج بالنموذج.
+          </p>
+        </article>
+        <article class="svc">
+          <span class="svc__icon"><i data-icon="money"></i></span>
+          <h3 data-en="Cash, instalments, or an owner's plan">كاش، تقسيط، أو نظام المالك</h3>
+          <p data-en="Many units are resold while still under a developer payment plan. You take over the remaining instalments, so what you are really buying is the balance and the schedule — not just a headline price.">
+            كثير من الوحدات تُعاد بيعها وهي ما زالت على نظام سداد مع الشركة. أنت تتحمل الأقساط المتبقية، أي أن ما تشتريه فعلياً هو المتبقي والجدول الزمني — لا السعر المعلن فقط.
+          </p>
+        </article>
+        <article class="svc">
+          <span class="svc__icon"><i data-icon="shield"></i></span>
+          <h3 data-en="Paperwork matters here">الأوراق لها وزن هنا</h3>
+          <p data-en="Transfers inside the compound go through the developer, with its own conditions, fees and timing. We handle that process with you so nothing stalls after you have paid.">
+            نقل الملكية داخل الكومباوند يمر عبر الشركة، بشروطها ومصاريفها ومواعيدها. ونتولى هذه الإجراءات معك حتى لا يتعطّل شيء بعد الدفع.
+          </p>
+        </article>
+      </div>
+      <p class="dev-note u-mt3" data-en="Note for the site owner: the Madinaty facts above are written from public information. Please review them (and the company history) before launch — see README.md.">
+        ملاحظة لمالك الموقع: المعلومات أعلاه عن مدينتي مكتوبة من مصادر عامة. يُرجى مراجعتها (وكذلك تاريخ الشركة) قبل النشر — انظر README.md.
+      </p>
+    </div>
+  </section>
+
+  <section class="section section--sand">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-head__text">
+          <span class="eyebrow" data-en="Our desks">فرق العمل</span>
+          <h2 data-en="Talk to the right desk">تحدّث إلى الفريق المناسب</h2>
+        </div>
+      </div>
+      <div class="team-grid" data-team></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="cta-band">
+        <h2 data-en="Come and sit with us">تعال واجلس معنا</h2>
+        <p data-en="Bring the unit you are considering — or the one you want to sell — and we will go through the numbers on the table, with no obligation.">
+          أحضر الوحدة التي تفكر فيها — أو التي تريد بيعها — وسنراجع الأرقام أمامك على الطاولة، دون أي التزام.
+        </p>
+        <div class="cta-band__row">
+          <a class="btn btn--gold" href="contact.html" data-en="Office details">بيانات المكتب</a>
+          <a class="btn btn--light" href="properties.html" data-en="Browse units">تصفّح الوحدات</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer__grid">
+      <div class="footer__about">
+        <div class="footer__brand"><img src="assets/img/logo-light.svg" alt="داراك" width="200" height="53"></div>
+        <p data-en="Darak Real Estate — brokerage, investment consulting and property management in Madinaty and the surrounding New Cairo projects.">
+          داراك للتسويق العقاري — وساطة عقارية واستشارات استثمارية وإدارة أملاك في مدينتي والمشروعات المحيطة بالقاهرة الجديدة.
+        </p>
+        <div class="footer__socials" data-cfg-socials hidden></div>
+      </div>
+      <div>
+        <h4 data-en="Explore">تصفّح</h4>
+        <ul>
+          <li><a href="properties.html?purpose=sale_cash" data-en="For sale — cash">للبيع كاش</a></li>
+          <li><a href="properties.html?purpose=sale_installment" data-en="For sale — instalments">للبيع بالتقسيط</a></li>
+          <li><a href="properties.html?purpose=rent_newlaw" data-en="For rent — new law">للإيجار قانون جديد</a></li>
+          <li><a href="properties.html?purpose=rent_furnished" data-en="For rent — furnished">للإيجار مفروش</a></li>
+          <li><a href="properties.html" data-en="All units">كل الوحدات</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4 data-en="How we help">كيف نساعدك</h4>
+        <ul>
+          <li><a href="add-property.html" data-en="List your unit">أضف عقارك</a></li>
+          <li><a href="add-property.html#valuation" data-en="Free valuation">تقييم مجاني</a></li>
+          <li><a href="index.html#calculator" data-en="Instalment calculator">حاسبة التقسيط</a></li>
+          <li><a href="contact.html" data-en="Search help">مساعدة في البحث</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4 data-en="Visit or call us">تواصل معنا</h4>
+        <div data-cfg-offices></div>
+        <ul>
+          <li><a data-cfg-tel href="tel:"><span data-cfg-phone></span></a></li>
+          <li><a data-cfg-email href="mailto:"></a></li>
+          <li><span data-cfg-hours></span></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer__bottom">
+      <span>© <span data-cfg-year></span> <span data-cfg-legal></span>. <span data-en="All rights reserved.">جميع الحقوق محفوظة.</span></span>
+      <span class="u-small" data-en="Prices and availability change daily — please confirm with a consultant.">الأسعار والتوافر تتغير يومياً — يُرجى التأكيد مع المستشار.</span>
+    </div>
+  </div>
+</footer>
+
+<a class="wa-float" href="#" target="_blank" rel="noopener" aria-label="WhatsApp">
+  <i data-icon="whatsapp"></i><span data-en="Chat with us">تحدّث معنا</span>
+</a>
+
+<script src="assets/js/config.js"></script>
+<script src="assets/js/i18n.js"></script>
+<script src="assets/js/data.js"></script>
+<script src="assets/js/ui.js"></script>
+<script src="assets/js/leads.js"></script>
+<script src="assets/js/home.js"></script>
+</body>
+</html>

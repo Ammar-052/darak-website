@@ -1,0 +1,10 @@
+# OS / editor noise
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/
+
+# Never commit real credentials. If you add a secrets file, keep it here.
+*.local
+.env

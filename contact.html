@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-en="Contact us | Darak Real Estate">تواصل معنا | داراك للتسويق العقاري</title>
+<meta name="description" content="تواصل مع مستشاري داراك في مدينتي: أرقام الهاتف وواتساب، عناوين المكاتب في الكرافت زون وإيست هاب، وساعات العمل.">
+<meta name="theme-color" content="#0A3526">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body>
+<a class="skip-link" href="#main" data-en="Skip to content">تجاوز إلى المحتوى</a>
+
+<div class="topbar">
+  <div class="container">
+    <a class="topbar__item" data-cfg-tel href="tel:"><i data-icon="phone"></i><span data-cfg-phone></span></a>
+    <span class="topbar__item topbar__item--hours"><i data-icon="clock"></i><span data-cfg-hours></span></span>
+    <span class="topbar__spacer"></span>
+    <span class="topbar__socials" data-cfg-socials hidden></span>
+    <div class="langswitch" role="group" aria-label="Language">
+      <button type="button" data-lang-btn="ar" aria-pressed="true">عربي</button>
+      <button type="button" data-lang-btn="en" aria-pressed="false">EN</button>
+    </div>
+  </div>
+</div>
+
+<header class="site-header">
+  <div class="container">
+    <a class="brand" href="index.html"><img src="assets/img/logo.svg" alt="داراك" width="240" height="64"></a>
+    <nav class="nav" aria-label="Main">
+      <ul>
+        <li><a href="index.html" data-en="Home">الرئيسية</a></li>
+        <li class="has-mega">
+          <button class="navlink" type="button" aria-expanded="false"><span data-en="Properties">العقارات</span><i class="caret" data-icon="chevron"></i></button>
+          <div class="mega">
+            <div class="mega__grid">
+              <div class="mega__col">
+                <h4 data-en="By purpose">حسب الغرض</h4>
+                <a href="properties.html?purpose=sale_cash" data-en="For sale — cash">للبيع كاش</a>
+                <a href="properties.html?purpose=sale_installment" data-en="For sale — instalments">للبيع بالتقسيط</a>
+                <a href="properties.html?purpose=rent_newlaw" data-en="For rent — new law">للإيجار قانون جديد</a>
+                <a href="properties.html?purpose=rent_furnished" data-en="For rent — furnished">للإيجار مفروش</a>
+              </div>
+              <div class="mega__col">
+                <h4 data-en="By type">حسب النوع</h4>
+                <a href="properties.html?type=apartment" data-en="Apartments">شقق</a>
+                <a href="properties.html?type=villa" data-en="Villas">فيلات</a>
+                <a href="properties.html?type=twinhouse" data-en="Twin houses">توين هاوس</a>
+                <a href="properties.html?type=shop" data-en="Shops">محلات تجارية</a>
+                <a href="properties.html?type=office" data-en="Offices">مكاتب إدارية</a>
+                <a href="properties.html?type=clinic" data-en="Clinics">عيادات</a>
+              </div>
+              <div class="mega__col">
+                <h4 data-en="By area">حسب المنطقة</h4>
+                <a href="properties.html?city=madinaty" data-en="Madinaty">مدينتي</a>
+                <a href="properties.html?city=privado" data-en="Privado">بريفادو</a>
+                <a href="properties.html?city=celia" data-en="Celia">سيليا</a>
+                <a href="properties.html?city=noor" data-en="Noor City">مدينة نور</a>
+                <a href="properties.html?city=rehab" data-en="Al Rehab">الرحاب</a>
+                <a href="properties.html?city=southmed" data-en="South Med">ساوث ميد</a>
+              </div>
+            </div>
+            <div class="mega__foot">
+              <a class="arrowlink" href="properties.html"><span data-en="Browse all units">تصفّح كل الوحدات</span><i data-icon="arrow"></i></a>
+            </div>
+          </div>
+        </li>
+        <li class="has-mega">
+          <button class="navlink" type="button" aria-expanded="false"><span data-en="Madinaty">مدينتي</span><i class="caret" data-icon="chevron"></i></button>
+          <div class="mega"><div class="mega__grid" data-madinaty-menu></div></div>
+        </li>
+        <li><a href="about.html#services" data-en="Services">خدماتنا</a></li>
+        <li><a href="about.html" data-en="About">من نحن</a></li>
+        <li><a href="contact.html" data-en="Contact">تواصل معنا</a></li>
+      </ul>
+    </nav>
+    <div class="header__cta">
+      <a class="btn btn--ghost btn--sm btn--hideable" href="add-property.html" data-en="List your unit">أضف عقارك</a>
+      <a class="btn btn--sm" data-cfg-tel href="tel:"><i data-icon="phone"></i><span data-en="Call now">اتصل الآن</span></a>
+      <button class="burger" type="button" data-drawer-open aria-label="القائمة"><span></span></button>
+    </div>
+  </div>
+</header>
+
+<div class="drawer" data-open="false">
+  <div class="drawer__panel" role="dialog" aria-modal="true" aria-label="القائمة">
+    <div class="drawer__head">
+      <img src="assets/img/logo.svg" alt="داراك" width="180" height="48">
+      <button class="drawer__close" type="button" data-drawer-close aria-label="إغلاق">✕</button>
+    </div>
+    <nav>
+      <ul>
+        <li><a href="index.html" data-en="Home">الرئيسية</a></li>
+        <li><a href="properties.html" data-en="All units">كل الوحدات</a></li>
+        <li data-open="false">
+          <button class="acc" type="button"><span data-en="Areas">المناطق</span><i data-icon="chevron"></i></button>
+          <div class="acc__body" data-areas-drawer></div>
+        </li>
+        <li><a href="about.html#services" data-en="Services">خدماتنا</a></li>
+        <li><a href="about.html" data-en="About">من نحن</a></li>
+        <li><a href="contact.html" data-en="Contact">تواصل معنا</a></li>
+      </ul>
+    </nav>
+    <div class="drawer__cta">
+      <a class="btn btn--block" href="add-property.html" data-en="List your unit">أضف عقارك</a>
+      <a class="btn btn--wa btn--block" data-cfg-wa="" href="#" target="_blank" rel="noopener"><i data-icon="whatsapp"></i><span data-en="WhatsApp">واتساب</span></a>
+    </div>
+  </div>
+</div>
+
+<main id="main">
+
+  <div class="pagehead">
+    <div class="container">
+      <nav class="breadcrumb" aria-label="Breadcrumb">
+        <a href="index.html" data-en="Home">الرئيسية</a><span class="sep">/</span>
+        <span data-en="Contact">تواصل معنا</span>
+      </nav>
+      <h1 data-en="Talk to a consultant">تحدّث إلى مستشار</h1>
+      <p data-en="Tell us what you need and we will come back with units that match — including ones not published on the site.">أخبرنا بما تحتاجه وسنعود إليك بوحدات مطابقة — بما فيها غير المنشورة على الموقع.</p>
+    </div>
+  </div>
+
+  <section class="section">
+    <div class="container">
+      <div class="split">
+        <div>
+          <h2 data-en="Send us your requirement">أرسل لنا طلبك</h2>
+          <p class="u-muted" data-en="The more specific you are — group, model, floor, budget — the better the shortlist we send back.">
+            كلما كان طلبك أكثر تحديداً — المجموعة، النموذج، الدور، الميزانية — كانت القائمة التي نرسلها أدق.
+          </p>
+
+          <div class="formcard u-mt2">
+            <form data-lead-form="contact">
+              <div class="field-row">
+                <div class="field">
+                  <label for="c-name" data-en="Your name">الاسم</label>
+                  <input class="input" id="c-name" name="name" type="text" required>
+                </div>
+                <div class="field">
+                  <label for="c-phone" data-en="Mobile / WhatsApp">الموبايل / واتساب</label>
+                  <input class="input" id="c-phone" name="phone" type="tel" required dir="ltr" placeholder="01xxxxxxxxx">
+                </div>
+              </div>
+              <div class="field">
+                <label for="c-email" data-en="Email (optional)">البريد الإلكتروني (اختياري)</label>
+                <input class="input" id="c-email" name="email" type="email" dir="ltr">
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label for="r-purpose" data-en="I want to">أرغب في</label>
+                  <select class="select" id="r-purpose" name="purpose"></select>
+                </div>
+                <div class="field">
+                  <label for="r-city" data-en="Area">المنطقة</label>
+                  <select class="select" id="r-city" name="city"></select>
+                </div>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label for="r-type" data-en="Property type">نوع العقار</label>
+                  <select class="select" id="r-type" name="type"></select>
+                </div>
+                <div class="field">
+                  <label for="c-budget" data-en="Budget (EGP)">الميزانية (ج.م)</label>
+                  <input class="input" id="c-budget" name="budget" type="number" min="0" step="100000">
+                </div>
+              </div>
+              <div class="field">
+                <label for="c-msg" data-en="Your message">رسالتك</label>
+                <textarea class="textarea" id="c-msg" name="message" rows="4"
+                  placeholder="مثال: أبحث عن شقة 3 غرف في B8 أو B10، دور عالي، تقسيط لا يقل عن 7 سنوات"
+                  data-en-placeholder="e.g. looking for a 3-bed in B8 or B10, high floor, at least a 7-year plan"></textarea>
+              </div>
+              <button class="btn btn--block btn--lg" type="submit" data-en="Send">أرسل</button>
+              <p class="form-note" data-en="We reply during working hours. Your number is used only for this request.">
+                نرد خلال ساعات العمل. رقمك يُستخدم لهذا الطلب فقط.
+              </p>
+            </form>
+            <div class="form-ok" data-show="false"></div>
+          </div>
+        </div>
+
+        <div>
+          <h2 data-en="Reach us directly">تواصل مباشر</h2>
+          <div class="formcard">
+            <h3 class="u-mt0" data-en="Phones">أرقام الهاتف</h3>
+            <ul data-cfg-phonelist class="u-mb3"></ul>
+
+            <h3 data-en="Email">البريد الإلكتروني</h3>
+            <p><a data-cfg-email href="mailto:"></a></p>
+
+            <h3 data-en="Working hours">ساعات العمل</h3>
+            <p><span data-cfg-hours></span></p>
+
+            <h3 data-en="Offices">المكاتب</h3>
+            <div data-cfg-offices-light></div>
+
+            <div class="u-flex u-mt3">
+              <a class="btn btn--wa" data-cfg-wa="السلام عليكم، أرغب في الاستفسار" href="#" target="_blank" rel="noopener">
+                <i data-icon="whatsapp"></i><span data-en="WhatsApp us">واتساب</span>
+              </a>
+              <a class="btn btn--ghost" data-cfg-tel href="tel:"><i data-icon="phone"></i><span data-en="Call">اتصال</span></a>
+            </div>
+          </div>
+
+          <div class="formcard u-mt2">
+            <h3 class="u-mt0" data-en="Own a unit in Madinaty?">تملك وحدة في مدينتي؟</h3>
+            <p class="u-muted u-small" data-en="Get a free valuation based on real contract prices in your own phase and model.">
+              احصل على تقييم مجاني مبني على أسعار تعاقدات حقيقية في مرحلتك ونموذجك.
+            </p>
+            <a class="btn btn--block" href="add-property.html" data-en="List your unit">أضف عقارك</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer__grid">
+      <div class="footer__about">
+        <div class="footer__brand"><img src="assets/img/logo-light.svg" alt="داراك" width="200" height="53"></div>
+        <p data-en="Darak Real Estate — brokerage, investment consulting and property management in Madinaty and the surrounding New Cairo projects.">
+          داراك للتسويق العقاري — وساطة عقارية واستشارات استثمارية وإدارة أملاك في مدينتي والمشروعات المحيطة بالقاهرة الجديدة.
+        </p>
+        <div class="footer__socials" data-cfg-socials hidden></div>
+      </div>
+      <div>
+        <h4 data-en="Explore">تصفّح</h4>
+        <ul>
+          <li><a href="properties.html?purpose=sale_cash" data-en="For sale — cash">للبيع كاش</a></li>
+          <li><a href="properties.html?purpose=sale_installment" data-en="For sale — instalments">للبيع بالتقسيط</a></li>
+          <li><a href="properties.html?purpose=rent_newlaw" data-en="For rent — new law">للإيجار قانون جديد</a></li>
+          <li><a href="properties.html?purpose=rent_furnished" data-en="For rent — furnished">للإيجار مفروش</a></li>
+          <li><a href="properties.html" data-en="All units">كل الوحدات</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4 data-en="How we help">كيف نساعدك</h4>
+        <ul>
+          <li><a href="add-property.html" data-en="List your unit">أضف عقارك</a></li>
+          <li><a href="add-property.html#valuation" data-en="Free valuation">تقييم مجاني</a></li>
+          <li><a href="index.html#calculator" data-en="Instalment calculator">حاسبة التقسيط</a></li>
+          <li><a href="contact.html" data-en="Search help">مساعدة في البحث</a></li>
+        </ul>
+      </div>
+      <div>
+        <h4 data-en="Visit or call us">تواصل معنا</h4>
+        <div data-cfg-offices></div>
+        <ul>
+          <li><a data-cfg-tel href="tel:"><span data-cfg-phone></span></a></li>
+          <li><a data-cfg-email href="mailto:"></a></li>
+          <li><span data-cfg-hours></span></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer__bottom">
+      <span>© <span data-cfg-year></span> <span data-cfg-legal></span>. <span data-en="All rights reserved.">جميع الحقوق محفوظة.</span></span>
+      <span class="u-small" data-en="Prices and availability change daily — please confirm with a consultant.">الأسعار والتوافر تتغير يومياً — يُرجى التأكيد مع المستشار.</span>
+    </div>
+  </div>
+</footer>
+
+<a class="wa-float" href="#" target="_blank" rel="noopener" aria-label="WhatsApp">
+  <i data-icon="whatsapp"></i><span data-en="Chat with us">تحدّث معنا</span>
+</a>
+
+<script src="assets/js/config.js"></script>
+<script src="assets/js/i18n.js"></script>
+<script src="assets/js/data.js"></script>
+<script src="assets/js/ui.js"></script>
+<script src="assets/js/leads.js"></script>
+<script src="assets/js/home.js"></script>
+</body>
+</html>

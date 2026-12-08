@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600" role="img" aria-label="Illustrative property image">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0F4733"/><stop offset="1" stop-color="#06251A"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0v40" fill="none" stroke="rgba(255,255,255,.055)" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="800" height="600" fill="url(#g)"/>
+  <rect width="800" height="600" fill="url(#grid)"/>
+  <g transform="translate(0,45)">
+    <g stroke="rgba(255,255,255,.34)" stroke-width="2" fill="none">
+      <rect x="150" y="190" width="200" height="300"/>
+      <rect x="370" y="250" width="160" height="240"/>
+      <rect x="550" y="300" width="130" height="190"/>
+      <path d="M150 240h200M150 290h200M150 340h200M150 390h200M150 440h200"/>
+      <path d="M370 300h160M370 350h160M370 400h160M370 450h160"/>
+      <path d="M550 350h130M550 400h130M550 450h130"/>
+      <path d="M90 490h540"/>
+    </g>
+    <g fill="rgba(220,190,114,.26)">
+      <rect x="186" y="208" width="26" height="22"/><rect x="258" y="258" width="26" height="22"/>
+      <rect x="404" y="312" width="24" height="20"/><rect x="470" y="412" width="24" height="20"/>
+      <rect x="584" y="362" width="22" height="20"/>
+    </g></g>
+</svg>

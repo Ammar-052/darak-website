@@ -1,0 +1,245 @@
+# Darak Real Estate — website
+
+A bilingual (Arabic ⇄ English, RTL ⇄ LTR) property website for **Darak Real Estate**, built around how property actually trades in Madinaty: cash sale, instalment sale, new-law rent and furnished rent — with the full payment schedule on every unit.
+
+No build step, no dependencies, no server required. It is plain HTML, CSS and JavaScript, which means it runs by double-clicking a file, deploys free on GitHub Pages, and can be wired to a cloud database later without rewriting the pages.
+
+---
+
+## 1. Opening it
+
+**Easiest:** double-click `index.html`. Everything works, including search, filters and the forms.
+
+**Better (recommended while editing)** — run a tiny local server so refreshes behave properly:
+
+```powershell
+python -m http.server 8080 --directory "C:\Users\User\Documents\darak-website"
+```
+
+Then open <http://localhost:8080>.
+
+> Port 8080 is used here on purpose — ports 8765 and 8766 belong to your video apps.
+
+---
+
+## 2. What is where
+
+```
+darak-website/
+├── index.html            Homepage — hero search, featured units, calculator, lead form
+├── properties.html       Listing page — full filter sidebar, sorting, pagination
+├── property.html         Single unit — gallery, payment schedule, enquiry form
+├── about.html            Company story, services, a guide to Madinaty's groups
+├── contact.html          Contact form, phones, offices, hours
+├── add-property.html     "List your unit" — owner form with instalment fields
+├── 404.html              Not-found page
+├── robots.txt / sitemap.xml
+└── assets/
+    ├── css/styles.css    The whole design system (one file, commented sections)
+    ├── img/              Logo, favicon, line-art placeholders
+    └── js/
+        ├── config.js     ⭐ Company details, phones, lead destination
+        ├── data.js       ⭐ All properties + dropdown options
+        ├── i18n.js       Arabic ⇄ English engine
+        ├── ui.js         Icons, header, property-card renderer, filter engine
+        ├── leads.js      Form handling + cloud connectors
+        ├── home.js       Homepage / about / contact / add-property blocks
+        ├── properties.js Listing page
+        └── property.js   Single unit page
+```
+
+The two files with a ⭐ are the only ones you normally need to touch.
+
+---
+
+## 3. ⚠ Verify before going live
+
+The company details on the site were gathered from **public listing portals (Property Finder and Bayut), not from Darak**. Every one of them is marked `[VERIFY]` in `assets/js/config.js`. Please confirm:
+
+| Item | Currently shows | Source |
+|---|---|---|
+| Phone | +20 114 000 9810 | Property Finder broker profile |
+| Second phone | 0112 111 1757 | Bayut listings |
+| Head office | Office B1, Building B1, Craft Zone, Madinaty | Property Finder |
+| Second office | East Hub, Block 16, Office S11, 2nd floor | Bayut listings |
+| Founded | 2004 (Nasr City / New Cairo), Madinaty since 2010 | Property Finder |
+| Team size | 22 consultants | Property Finder (its own header says 14 — they disagree) |
+| Live listings | 900+ | Property Finder ("902 active listings") |
+| Email | `info@darak-madinaty.com` | **placeholder — invented, must be replaced** |
+| Facebook / Instagram | empty | not found — add the real URLs |
+
+Also note:
+
+- **The 24 properties in `data.js` are realistic sample data, not real Darak inventory.** Replace them before launch.
+- **The logo is a placeholder** I drew (`assets/img/logo.svg`) — an arch/doorway mark plus the name. Drop in the real logo and point `brand.logo` at it in `config.js`. I did not copy the company's logo file from Facebook or the portals, because that artwork belongs to Darak and should come from them directly.
+- **All photos are line-art placeholders.** They are deliberately labelled "صورة توضيحية / Illustrative image" so nothing misleads a buyer. Replace them with real photography.
+- The Madinaty background text on `about.html` is written from public information and carries a reminder note on the page — review it, then delete the note (search for `dev-note`).
+- Client testimonials are **empty on purpose** (`data.js` → `testimonials: []`). Paste in real Google or Facebook reviews and the section appears by itself. I did not write fake reviews.
+
+---
+
+## 4. Everyday editing
+
+### Change a phone number, address or social link
+`assets/js/config.js` — one place, applies to every page.
+
+### Add a property
+`assets/js/data.js` → copy any block in `properties`, give it a new unique `code`:
+
+```js
+{
+  code: 47001,                       // must be unique — it is the unit's URL
+  purpose: 'sale_installment',       // sale_cash | sale_installment | rent_newlaw | rent_furnished
+  type: 'apartment', city: 'madinaty', phase: 'B8', model: 'T12',
+  area: 130, beds: 3, baths: 2, floor: '3',
+  finishing: 'super_lux', availability: 'now',   // or '2027-06-30'
+  featured: true, added: '2026-12-08',
+  amenities: ['garden', 'club', 'elevator'],
+  installment: { total: 8000000, down: 2500000, monthly: 46000, years: 8,
+                 delivery: '2027-06-30', delivery_payment: 500000, paid: 2100000, club: true },
+  title_ar: '…', title_en: '…',
+  desc_ar: '…',  desc_en: '…',
+  images: ['assets/img/properties/my-photo-1.jpg']
+}
+```
+
+Only `code`, `purpose`, `type`, `city` and `area` are required — anything you leave out is simply hidden on the card and the detail page. Use the `installment` block for instalment sales, `rent` for both rent types, and plain `price` for cash sales.
+
+### Add real photos
+Put the files in `assets/img/properties/` and list them in that unit's `images` array. The first one is the cover. Keep each photo under about 300 KB so the site stays fast.
+
+### Add a new phase, model or finishing option
+`assets/js/data.js` → the arrays at the top (`phases`, `models`, `finishings`…). Every dropdown and filter on the site is generated from them, so one edit updates the whole UI in both languages.
+
+### Make English the default language
+`config.js` → `options.default_lang: 'en'`. Visitors' own choice is remembered in their browser, and `?lang=en` on any URL forces a language — handy for sending an English link to an overseas buyer.
+
+### Hide all prices
+`config.js` → `options.show_prices: false` shows "اتصل للسعر / Price on request" everywhere instead.
+
+---
+
+## 5. Where enquiries go
+
+Right now (`config.js` → `leads.mode: 'local'`) every submitted form is:
+
+1. validated (including Egyptian mobile format),
+2. saved in the visitor's browser, and
+3. offered as a pre-written WhatsApp message to your number.
+
+So nothing is lost during the demo, but **nothing reaches a server yet**. To read what has been collected in a browser, open the console (F12) and run:
+
+```js
+DARAK_LEADS.list()        // show the leads
+DARAK_LEADS.exportCsv()   // download them as CSV (opens in Excel, Arabic-safe)
+```
+
+### Connecting the cloud
+
+Pick one and set `leads.mode` in `config.js`.
+
+**A. Formspree — fastest, no code (~5 minutes)**
+1. Sign up at formspree.io, create a form, copy its ID (e.g. `xblrweqa`).
+2. `leads.mode: 'formspree'`, `leads.formspree_id: 'xblrweqa'`.
+3. Enquiries now arrive by email. Free tier covers 50/month.
+
+**B. Google Sheets — free, unlimited, acts as a simple CRM**
+1. Create a sheet → Extensions → Apps Script, and paste:
+   ```js
+   function doPost(e) {
+     const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
+     const d = JSON.parse(e.postData.contents);
+     if (sheet.getLastRow() === 0) sheet.appendRow(Object.keys(d));
+     sheet.appendRow(Object.keys(d).map(k => d[k]));
+     return ContentService.createTextOutput('ok');
+   }
+   ```
+2. Deploy → New deployment → Web app → execute as **me**, access **anyone**. Copy the `/exec` URL.
+3. `leads.mode: 'sheets'`, `leads.sheets_url: '<that URL>'`.
+
+**C. Supabase — a real database, the right choice if this becomes an app**
+1. Create a project and a `leads` table (columns matching the form fields, plus `received_at`).
+2. Enable row-level security with an *insert-only* policy for the anon role.
+3. `leads.mode: 'supabase'` and fill in `url`, `anon_key`, `table`.
+4. Later, the same Supabase project can also **serve the properties**, replacing `data.js` — that is the natural next step.
+
+**D. Your own API** — `leads.mode: 'custom'`, `leads.custom_endpoint: 'https://…'`. It receives a JSON `POST`.
+
+> The anon/public key is visible in the browser, which is normal and safe for insert-only lead capture. Never put a service-role or admin key in these files.
+
+---
+
+## 6. Publishing on GitHub
+
+From this folder:
+
+```powershell
+git init -b main
+```
+
+```powershell
+git add -A
+```
+
+```powershell
+git commit -m "Darak real estate website — initial build"
+```
+
+Then create an empty repository on GitHub (no README, no .gitignore) and:
+
+```powershell
+git remote add origin https://github.com/<your-username>/darak-website.git
+```
+
+```powershell
+git push -u origin main
+```
+
+Finally, on GitHub: **Settings → Pages → Source: Deploy from a branch → `main` / `(root)` → Save.**
+A minute later the site is live at `https://<your-username>.github.io/darak-website/`.
+
+`.nojekyll` is already included so GitHub serves the files as-is.
+
+### Adding the .com domain later
+1. Buy the domain (Namecheap, GoDaddy, or an Egyptian registrar).
+2. In the repo: Settings → Pages → Custom domain → enter it → Save, and tick **Enforce HTTPS**.
+3. At the registrar, point DNS at GitHub:
+   - four `A` records for the bare domain → `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`
+   - one `CNAME` for `www` → `<your-username>.github.io`
+4. Then update `sitemap.xml`, the `<link rel="canonical">` in `index.html`, and the `og:` tags to the real domain.
+
+---
+
+## 7. Turning it into an app
+
+Three routes, cheapest first:
+
+1. **Install it as-is.** The site already works on a phone; "Add to Home Screen" gives an icon and full-screen launch. Adding a `manifest.json` and a service worker (about 40 lines) makes it a proper installable PWA with offline listings.
+2. **Wrap it.** Capacitor or a WebView shell puts this exact code in the Play Store / App Store in a day.
+3. **Rebuild the front end** (React Native / Flutter) against the same Supabase database. Only worth it if you need push notifications and native performance — the data model in `data.js` is already shaped for it.
+
+---
+
+## 8. Known limits of this stage
+
+- **Listings are a file, not a database.** Fine up to a few hundred units, and perfect for launch; past that, move to Supabase (section 5C) so staff can add units without editing code.
+- **No admin panel.** Adding a unit means editing `data.js`. An admin screen needs a backend — step two.
+- **Unit detail pages are rendered in the browser**, so search engines index the listing page well but individual units less so. Moving to a backend with server-rendered pages fixes this when SEO per unit starts to matter.
+- **No photo upload** on the owner form (it needs a server). The form collects the details and the consultant requests photos on WhatsApp.
+- **Map is a link, not an embedded map.** A Google Maps embed needs an API key; the code spot for it is marked in `property.js`.
+- The site is light-theme only, which is deliberate for property photography.
+
+---
+
+## 9. Checklist before launch
+
+- [ ] Replace every `[VERIFY]` value in `config.js`
+- [ ] Add the real logo and favicon
+- [ ] Replace the 24 sample units with real inventory
+- [ ] Add real photos
+- [ ] Add the Facebook / Instagram URLs
+- [ ] Connect a lead destination (section 5) and **send a test enquiry end to end**
+- [ ] Review the Madinaty text on `about.html`, then remove the `dev-note` box
+- [ ] Add real reviews to `testimonials`
+- [ ] Update `sitemap.xml` and the canonical URL to the real domain
+- [ ] Test on an actual phone, in Arabic and in English

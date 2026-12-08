@@ -1,0 +1,529 @@
+/* =============================================================================
+   DARAK — SHARED UI
+   =============================================================================
+   Icons, header/drawer behaviour, taxonomy lookups, the property-card renderer
+   and the filter/sort engine. Loaded on every page after config.js, i18n.js
+   and data.js.
+   ========================================================================== */
+
+const DARAK = (function () {
+  const CFG = () => window.DARAK_CONFIG;
+  const DATA = () => window.DARAK_DATA;
+
+  /* ============================== ICONS ================================= */
+  const PATHS = {
+    phone:    '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.6a2 2 0 0 1-.5 2.1L8.1 9.6a16 16 0 0 0 6 6l1.2-1.2a2 2 0 0 1 2.1-.5c.8.3 1.7.6 2.6.7a2 2 0 0 1 1.7 2Z"/>',
+    whatsapp: '<path d="M17.5 14.4c-.3-.2-1.8-.9-2.1-1-.3-.1-.5-.2-.7.1l-1 1.2c-.1.2-.3.2-.6.1a8.3 8.3 0 0 1-2.4-1.5 9 9 0 0 1-1.7-2.1c-.1-.3 0-.4.1-.6l.9-1c.2-.2.1-.4 0-.6l-.9-2.1c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4a3.4 3.4 0 0 0-1 2.5c0 1.5 1 2.9 1.2 3.1a11 11 0 0 0 4.3 3.8c2.5 1 3 .8 3.6.7.6-.1 1.8-.7 2-1.5.3-.7.3-1.3.2-1.4 0-.1-.2-.2-.5-.4Z"/><path d="M12 22a10 10 0 1 0-8.7-5L2 22l5.1-1.3A10 10 0 0 0 12 22Z"/>',
+    pin:      '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+    bed:      '<path d="M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8"/><path d="M2 16h20"/><path d="M6 10V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v4"/>',
+    bath:     '<path d="M4 12h16v3a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4v-3Z"/><path d="M7 12V6a2 2 0 0 1 4 0"/><path d="M6 19l-1 2M18 19l1 2"/>',
+    ruler:    '<path d="M3 9h18v6H3z"/><path d="M7 9v3M11 9v3M15 9v3M19 9v3"/>',
+    stairs:   '<path d="M3 20h4v-4h4v-4h4V8h4V4"/>',
+    calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 11h18"/>',
+    check:    '<path d="M20 6 9 17l-5-5"/>',
+    checkcircle: '<circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/>',
+    arrow:    '<path d="M5 12h14M13 6l6 6-6 6"/>',
+    search:   '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+    grid:     '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>',
+    list:     '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+    mail:     '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m2 7 10 6 10-6"/>',
+    clock:    '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    share:    '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>',
+    copy:     '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+    close:    '<path d="M18 6 6 18M6 6l12 12"/>',
+    chevron:  '<path d="m6 9 6 6 6-6"/>',
+    home:     '<path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V10Z"/><path d="M9 22V12h6v10"/>',
+    building: '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2"/>',
+    key:      '<circle cx="8" cy="15" r="4"/><path d="m10.8 12.2 8.2-8.2M17 4l3 3M14 7l3 3"/>',
+    keys:     '<circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.3-9.3M17 3l4 4M14 6l3 3"/>',
+    money:    '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>',
+    chart:    '<path d="M3 3v18h18"/><path d="m7 15 4-5 3 3 5-7"/>',
+    handshake: '<path d="m11 17 2 2 4-4"/><path d="M2 12l4-4 5 5-2 2-5-1-2-2Z"/><path d="M22 12l-4-4-5 5 2 2 5-1 2-2Z"/>',
+    file:     '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M9 14h6M9 18h4"/>',
+    shield:   '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/>',
+    star:     '<path d="m12 2 3 6.5 7 .9-5 4.9 1.2 7L12 18l-6.2 3.3L7 14.3l-5-4.9 7-.9Z"/>',
+    users:    '<path d="M17 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9.5" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9"/><path d="M16.5 3.1a4 4 0 0 1 0 7.8"/>',
+    tag:      '<path d="M20.6 13.4 12 22l-9-9 8.6-8.6a2 2 0 0 1 1.4-.6H20a2 2 0 0 1 2 2v6.2a2 2 0 0 1-.6 1.4Z"/><circle cx="16.5" cy="7.5" r="1.5"/>',
+    sparkle:  '<path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><path d="m6.3 6.3 2.4 2.4M15.3 15.3l2.4 2.4M6.3 17.7l2.4-2.4M15.3 8.7l2.4-2.4"/>',
+    facebook: '<path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3Z"/>',
+    instagram:'<rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/>',
+    youtube:  '<path d="M22 8.5a3 3 0 0 0-2.1-2.1C18.2 6 12 6 12 6s-6.2 0-7.9.4A3 3 0 0 0 2 8.5 31 31 0 0 0 2 12a31 31 0 0 0 0 3.5 3 3 0 0 0 2.1 2.1C5.8 18 12 18 12 18s6.2 0 7.9-.4a3 3 0 0 0 2.1-2.1A31 31 0 0 0 22 12a31 31 0 0 0 0-3.5Z"/><path d="m10 15 5-3-5-3Z"/>',
+    tiktok:   '<path d="M15 3v10.5a3.5 3.5 0 1 1-3.5-3.5h.5"/><path d="M15 3a5 5 0 0 0 5 5"/>',
+    linkedin: '<rect x="2" y="9" width="4" height="12"/><circle cx="4" cy="4" r="2"/><path d="M10 21V9h4v1.8A4 4 0 0 1 22 14v7h-4v-6a2 2 0 0 0-4 0v6Z"/>'
+  };
+
+  function icon(name, cls) {
+    const d = PATHS[name];
+    if (!d) return '';
+    const filled = (name === 'whatsapp' || name === 'facebook' || name === 'youtube' || name === 'linkedin' || name === 'phone');
+    return '<svg viewBox="0 0 24 24" aria-hidden="true" class="' + (cls || '') + '" ' +
+      (filled
+        ? 'fill="currentColor">'
+        : 'fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">') +
+      d + '</svg>';
+  }
+
+  /* =========================== LOOKUPS ================================== */
+  const byId = (list, id) => (list || []).find(x => x.id === id) || null;
+
+  const lk = {
+    city:      id => byId(DATA().cities, id),
+    purpose:   id => byId(DATA().purposes, id),
+    type:      id => byId(DATA().types, id),
+    phase:     id => byId(DATA().phases, id),
+    finishing: id => byId(DATA().finishings, id),
+    floor:     id => byId(DATA().floors, id),
+    amenity:   id => byId(DATA().amenities, id)
+  };
+
+  const label = (list, id) => { const r = byId(list, id); return r ? I18N.pick(r) : ''; };
+
+  function typeLabel(id, plural) {
+    const r = lk.type(id);
+    if (!r) return '';
+    if (plural) return I18N.lang === 'ar' ? (r.plural_ar || r.ar) : (r.plural_en || r.en);
+    return I18N.pick(r);
+  }
+
+  /* Short location line, e.g. "مدينتي · المجموعة 14 · نموذج T14" */
+  function locationLine(p) {
+    const parts = [label(DATA().cities, p.city)];
+    if (p.phase) parts.push(label(DATA().phases, p.phase));
+    if (p.model) parts.push((I18N.lang === 'ar' ? 'نموذج ' : 'Model ') + p.model);
+    return parts.filter(Boolean).join(' · ');
+  }
+
+  /* =========================== LINKS =================================== */
+  const propertyUrl = code => 'property.html?code=' + encodeURIComponent(code) +
+    (I18N.lang === 'en' ? '&lang=en' : '');
+
+  function telLink() { return 'tel:' + (CFG().contact.phone_primary || '').replace(/\s/g, ''); }
+
+  function waLink(message) {
+    const num = (CFG().contact.whatsapp || '').replace(/[^\d]/g, '');
+    const text = message ? ('?text=' + encodeURIComponent(message)) : '';
+    return 'https://wa.me/' + num + text;
+  }
+
+  function waAboutProperty(p) {
+    const title = I18N.pick(p, 'title') || '';
+    // Absolute link, resolved against the current page so it also works from
+    // a sub-folder (e.g. a GitHub Pages project site).
+    let href;
+    try { href = new URL(propertyUrl(p.code), location.href).href; }
+    catch (e) { href = propertyUrl(p.code); }
+    return waLink(I18N.t('wa_prefill') + ' ' + p.code + ' — ' + title + '\n' + href);
+  }
+
+  /* ======================= PRICE PRESENTATION ==========================
+     Cash sale      → total price
+     Instalments    → down payment ("from X") + monthly
+     Rent           → monthly rent
+  ===================================================================== */
+  function priceMarkup(p) {
+    if (!CFG().options.show_prices) return '<span class="pcard__price">' + I18N.t('call_for_price') + '</span>';
+    const g = lk.purpose(p.purpose)?.group;
+
+    if (p.purpose === 'sale_installment' && p.installment) {
+      return '<span class="pcard__price">' +
+        '<span class="sub">' + I18N.t('with_down') + '</span> ' + I18N.money(p.installment.down) +
+        '</span>';
+    }
+    if (g === 'rent' && p.rent) {
+      return '<span class="pcard__price">' + I18N.money(p.rent.monthly) +
+        ' <span class="sub">' + I18N.t('per_month') + '</span></span>';
+    }
+    return '<span class="pcard__price">' + I18N.money(p.price) + '</span>';
+  }
+
+  function purposeBadgeClass(purpose) {
+    if (purpose === 'sale_installment') return 'badge badge--gold';
+    if (purpose === 'rent_newlaw' || purpose === 'rent_furnished') return 'badge badge--rent';
+    return 'badge';
+  }
+
+  /* ========================= PROPERTY CARD ============================== */
+  function card(p) {
+    const url = propertyUrl(p.code);
+    const img = (p.images && p.images[0]) || 'assets/img/properties/p1.svg';
+    const title = I18N.pick(p, 'title') || (typeLabel(p.type) + ' — ' + label(DATA().cities, p.city));
+
+    // spec chips: beds / baths / area / floor
+    const specs = [];
+    if (p.beds)  specs.push('<li>' + icon('bed') + '<b>' + p.beds + '</b> ' + I18N.t('bedrooms') + '</li>');
+    if (p.baths) specs.push('<li>' + icon('bath') + '<b>' + p.baths + '</b> ' + I18N.t('bathrooms') + '</li>');
+    if (p.area)  specs.push('<li>' + icon('ruler') + '<b>' + I18N.num(p.area) + '</b> ' + I18N.t('area') + '</li>');
+    if (p.floor !== undefined && p.floor !== null && p.floor !== '')
+      specs.push('<li>' + icon('stairs') + label(DATA().floors, String(p.floor)) + '</li>');
+
+    // instalment summary strip
+    let fin = '';
+    if (p.purpose === 'sale_installment' && p.installment) {
+      fin = '<div class="pcard__fin">' +
+        '<div>' + I18N.t('monthly') + '<b>' + I18N.money(p.installment.monthly) + '</b></div>' +
+        '<div>' + I18N.t('years') + '<b>' + I18N.years(p.installment.years) + '</b></div>' +
+        '</div>';
+    } else if (lk.purpose(p.purpose)?.group === 'rent' && p.rent) {
+      fin = '<div class="pcard__fin">' +
+        '<div>' + I18N.t('deposit') + '<b>' + I18N.money(p.rent.deposit) + '</b></div>' +
+        '<div>' + I18N.t('payment_cycle') + '<b>' + (I18N.pick(p.rent, 'cycle') || '—') + '</b></div>' +
+        '</div>';
+    } else if (p.area && p.price) {
+      fin = '<div class="pcard__fin">' +
+        '<div>' + I18N.t('price_per_m') + '<b>' + I18N.money(Math.round(p.price / p.area)) + '</b></div>' +
+        '<div>' + I18N.t('finishing') + '<b>' + (label(DATA().finishings, p.finishing) || '—') + '</b></div>' +
+        '</div>';
+    }
+
+    const avail = (p.availability === 'now' || !p.availability)
+      ? '<span class="badge badge--light">' + I18N.t('available_now') + '</span>'
+      : '<span class="badge badge--light">' + I18N.t('available_from') + ' ' + I18N.date(p.availability) + '</span>';
+
+    return '' +
+      '<article class="pcard">' +
+        '<div class="pcard__media">' +
+          '<a href="' + url + '" aria-label="' + esc(title) + '">' +
+            '<img src="' + img + '" alt="' + esc(title) + '" loading="lazy">' +
+          '</a>' +
+          '<div class="pcard__badges">' +
+            '<span class="' + purposeBadgeClass(p.purpose) + '">' + label(DATA().purposes, p.purpose) + '</span>' +
+            (p.featured ? '<span class="badge badge--feat">' + (I18N.lang === 'ar' ? 'مميزة' : 'Featured') + '</span>' : '') +
+          '</div>' +
+          '<span class="pcard__code">' + I18N.t('code') + ' ' + p.code + '</span>' +
+          '<span class="pcard__imgnote">' + (I18N.lang === 'ar' ? 'صورة توضيحية' : 'Illustrative image') + '</span>' +
+        '</div>' +
+        '<div class="pcard__body">' +
+          priceMarkup(p) +
+          '<h3 class="pcard__title"><a href="' + url + '">' + esc(title) + '</a></h3>' +
+          '<div class="pcard__loc">' + icon('pin') + '<span>' + esc(locationLine(p)) + '</span></div>' +
+          (specs.length ? '<ul class="pcard__specs">' + specs.join('') + '</ul>' : '') +
+          fin +
+          '<div class="u-flex u-mb2" style="gap:.4rem">' + avail + '</div>' +
+          '<div class="pcard__foot">' +
+            '<a class="btn btn--sm" href="' + url + '">' + I18N.t('view_details') + '</a>' +
+            '<a class="btn btn--sm btn--wa btn--icon" href="' + waAboutProperty(p) + '" target="_blank" rel="noopener" ' +
+               'title="' + I18N.t('whatsapp') + '" aria-label="' + I18N.t('whatsapp') + '">' + icon('whatsapp') + '</a>' +
+            '<a class="btn btn--sm btn--ghost btn--icon" href="' + telLink() + '" ' +
+               'title="' + I18N.t('call') + '" aria-label="' + I18N.t('call') + '">' + icon('phone') + '</a>' +
+          '</div>' +
+        '</div>' +
+      '</article>';
+  }
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  /* ====================== FILTER / SORT ENGINE ========================== */
+  // Effective comparison price for a unit (used by budget filter + sorting).
+  function effectivePrice(p) {
+    if (p.purpose === 'sale_installment') return p.installment?.total ?? 0;
+    if (lk.purpose(p.purpose)?.group === 'rent') return p.rent?.monthly ?? 0;
+    return p.price ?? 0;
+  }
+
+  function matches(p, f) {
+    if (f.code)    return String(p.code) === String(f.code).trim();
+    if (f.purpose && p.purpose !== f.purpose) return false;
+    if (f.group) { if (lk.purpose(p.purpose)?.group !== f.group) return false; }
+    if (f.city     && p.city !== f.city) return false;
+    if (f.type     && p.type !== f.type) return false;
+    if (f.phase    && p.phase !== f.phase) return false;
+    if (f.model    && p.model !== f.model) return false;
+    if (f.finishing && p.finishing !== f.finishing) return false;
+    if (f.floor !== undefined && f.floor !== '' && f.floor !== null && String(p.floor) !== String(f.floor)) return false;
+    if (f.beds     && Number(p.beds || 0) < Number(f.beds)) return false;
+    if (f.baths    && Number(p.baths || 0) < Number(f.baths)) return false;
+    if (f.area_min && Number(p.area || 0) < Number(f.area_min)) return false;
+    if (f.area_max && Number(p.area || 0) > Number(f.area_max)) return false;
+    if (f.featured && !p.featured) return false;
+
+    if (f.budget) {
+      const price = effectivePrice(p);
+      if (price && price > Number(f.budget)) return false;
+    }
+    if (f.max_down) {
+      const down = p.installment?.down;
+      if (down === undefined || down > Number(f.max_down)) return false;
+    }
+    if (f.min_years) {
+      const y = p.installment?.years;
+      if (y === undefined || y < Number(f.min_years)) return false;
+    }
+    if (f.amenities && f.amenities.length) {
+      const has = p.amenities || [];
+      if (!f.amenities.every(a => has.includes(a))) return false;
+    }
+    if (f.q) {
+      const needle = String(f.q).toLowerCase();
+      const hay = [p.code, p.title_ar, p.title_en, p.desc_ar, p.desc_en, p.model,
+        label(DATA().cities, p.city), label(DATA().phases, p.phase), typeLabel(p.type)]
+        .filter(Boolean).join(' ').toLowerCase();
+      if (!hay.includes(needle)) return false;
+    }
+    return true;
+  }
+
+  function search(filters, sortKey) {
+    const f = filters || {};
+    let out = DATA().properties.filter(p => matches(p, f));
+    switch (sortKey) {
+      case 'price_asc':  out.sort((a, b) => effectivePrice(a) - effectivePrice(b)); break;
+      case 'price_desc': out.sort((a, b) => effectivePrice(b) - effectivePrice(a)); break;
+      case 'area_desc':  out.sort((a, b) => (b.area || 0) - (a.area || 0)); break;
+      default:           out.sort((a, b) => String(b.added || '').localeCompare(String(a.added || ''))); break;
+    }
+    return out;
+  }
+
+  function countBy(key, value) {
+    return DATA().properties.filter(p => p[key] === value).length;
+  }
+
+  /* ========================= SELECT HELPERS ============================= */
+  function fillSelect(sel, items, placeholder, opts) {
+    if (!sel) return;
+    const keep = sel.value;
+    const o = opts || {};
+    const html = ['<option value="">' + (placeholder || I18N.t('any')) + '</option>'];
+    items.forEach(it => {
+      if (typeof it === 'string') html.push('<option value="' + esc(it) + '">' + esc(it) + '</option>');
+      else html.push('<option value="' + esc(it.id) + '">' + esc(I18N.pick(it)) + (o.counts ? ' (' + countBy(o.counts, it.id) + ')' : '') + '</option>');
+    });
+    sel.innerHTML = html.join('');
+    if (keep) sel.value = keep;
+  }
+
+  /* ============================= TOAST ================================= */
+  let toastTimer;
+  function toast(msg) {
+    let el = document.querySelector('.toast');
+    if (!el) { el = document.createElement('div'); el.className = 'toast'; document.body.appendChild(el); }
+    el.textContent = msg;
+    el.setAttribute('data-show', 'true');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.setAttribute('data-show', 'false'), 2600);
+  }
+
+  /* ========================= URL PARAMETERS ============================= */
+  function params() { return new URLSearchParams(location.search); }
+
+  function setParams(obj, replace) {
+    const q = new URLSearchParams();
+    Object.keys(obj).forEach(k => {
+      const v = obj[k];
+      if (v !== '' && v !== null && v !== undefined && !(Array.isArray(v) && !v.length)) {
+        q.set(k, Array.isArray(v) ? v.join(',') : v);
+      }
+    });
+    if (I18N.lang === 'en') q.set('lang', 'en');
+    const url = location.pathname + (q.toString() ? '?' + q.toString() : '');
+    history[replace ? 'replaceState' : 'pushState'](null, '', url);
+  }
+
+  /* ======================= HEADER / CHROME ============================= */
+  function initChrome() {
+    // --- mega dropdowns (hover on desktop, click anywhere else)
+    document.querySelectorAll('.has-mega').forEach(item => {
+      const trigger = item.querySelector('.navlink');
+      const open = v => item.setAttribute('data-open', v ? 'true' : 'false');
+      item.addEventListener('mouseenter', () => open(true));
+      item.addEventListener('mouseleave', () => open(false));
+      if (trigger) {
+        trigger.addEventListener('click', e => {
+          e.preventDefault();
+          open(item.getAttribute('data-open') !== 'true');
+        });
+      }
+      item.addEventListener('focusout', e => {
+        if (!item.contains(e.relatedTarget)) open(false);
+      });
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') {
+        document.querySelectorAll('.has-mega[data-open="true"]').forEach(i => i.setAttribute('data-open', 'false'));
+        closeDrawer();
+      }
+    });
+
+    // --- mobile drawer
+    const drawer = document.querySelector('.drawer');
+    document.querySelectorAll('[data-drawer-open]').forEach(b =>
+      b.addEventListener('click', () => {
+        if (!drawer) return;
+        drawer.setAttribute('data-open', 'true');
+        document.body.style.overflow = 'hidden';
+      }));
+    function closeDrawer() {
+      if (!drawer) return;
+      drawer.setAttribute('data-open', 'false');
+      document.body.style.overflow = '';
+    }
+    document.querySelectorAll('[data-drawer-close]').forEach(b => b.addEventListener('click', closeDrawer));
+    if (drawer) drawer.addEventListener('click', e => { if (e.target === drawer) closeDrawer(); });
+
+    // --- drawer accordions
+    document.querySelectorAll('.drawer .acc').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const li = btn.closest('li');
+        li.setAttribute('data-open', li.getAttribute('data-open') === 'true' ? 'false' : 'true');
+      });
+    });
+
+    // --- mark the current page in the nav
+    const here = location.pathname.split('/').pop() || 'index.html';
+    document.querySelectorAll('.nav a[href], .drawer nav a[href]').forEach(a => {
+      const href = a.getAttribute('href').split('?')[0];
+      if (href === here) a.setAttribute('aria-current', 'page');
+    });
+
+    fillChrome();
+    document.addEventListener('darak:lang', fillChrome);
+  }
+
+  /* Inject config-driven bits (phones, address, socials, year, links). */
+  function fillChrome() {
+    const c = CFG();
+
+    document.querySelectorAll('[data-cfg-phone]').forEach(el => {
+      el.textContent = c.contact.phone_primary_display;
+      if (el.tagName === 'A') el.href = telLink();
+    });
+    document.querySelectorAll('[data-cfg-tel]').forEach(el => { el.href = telLink(); });
+    document.querySelectorAll('[data-cfg-wa]').forEach(el => {
+      el.href = waLink(el.getAttribute('data-cfg-wa') || '');
+    });
+    document.querySelectorAll('[data-cfg-email]').forEach(el => {
+      el.textContent = c.contact.email; el.href = 'mailto:' + c.contact.email;
+    });
+    document.querySelectorAll('[data-cfg-hours]').forEach(el => {
+      el.textContent = I18N.lang === 'ar' ? c.contact.working_hours_ar : c.contact.working_hours_en;
+    });
+    document.querySelectorAll('[data-cfg-brand]').forEach(el => {
+      el.textContent = I18N.lang === 'ar' ? c.brand.name_ar : c.brand.name_en;
+    });
+    document.querySelectorAll('[data-cfg-legal]').forEach(el => {
+      el.textContent = I18N.lang === 'ar' ? c.brand.legal_ar : c.brand.legal_en;
+    });
+    document.querySelectorAll('[data-cfg-tagline]').forEach(el => {
+      el.textContent = I18N.lang === 'ar' ? c.brand.tagline_ar : c.brand.tagline_en;
+    });
+    document.querySelectorAll('[data-cfg-year]').forEach(el => {
+      el.textContent = new Date().getFullYear();
+    });
+
+    // Offices
+    const offBox = document.querySelector('[data-cfg-offices]');
+    if (offBox) {
+      offBox.innerHTML = c.offices.map(o =>
+        '<div class="footer__office"><b>' + esc(I18N.lang === 'ar' ? o.name_ar : o.name_en) + '</b>' +
+        '<a href="' + esc(o.maps) + '" target="_blank" rel="noopener">' +
+        esc(I18N.lang === 'ar' ? o.address_ar : o.address_en) + '</a></div>').join('');
+    }
+
+    // Offices again, on a light background (contact page)
+    const offLight = document.querySelector('[data-cfg-offices-light]');
+    if (offLight) {
+      offLight.innerHTML = c.offices.map(o =>
+        '<p><b>' + esc(I18N.lang === 'ar' ? o.name_ar : o.name_en) + '</b><br>' +
+        esc(I18N.lang === 'ar' ? o.address_ar : o.address_en) + '<br>' +
+        '<a href="' + esc(o.maps) + '" target="_blank" rel="noopener">' +
+        (I18N.lang === 'ar' ? 'افتح على الخريطة' : 'Open on the map') + '</a></p>').join('');
+    }
+
+    // Full phone list (contact page)
+    const phoneList = document.querySelector('[data-cfg-phonelist]');
+    if (phoneList) {
+      phoneList.innerHTML = c.contact.phones.map(p =>
+        '<li><b>' + esc(I18N.lang === 'ar' ? p.label_ar : p.label_en) + ':</b> ' +
+        '<a href="tel:' + esc(p.number) + '" dir="ltr">' + esc(p.display) + '</a></li>').join('');
+    }
+
+    // Socials (hidden when the URL is empty)
+    document.querySelectorAll('[data-cfg-socials]').forEach(box => {
+      const items = Object.entries(c.social).filter(([, url]) => url);
+      box.innerHTML = items.map(([k, url]) =>
+        '<a href="' + esc(url) + '" target="_blank" rel="noopener" aria-label="' + k + '">' + icon(k) + '</a>').join('');
+      box.hidden = !items.length;
+    });
+
+    // Floating WhatsApp button
+    const wa = document.querySelector('.wa-float');
+    if (wa) {
+      wa.hidden = !c.options.whatsapp_float;
+      wa.href = waLink(I18N.lang === 'ar'
+        ? 'السلام عليكم، أرغب في الاستفسار عن وحدة في مدينتي'
+        : 'Hello, I would like to enquire about a unit in Madinaty');
+    }
+
+    renderNavMenus();
+  }
+
+  /* Data-driven nav blocks: the Madinaty mega-menu and the drawer area list.
+     Present on every page, so they live here rather than in a page script. */
+  function renderNavMenus() {
+    const D = DATA();
+
+    const mega = document.querySelector('[data-madinaty-menu]');
+    if (mega) {
+      const groups      = D.phases.filter(p => p.city === 'madinaty');
+      const residential = groups.filter(g => /^B/.test(g.id) || g.id === 'VG');
+      const commercial  = groups.filter(g => !/^B/.test(g.id) && g.id !== 'VG');
+      const link = g => '<a href="properties.html?city=madinaty&phase=' + g.id + '">' + esc(I18N.pick(g)) + '</a>';
+      const half = Math.ceil(residential.length / 2);
+      const ar = I18N.lang === 'ar';
+      mega.innerHTML =
+        '<div class="mega__col"><h4>' + (ar ? 'المجموعات السكنية' : 'Residential groups') + '</h4>' +
+          residential.slice(0, half).map(link).join('') + '</div>' +
+        '<div class="mega__col"><h4>&nbsp;</h4>' + residential.slice(half).map(link).join('') + '</div>' +
+        '<div class="mega__col"><h4>' + (ar ? 'المناطق التجارية' : 'Commercial zones') + '</h4>' +
+          commercial.map(link).join('') + '</div>' +
+        '<div class="mega__col"><h4>' + (ar ? 'مشروعات مجاورة' : 'Nearby projects') + '</h4>' +
+          D.cities.filter(c => c.id !== 'madinaty')
+            .map(c => '<a href="properties.html?city=' + c.id + '">' + esc(I18N.pick(c)) + '</a>').join('') +
+        '</div>';
+    }
+
+    const drawerBox = document.querySelector('[data-areas-drawer]');
+    if (drawerBox) {
+      drawerBox.innerHTML =
+        D.cities.map(c => '<a href="properties.html?city=' + c.id + '">' + esc(I18N.pick(c)) + '</a>').join('') +
+        D.phases.filter(p => p.city === 'madinaty' && /^B/.test(p.id))
+          .map(p => '<a href="properties.html?city=madinaty&phase=' + p.id + '">' + esc(I18N.pick(p)) + '</a>').join('');
+    }
+  }
+
+  /* Render any <i data-icon="pin"></i> placeholders in static HTML. */
+  function hydrateIcons(root) {
+    (root || document).querySelectorAll('[data-icon]').forEach(el => {
+      if (el.getAttribute('data-icon-done')) return;
+      el.innerHTML = icon(el.getAttribute('data-icon'));
+      el.setAttribute('data-icon-done', '1');
+    });
+  }
+
+  /* ============================== BOOT ================================= */
+  function boot(pageInit) {
+    I18N.init();
+    hydrateIcons();
+    initChrome();
+    if (typeof pageInit === 'function') pageInit();
+    document.addEventListener('darak:lang', () => {
+      hydrateIcons();
+      if (typeof pageInit === 'function' && pageInit.rerender !== false) {
+        document.dispatchEvent(new CustomEvent('darak:rerender'));
+      }
+    });
+  }
+
+  return {
+    cfg: CFG, data: DATA, icon, hydrateIcons, lk, label, typeLabel, locationLine,
+    propertyUrl, telLink, waLink, waAboutProperty, priceMarkup, purposeBadgeClass,
+    card, esc, matches, search, effectivePrice, countBy, fillSelect, toast,
+    params, setParams, boot, initChrome, fillChrome
+  };
+})();
+
+window.DARAK = DARAK;
