@@ -36,7 +36,7 @@ darak-website/
 ├── robots.txt / sitemap.xml
 └── assets/
     ├── css/styles.css    The whole design system (one file, commented sections)
-    ├── img/              Logo, favicon, line-art placeholders
+    ├── img/              Logo, favicon, no-photo fallback, your uploads
     └── js/
         ├── config.js     ⭐ Company details, phones, lead destination
         ├── data.js       ⭐ All properties + dropdown options
@@ -96,12 +96,21 @@ Giza. None of them is this company.
   holder. It is deliberately **not** on the site — the public sales address is
   used instead. Say if you want that changed.
 
-### Still placeholder
+### What is real, and what is not
 
-- **The 24 properties in `data.js` are realistic sample data, not real Darak
-  inventory.** Replace them before launch. This is the single biggest item.
-- **All photos are line-art placeholders**, labelled "صورة توضيحية / Illustrative
-  image" on every card so nothing misleads a buyer. Replace with real photography.
+- **The 901 listings and their 2,701 photographs are real Darak stock**,
+  imported from the company's own Property Finder broker profile. The sample
+  data and the line-art placeholders are gone.
+- **Photos load from Property Finder's CDN**, they are not copied into this
+  repo. That costs nothing and stays current, but it also means a unit
+  de-listed there loses its photos here. Photos you add yourself through
+  `admin.html` are ordinary files in `assets/img/uploads/` and do not depend
+  on anyone else.
+- **Only 3 photos per listing were captured**, though the export says most
+  units have between 7 and 24. Each unit page says so in plain words rather
+  than pretending the three are all of them.
+- **Working hours are still unconfirmed** — the one value on the site that no
+  profile backs up.
 - The Madinaty background text on `about.html` is written from public
   information and carries a reminder note on the page — review it, then delete
   the note (search for `dev-note`).
@@ -131,41 +140,46 @@ The site palette is sampled from that same artwork: black `#0B0B0D`, gold
 ### Change a phone number, address or social link
 `assets/js/config.js` — one place, applies to every page.
 
-### Add a property
-`assets/js/data.js` → copy any block in `properties`, give it a new unique `code`:
+### Add a property, a photo, or a special offer
 
-```js
-{
-  code: 47001,                       // must be unique — it is the unit's URL
-  purpose: 'sale_installment',       // sale_cash | sale_installment | rent_newlaw | rent_furnished
-  type: 'apartment', city: 'madinaty', phase: 'B8', model: 'T12',
-  area: 130, beds: 3, baths: 2, floor: '3',
-  finishing: 'super_lux', availability: 'now',   // or '2027-06-30'
-  featured: true, added: '2026-12-08',
-  amenities: ['garden', 'club', 'elevator'],
-  installment: { total: 8000000, down: 2500000, monthly: 46000, years: 8,
-                 delivery: '2027-06-30', delivery_payment: 500000, paid: 2100000, club: true },
-  title_ar: '…', title_en: '…',
-  desc_ar: '…',  desc_en: '…',
-  images: ['assets/img/properties/my-photo-1.jpg']
-}
-```
+Open **`admin.html`** in the browser (it is not in the menu, and search engines
+are told to ignore it). Fill in the form, drop in photos, press save. The card
+on the right shows exactly what the site will show.
 
-Only `code`, `purpose`, `type`, `city` and `area` are required — anything you leave out is simply hidden on the card and the detail page. Use the `installment` block for instalment sales, `rent` for both rent types, and plain `price` for cash sales.
+When you are done it hands you two things:
 
-### Add real photos
-Put the files in `assets/img/properties/` and list them in that unit's `images` array. The first one is the cover. Keep each photo under about 300 KB so the site stays fast.
+1. the photo files — put them in `assets/img/uploads/`
+2. a file called `extras.js` — put it over `assets/js/extras.js`
 
-### Add a new phase, model or finishing option
-`assets/js/data.js` → the arrays at the top (`phases`, `models`, `finishings`…). Every dropdown and filter on the site is generated from them, so one edit updates the whole UI in both languages.
+Commit both and it is live. The page cannot publish by itself; that is on
+purpose, because this is a static site with no server behind it.
 
-### Make English the default language
-`config.js` → `options.default_lang: 'en'`. Visitors' own choice is remembered in their browser, and `?lang=en` on any URL forces a language — handy for sending an English link to an overseas buyer.
+**A special offer** is one short line — خصم 200,000 ج.م للدفع كاش — shown in
+gold on the card and at the top of the unit page. You can put one on a unit
+that is already on the site without retyping the unit: choose
+تعديل وحدة موجودة, find it, write the offer, save. Only write offers the
+office has actually agreed — they are a public promise.
 
-### Hide all prices
-`config.js` → `options.show_prices: false` shows "اتصل للسعر / Price on request" everywhere instead.
+### Why there are two catalogue files
 
----
+`assets/js/data.js` is **generated** from Darak's Property Finder export by
+`python tools/build-data.py`. Anything you type into it is lost the next time
+that runs. `assets/js/extras.js` is the hand-written half and is never
+generated — new listings, plus `overrides` that change one field of an
+imported listing. `admin.html` only ever writes `extras.js`.
+
+`assets/js/content.js` holds the hand-written things that are not listings at
+all: the services grid, the team, testimonials, the buyer guides.
+
+Descriptions live one per listing in `assets/data/desc/`. The whole set is
+3.6 MB and only the unit page ever needs one, so pages that merely list
+properties do not download text they will not show.
+
+### Checking the photos still work
+
+`python tools/check-photos.py` asks Property Finder's CDN for a spread of
+photos from across the catalogue and reports anything that does not come
+back. Run it after touching anything to do with photo paths.
 
 ## 4b. How the search works (and how it is kept honest)
 
@@ -352,11 +366,19 @@ Three routes, cheapest first:
 
 ## 9. Checklist before launch
 
-- [ ] **Take the site out of draft mode.** While it carries sample listings it is hidden from Google on purpose: remove the `<meta name="robots" content="noindex, nofollow">` tag from all seven HTML pages, and change `robots.txt` back to `Allow: /`. Do this **last**, once everything below is done — fake prices in search results are hard to undo, and a domain first indexed on placeholder data ranks worse afterwards.
+- [ ] **Take the site out of draft mode.** It is still hidden from Google on
+      purpose: remove the `<meta name="robots" content="noindex, nofollow">`
+      tag from the public pages and change `robots.txt` back to `Allow: /`.
+      The listings are real now, so this is a decision rather than a blocker —
+      but do it last, because a domain first indexed on a half-finished site
+      ranks worse afterwards. Leave `admin.html` noindex either way.
 - [ ] Confirm the working hours and the walk-in office with Darak (see § 3)
-- [ ] Replace the 24 sample listings in `data.js` with real inventory
+- [x] Replace the sample listings with real inventory — done, 901 units
 - [ ] Open `tests/filter-check.html` and confirm it is all green
-- [ ] Add real photos
+      (2,818 checks, last run all green)
+- [x] Add real photos — done, 2,701 of them
+- [ ] Capture the remaining photos (most units have 7–24 on Property Finder;
+      we hold 3 each)
 - [ ] Connect a lead destination (section 5) and **send a test enquiry end to end**
 - [ ] Review the Madinaty text on `about.html`, then remove the `dev-note` box
 - [ ] Add real reviews to `testimonials`
