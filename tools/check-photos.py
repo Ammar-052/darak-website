@@ -8,6 +8,12 @@ DARAK.photoUrl() would, and HEADs it. Deliberately over-samples the listings
 whose CDN segment differs from their broker reference, because that is the
 case that was silently broken before: 327 of 901 listings were falling back to
 the no-photo placeholder while still looking fine on a spot-check.
+
+It also checks EVERY page and area photograph -- the hero, the Why Darak
+picture, the bands on the inner pages, and the photo on each area tile. Those
+are hand-picked single photos, so if one of their listings is ever de-listed
+there is nothing to fall back on and a whole section goes blank. There are
+only about twenty of them, so they are all checked every run, never sampled.
 """
 import io
 import json
@@ -67,9 +73,34 @@ def check(r):
     return out
 
 
+# Every page / area photograph, stored as "<pref>/<uuid>".
+singles = []
+for key, val in re.findall(r"^  ([a-z]+_img): \"([^\"]+)\",", src, re.M):
+    singles.append((key, val))
+for mkey, mval in re.findall(r"id: \"([A-Za-z0-9]+)\",[^\n]*? img: \"([^\"]+)\"", src):
+    singles.append(("tile " + mkey, mval))
+missing = re.findall(r"id: \"([A-Za-z0-9]+)\",[^\n]*? img: null", src)
+print("page/area photos: %d set, %d left without one (%s)"
+      % (len(singles), len(missing), ", ".join(missing) or "none"))
+
+
+def check_single(item):
+    key, val = item
+    out = []
+    for size in ("668x452.webp", "original.jpg"):
+        url = base + val + "/" + size
+        st, ln = head(url)
+        out.append((key, 0, size, st, ln, url))
+        if size == "668x452.webp" and st != 200:
+            break
+    return out
+
+
 results = []
 with ThreadPoolExecutor(max_workers=12) as ex:
     for got in ex.map(check, pick):
+        results.extend(got)
+    for got in ex.map(check_single, singles):
         results.extend(got)
 
 ok = [x for x in results if x[3] == 200 and x[4] > 500]

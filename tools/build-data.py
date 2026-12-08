@@ -4,10 +4,13 @@
     python tools/build-data.py
 
 Input   harvest/darak-listings-harvest.json   (901 listings, both languages)
+        harvest/darak-photos-full.json        every photo per listing
+                                              (10,285; the listing export
+                                              only carries 3 thumbnails each)
 Output  assets/js/data.js                     taxonomy + card-level fields
-        assets/data/desc/<code>.json          long text, one file per
-                                              listing, fetched only by
-                                              property.html
+        assets/data/desc/<code>.json          long text and the full photo
+                                              list, one file per listing,
+                                              fetched only by property.html
 
 WHY THE SPLIT: every page that lists properties loads data.js up front. The
 descriptions are ~70% of the bytes and are only ever read on one page, so they
@@ -36,6 +39,7 @@ import sys
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HARVEST = os.path.join(HERE, "harvest", "darak-listings-harvest.json")
+PHOTOS = os.path.join(HERE, "harvest", "darak-photos-full.json")
 OUT_JS = os.path.join(HERE, "assets", "js", "data.js")
 OUT_DESC = os.path.join(HERE, "assets", "data", "desc")
 
@@ -194,6 +198,10 @@ def classify_purpose(r):
     return 'sale_cash'
 
 
+FULL_PHOTOS = {}
+if os.path.exists(PHOTOS):
+    FULL_PHOTOS = json.load(io.open(PHOTOS, encoding='utf-8'))
+
 def main():
     rows = json.load(io.open(HARVEST, encoding='utf-8'))
     props, descs = [], {}
@@ -261,23 +269,44 @@ def main():
         p['title_ar'] = (r.get('title_ar') or '').strip()
         p['title_en'] = (r.get('title_en') or '').strip()
 
+        # The listing export only carries the 3 thumbnails the results page
+        # shows. FULL_PHOTOS, harvested separately from each unit's own page,
+        # carries every photo the unit has -- 10,285 against 2,701. Prefer it
+        # and fall back to the export only if a listing is missing from it.
         uuids, pref = [], None
-        for u in (r.get('imgs') or []):
-            m = re.search(r'/listing/([^/]+)/([0-9a-f-]{36})/', u)
-            if m:
-                pref = pref or m.group(1)
-                uuids.append(m.group(2))
+        full = FULL_PHOTOS.get(str(code))
+        if full and full.get('imgs'):
+            pref = full.get('pref')
+            uuids = list(full['imgs'])
+        else:
+            for u in (r.get('imgs') or []):
+                m = re.search(r'/listing/([^/]+)/([0-9a-f-]{36})/', u)
+                if m:
+                    pref = pref or m.group(1)
+                    uuids.append(m.group(2))
         if pref:
             p['pref'] = pref
         if uuids:
             p['imgs'] = uuids
-        p['nimg'] = r.get('nimg') or len(uuids)
+        # What Property Finder says the unit has. Equal to len(imgs) now that
+        # the full harvest is in; kept so the unit page can still be honest if
+        # a future import is partial again.
+        p['nimg'] = max(r.get('nimg') or 0, len(uuids))
 
         props.append(p)
         descs[str(p['code'])] = {
             'ar': (r.get('desc_ar') or '').strip(),
             'en': (r.get('desc_en') or '').strip(),
+            # Every photo of this unit. A card only ever shows the first few,
+            # so data.js keeps CARD_PHOTOS of them and the rest travel here,
+            # in the file the property page fetches anyway. Without the split
+            # the 10,285 uuids alone add ~400 KB to the file every list page
+            # has to download before it can draw anything.
+            'imgs': list(p.get('imgs') or []),
+            'pref': p.get('pref') or '',
         }
+        if len(p.get('imgs') or []) > CARD_PHOTOS:
+            p['imgs'] = p['imgs'][:CARD_PHOTOS]
 
     # newest first, featured floated up -- the order the grid shows by default
     props.sort(key=lambda x: (not x.get('featured'), x.get('added') or ''),
@@ -301,8 +330,94 @@ def main():
     report(props, skipped, descs)
 
 
+# ---------------------------------------------------------------------------
+# AREA PHOTOGRAPHY
+#
+# One real photograph per area, chosen by eye from Darak's own listing photos
+# and keyed by the unit it belongs to: (listing code, which photo of that
+# unit). Every one of these is a picture taken inside the area it labels --
+# an aerial of the group, its street, its clubhouse -- so a tile never shows
+# a place the visitor is not actually looking at.
+#
+# To change one, put a different code here and re-run this script. If the
+# listing has since been sold and dropped out of the export, the generator
+# says so and falls back to the first photo of the biggest listing in that
+# area, so a tile is never left blank.
+# ---------------------------------------------------------------------------
+AREA_PHOTO = {
+    'B1':      ('115435635', 0),   # the group at dusk, lit street and lawn
+    'B2':      ('131344556', 0),   # garden terrace under the trees
+    'B3':      ('124303794', 0),   # planted garden between the blocks
+    'B6':      ('118277666', 0),   # lawn and palms in front of the blocks
+    'B7':      ('97150206',  0),   # garden path through the group
+    'B8':      ('97132415',  0),   # the newer blocks, open green in front
+    'B10':     ('97431882',  0),   # the main street with its palm line
+    'B11':     ('126783518', 0),   # flame trees in flower along the walk
+    'B12':     ('115440760', 0),   # the group lit up at nightfall
+    'B15':     ('97716461',  0),   # the wide boulevard through B15
+    'VG':      ('130294557', 0),   # a Villa Gardens house and its pool
+    'PRIVADO': ('97132405',  0),   # pool and lawn from a Privado terrace
+    'CRAFT':   ('130288004', 0),   # the Craft Zone shopfronts in the evening
+    'EASTHUB': ('130287930', 1),   # a cafe terrace at East Hub
+    # whole projects, not Madinaty groups
+    'noor':     ('114615181', 0),  # a Noor City house
+    'southmed': ('97132493',  0),  # the beach and marina at South Med
+}
+
+# The large photographs the pages lead with, keyed the way the markup asks
+# for them: <img data-photo="hero"> reads hero_img, data-photo="about" reads
+# about_img, and so on. Same rule as AREA_PHOTO -- (listing code, which
+# photo of it) -- and all of them are Darak's own pictures of Madinaty.
+PAGE_PHOTOS = {
+    'hero':    ('130286573', 0),   # sunset over Madinaty's central green
+    'why':     ('122707557', 0),   # the city from a high floor, rooftop to horizon
+    'about':   ('115440760', 0),   # the blocks lit up at nightfall
+    'contact': ('130288004', 0),   # the Craft Zone shopfronts in the evening
+    'sell':    ('100084497', 1),   # a group from above, the way a buyer sees it
+}
+
+
+# How many of a unit's photos data.js carries. Cards swipe through these;
+# the property page fetches the full set with the description.
+CARD_PHOTOS = 5
+
+
 def jsval(v):
     return json.dumps(v, ensure_ascii=False, separators=(',', ':'))
+
+
+def area_photo(props, key, fallback_test=None):
+    """Resolve an AREA_PHOTO entry to the '<pref>/<uuid>' a tile needs.
+
+    Returns None if the chosen listing has left the export and no fallback
+    is possible, so the caller can leave the tile without a photo rather
+    than point it at nothing.
+    """
+    pick = AREA_PHOTO.get(key) if key else None
+    if pick:
+        code, idx = pick
+        for p in props:
+            if str(p['code']) == code and len(p.get('imgs') or []) > idx:
+                return p['pref'] + '/' + p['imgs'][idx]
+        print('  ! area photo for %s: listing %s is gone from the export'
+              % (key, code))
+    if fallback_test:
+        cands = [p for p in props if p.get('imgs') and fallback_test(p)]
+        if cands:
+            p = max(cands, key=lambda p: len(p['imgs']))
+            print('  . area photo for %s: fell back to listing %s'
+                  % (key, p['code']))
+            return p['pref'] + '/' + p['imgs'][0]
+    return None
+
+
+def one_photo(props, pick):
+    code, idx = pick
+    for p in props:
+        if str(p['code']) == code and len(p.get('imgs') or []) > idx:
+            return p['pref'] + '/' + p['imgs'][idx]
+    print('  ! feature photo: listing %s is gone from the export' % code)
+    return None
 
 
 def write_js(props):
@@ -320,18 +435,28 @@ def write_js(props):
     A("   file and is merged on top of it. That file is never overwritten here.")
     A("")
     A("   Photos are stored as bare uuids; DARAK.photoUrl() in ui.js turns them")
-    A("   into CDN URLs. Long descriptions live one-per-listing in")
-    A("   assets/data/desc/<code>.json and are fetched only by the property")
-    A("   page -- the full set is 3.6 MB, and a page only ever needs one.")
+    A("   into CDN URLs. Each listing keeps its first %d here -- as many as a" % CARD_PHOTOS)
+    A("   card ever swipes through. The rest of them, and the long description,")
+    A("   live one-per-listing in assets/data/desc/<code>.json, which only the")
+    A("   property page fetches; nimg is the honest total either way.")
     A("   ======================================================================== */")
     A("window.DARAK_DATA = {")
     A("")
     A("  photo_base: 'https://static.shared.propertyfinder.eg/media/images/listing/',")
     A("")
+    A("  // The photographs the pages lead with, as '<pref>/<uuid>'. An")
+    A("  // <img data-photo=\"hero\"> picks up hero_img; DARAK.cdn() in ui.js")
+    A("  // turns the value into a URL at the size that element needs. Put a")
+    A("  // path of your own here (assets/img/...) and it is used as-is.")
+    for key in sorted(PAGE_PHOTOS):
+        A("  %s_img: %s," % (key, jsval(one_photo(props, PAGE_PHOTOS[key]))))
+    A("")
     A("  cities: [")
     for i, (a, ar, en) in enumerate(CITIES):
-        A("    { id: %-12s ar: %-22s en: %s }%s" % (
-            jsval(a) + ',', jsval(ar) + ',', jsval(en), ',' if i < len(CITIES) - 1 else ''))
+        img = area_photo(props, a, (lambda cid: lambda p: p.get('city') == cid)(a))
+        A("    { id: %-12s ar: %-22s en: %-20s img: %s }%s" % (
+            jsval(a) + ',', jsval(ar) + ',', jsval(en) + ',', jsval(img),
+            ',' if i < len(CITIES) - 1 else ''))
     A("  ],")
     A("")
     A("  purposes: [")
@@ -352,8 +477,9 @@ def write_js(props):
     A("  // tile per entry, so keep that layout in step when you add one.")
     A("  phases: [")
     for i, (a, ar, en) in enumerate(PHASES):
-        A("    { id: %-11s ar: %-24s en: %-18s city: 'madinaty' }%s" % (
-            jsval(a) + ',', jsval(ar) + ',', jsval(en) + ',',
+        img = area_photo(props, a, (lambda pid: lambda p: p.get('phase') == pid)(a))
+        A("    { id: %-11s ar: %-24s en: %-18s city: 'madinaty', img: %s }%s" % (
+            jsval(a) + ',', jsval(ar) + ',', jsval(en) + ',', jsval(img),
             ',' if i < len(PHASES) - 1 else ''))
     A("  ],")
     A("")
@@ -415,11 +541,16 @@ def report(props, skipped, descs):
     print("by type:    ", dict(collections.Counter(p['type'] for p in props).most_common(8)))
     print("by city:    ", dict(collections.Counter(p['city'] for p in props)))
     print("by area:    ", dict(collections.Counter(p.get('phase') for p in props).most_common(10)))
-    ph = sum(len(p.get('imgs') or []) for p in props)
-    print("\nphotos:      %d urls across %d listings (%d with none)"
-          % (ph, len(props), sum(1 for p in props if not p.get('imgs'))))
-    print("more on PF:  %d listings report more photos than we captured"
-          % sum(1 for p in props if (p.get('nimg') or 0) > len(p.get('imgs') or [])))
+    full = sum(len(d.get('imgs') or []) for d in descs.values())
+    card = sum(len(p.get('imgs') or []) for p in props)
+    print('\nphotos:      %d in all, across %d listings (%d with none)'
+          % (full, len(props), sum(1 for p in props if not p.get('imgs'))))
+    print("             %d of them in data.js (the first %d of each); the rest"
+          % (card, CARD_PHOTOS))
+    print("             travel with the descriptions")
+    short = sum(1 for p in props
+                if (p.get('nimg') or 0) > len(descs[str(p['code'])].get('imgs') or []))
+    print("more on PF:  %d listings report more photos than we captured" % short)
 
 
 if __name__ == '__main__':

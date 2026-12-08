@@ -51,7 +51,62 @@
     box.innerHTML = items.map(DARAK.card).join('');
   }
 
+  /* ------------------------- page photography --------------------------- */
+  /* The big pictures -- the hero behind the search box, the one beside the
+     Why Darak copy -- are real photographs out of Darak's own listings, so
+     the generator stores them in data.js the way a listing photo is stored
+     and they are filled in here rather than hard-coded into the HTML.
+     Mark an element with data-photo="hero" or data-photo="why".
+
+     To use a photograph of your own instead, drop it in assets/img/ and put
+     the path in data.js (hero_img / why_img) -- DARAK.cdn() passes anything
+     that already looks like a path straight through. */
+  const PHOTO_ALT = {
+    hero: { ar: 'مدينتي عند الغروب — المنطقة الخضراء المركزية والعمارات حولها',
+            en: 'Madinaty at sunset — the central green and the blocks around it' },
+    why:  { ar: 'إطلالة على مدينتي من دور مرتفع',
+            en: 'Madinaty seen from a high floor' },
+    about: { ar: 'عمارات مدينتي وأضواؤها عند المغيب',
+             en: 'The Madinaty blocks lit up at nightfall' },
+    contact: { ar: 'محلات الكرافت زون في مدينتي مساءً',
+               en: 'The Craft Zone shopfronts in Madinaty, in the evening' },
+    sell:  { ar: 'مجموعة سكنية في مدينتي من أعلى',
+             en: 'A Madinaty residential group from above' }
+  };
+
+  function renderPhotos() {
+    $$('[data-photo]').forEach(function (el) {
+      const key = el.getAttribute('data-photo');
+      const src = DARAK.cdn(DARAK.data()[key + '_img'], 'full');
+      if (!src) { el.hidden = true; return; }   // no photo beats a broken one
+      el.hidden = false;
+      if (el.getAttribute('src') !== src) el.setAttribute('src', src);
+      el.alt = PHOTO_ALT[key] ? I18N.pick(PHOTO_ALT[key]) : '';
+    });
+  }
+
   /* --------------------------- area tiles ------------------------------ */
+  /* Each tile carries a photograph taken in the place it names -- the
+     generator picks one out of Darak's own listings in that group and puts
+     it in data.js as phase.img / city.img. The mark in the corner says what
+     kind of place it is, so the row still reads if a photo is slow. */
+  const AREA_ICON = {
+    VG: 'villa', PRIVADO: 'villa', CRAFT: 'store', EASTHUB: 'cup',
+    southmed: 'waves', noor: 'home'
+  };
+
+  function areaTile(href, img, icon, name, sub) {
+    const src = DARAK.cdn(img, 'card');
+    return '<a class="atile' + (src ? '' : ' atile--plain') + '" href="' + href + '">' +
+      (src
+        ? '<img class="atile__img" src="' + DARAK.esc(src) + '" alt="" loading="lazy" ' +
+          'decoding="async" width="668" height="452">'
+        : '') +
+      '<span class="atile__mark">' + DARAK.icon(icon) + '</span>' +
+      '<span class="atile__text"><strong>' + DARAK.esc(name) + '</strong>' +
+      '<span>' + DARAK.esc(sub) + '</span></span></a>';
+  }
+
   function renderAreas() {
     const box = $('[data-area-tiles]');
     if (!box) return;
@@ -69,14 +124,12 @@
     const unit = n => I18N.lang === 'ar' ? (n + ' وحدة') : (n + (n === 1 ? ' unit' : ' units'));
 
     box.innerHTML =
-      groups.map(({ ph, n }) =>
-        '<a class="atile" href="properties.html?city=madinaty&phase=' + ph.id + '">' +
-          '<span class="atile__text"><strong>' + DARAK.esc(I18N.pick(ph)) + '</strong>' +
-          '<span>' + unit(n) + '</span></span></a>').join('') +
-      cities.map(({ c, n }) =>
-        '<a class="atile" href="properties.html?city=' + c.id + '">' +
-          '<span class="atile__text"><strong>' + DARAK.esc(I18N.pick(c)) + '</strong>' +
-          '<span>' + unit(n) + '</span></span></a>').join('');
+      groups.map(({ ph, n }) => areaTile(
+        'properties.html?city=madinaty&phase=' + ph.id, ph.img,
+        AREA_ICON[ph.id] || 'building', I18N.pick(ph), unit(n))).join('') +
+      cities.map(({ c, n }) => areaTile(
+        'properties.html?city=' + c.id, c.img,
+        AREA_ICON[c.id] || 'building', I18N.pick(c), unit(n))).join('');
   }
 
   /* ----------------------------- stats --------------------------------- */
@@ -278,6 +331,7 @@
   /* ------------------------------ render ------------------------------- */
   function renderAll() {
     fillSelects();
+    renderPhotos();
     renderPurposeTiles();
     renderFeatured();
     renderAreas();

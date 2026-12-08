@@ -318,15 +318,40 @@ html[dir="rtl"] .drawer__panel { transform: translateX(-100%); }
 /* ========================= 5. HERO & SEARCH ============================= */
 .hero {
   position: relative; isolation: isolate;
-  background:
-    radial-gradient(120% 90% at 85% 0%, rgba(200,162,74,.22) 0%, transparent 55%),
-    linear-gradient(160deg, var(--brand-900) 0%, var(--brand-800) 45%, var(--brand-700) 100%);
+  background: var(--brand-900);
   color: #fff; overflow: hidden;
   padding-block: clamp(2.5rem, 1rem + 6vw, 5rem) clamp(2rem, 1rem + 4vw, 3.5rem);
 }
+/* A real photograph of Madinaty behind the search box. home.js sets the src
+   from data.js; if it never loads, the black brand ground is still there and
+   nothing on top of it moves. */
+.hero__photo {
+  position: absolute; inset: 0; z-index: -3;
+  width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%;
+}
+/* Two scrims: one flat, for contrast everywhere, and one that deepens
+   towards the text side so the headline keeps its 4.5:1 whatever the
+   photograph is doing underneath. */
+.hero::after {
+  content: ''; position: absolute; inset: 0; z-index: -2;
+  background:
+    linear-gradient(to top, rgba(0,0,0,.93) 0%, rgba(0,0,0,.72) 45%, rgba(0,0,0,.55) 100%),
+    radial-gradient(130% 100% at 85% 0%, rgba(201,153,47,.20) 0%, transparent 58%);
+}
+/* On a phone the hero is much taller than it is wide, so `cover` crops hard
+   into the middle of the photograph. Pull the crop up towards the sky and
+   lift the scrim a little, or the picture reads as a dark smudge. */
+@media (max-width: 720px) {
+  .hero__photo { object-position: 50% 26%; }
+  .hero::after {
+    background:
+      linear-gradient(to top, rgba(0,0,0,.94) 0%, rgba(0,0,0,.74) 38%, rgba(0,0,0,.40) 100%),
+      radial-gradient(130% 70% at 70% 0%, rgba(201,153,47,.22) 0%, transparent 60%);
+  }
+}
 /* Subtle architectural line pattern */
 .hero::before {
-  content: ''; position: absolute; inset: 0; z-index: -1; opacity: .5;
+  content: ''; position: absolute; inset: 0; z-index: -1; opacity: .4;
   background-image:
     linear-gradient(to right, rgba(255,255,255,.055) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(255,255,255,.055) 1px, transparent 1px);
@@ -455,13 +480,13 @@ html[dir="rtl"] .drawer__panel { transform: translateX(-100%); }
 .pcard__code {
   position: absolute; inset-block-start: .65rem; inset-inline-end: .65rem;
   padding: .22em .6em; border-radius: 6px;
-  background: rgba(6,37,26,.72); color: #fff; font-size: .7rem; font-weight: 600;
+  background: rgba(8,8,10,.74); color: #fff; font-size: .7rem; font-weight: 600;
   backdrop-filter: blur(4px);
 }
 .pcard__imgnote {
   position: absolute; inset-block-end: .5rem; inset-inline-start: .5rem;
   padding: .18em .55em; border-radius: 5px;
-  background: rgba(6,37,26,.6); color: rgba(255,255,255,.9); font-size: .66rem;
+  background: rgba(8,8,10,.62); color: rgba(255,255,255,.9); font-size: .66rem;
 }
 .pcard__body { padding: .95rem 1rem 1rem; display: flex; flex-direction: column; flex: 1 1 auto; }
 .pcard__price {
@@ -548,24 +573,53 @@ html[dir="rtl"] .arrowlink:hover svg { transform: scaleX(-1) translateX(3px); }
 .ptile__count { font-size: .8rem; font-weight: 700; color: var(--brand-600); }
 
 /* Area tiles */
-.area-grid { display: grid; gap: .9rem; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); }
+.area-grid { display: grid; gap: .9rem; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+
+/* An area tile is a photograph taken in that area, darkened just enough at
+   the bottom for the name to sit on it. No invented colours: where a photo
+   is missing the tile falls back to the brand green, never to a hue that
+   belongs to nothing. */
 .atile {
-  position: relative; display: flex; align-items: flex-end; min-height: 128px; padding: 1rem;
+  position: relative; display: flex; align-items: flex-end; min-height: 158px; padding: .9rem;
   border-radius: var(--radius); overflow: hidden; color: #fff;
-  background: linear-gradient(145deg, var(--brand-700), var(--brand-900));
-  transition: transform .2s var(--ease), box-shadow .2s var(--ease);
+  background: var(--brand-900);
+  transition: transform .22s var(--ease), box-shadow .22s var(--ease);
 }
-.atile:nth-child(3n+2) { background: linear-gradient(145deg, #15584C, #06251A); }
-.atile:nth-child(3n+3) { background: linear-gradient(145deg, #1D5B7A, #0B2D3D); }
-.atile::before {
+/* Layering without negative z-index on purpose. A photo at z-index:-2 inside
+   a stacking context composites unreliably once anything in the tile uses
+   backdrop-filter -- on a phone the tiles came out solid black. So: the
+   photo is an ordinary positioned child, the scrim is ::after (generated
+   last, so it paints over the photo), and the label and the mark sit above
+   both on a positive z-index. */
+.atile__img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  transition: transform .45s var(--ease);
+}
+.atile::after {
   content: ''; position: absolute; inset: 0;
-  background-image: linear-gradient(to right, rgba(255,255,255,.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,.06) 1px, transparent 1px);
-  background-size: 26px 26px; opacity: .8;
+  background: linear-gradient(to top, rgba(0,0,0,.88) 0%, rgba(0,0,0,.52) 44%, rgba(0,0,0,.10) 100%);
 }
+.atile--plain::after {
+  background: linear-gradient(145deg, var(--brand-700), var(--brand-900));
+}
+.atile__mark {
+  position: absolute; z-index: 2;
+  inset-block-start: .7rem; inset-inline-end: .7rem;
+  display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%;
+  background: rgba(0, 0, 0, .5); border: 1px solid rgba(200,162,74,.5);
+  color: var(--gold-400);
+}
+.atile__mark svg { width: 17px; height: 17px; }
 .atile:hover { transform: translateY(-3px); box-shadow: var(--shadow-l); color: #fff; }
-.atile__text { position: relative; }
-.atile strong { display: block; font-size: 1.02rem; font-weight: 700; }
-.atile span { font-size: .8rem; color: rgba(255,255,255,.75); }
+.atile:hover .atile__img { transform: scale(1.055); }
+.atile__text { position: relative; z-index: 2; text-shadow: 0 1px 10px rgba(0,0,0,.5); }
+.atile strong { display: block; font-size: 1.05rem; font-weight: 700; }
+.atile span { font-size: .8rem; color: rgba(255,255,255,.82); }
+@media (prefers-reduced-motion: reduce) {
+  .atile, .atile__img { transition: none; }
+  .atile:hover { transform: none; }
+  .atile:hover .atile__img { transform: none; }
+}
 
 /* Stats strip */
 .stats { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
@@ -586,7 +640,11 @@ html[dir="rtl"] .arrowlink:hover svg { transform: scaleX(-1) translateX(3px); }
 .split { display: grid; gap: clamp(1.5rem, 1rem + 3vw, 3.5rem); grid-template-columns: 1fr 1fr; align-items: center; }
 .split--media-end { grid-template-columns: 1.05fr .95fr; }
 @media (max-width: 860px) { .split, .split--media-end { grid-template-columns: 1fr; } }
-.split__media { border-radius: var(--radius-l); overflow: hidden; box-shadow: var(--shadow-l); }
+.split__media { border-radius: var(--radius-l); overflow: hidden; box-shadow: var(--shadow-l); align-self: start; }
+/* The photograph beside the copy keeps a fixed 4:3 whatever shape the
+   original is, so the two columns stay level and nothing is stretched. */
+.split__media img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; object-position: 50% 55%; }
+@media (max-width: 860px) { .split__media img { aspect-ratio: 16 / 10; } }
 .ticks li { display: flex; gap: .6rem; margin-bottom: .7rem; font-size: .94rem; }
 .ticks svg { width: 19px; height: 19px; color: var(--brand-600); flex: 0 0 auto; margin-top: .25rem; }
 
@@ -712,6 +770,13 @@ input[type="range"] { width: 100%; accent-color: var(--brand-600); }
   display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
   font-size: .82rem; color: rgba(255,255,255,.55);
 }
+/* The office's own link. Deliberately quiet: staff know it is there, a
+   visitor has no reason to notice it. */
+.footer__admin {
+  color: rgba(255,255,255,.42); font-size: .78rem; text-decoration: none;
+  border-bottom: 1px dotted rgba(255,255,255,.25); padding-bottom: 1px;
+}
+.footer__admin:hover, .footer__admin:focus-visible { color: var(--gold-400); border-bottom-color: var(--gold-400); }
 
 /* ====================== 12. PROPERTIES PAGE ============================= */
 .pagehead { background: var(--sand); border-bottom: 1px solid var(--line); padding-block: 1.8rem 1.9rem; }
@@ -1384,3 +1449,61 @@ input[type="range"] { width: 100%; accent-color: var(--brand-600); }
   width: 24px; height: 24px; flex: 0 0 auto; border: 0; border-radius: 5px;
   background: var(--sand-2); cursor: pointer; color: var(--ink);
 }
+
+/* ======================== 18. PHOTO PICKER ==============================
+   Used by the "list your unit" form and by admin.html. The drop zone is a
+   real target on a desktop and a plain big button on a phone, where there
+   is nothing to drag from.
+   ====================================================================== */
+.picker { display: block; }
+.picker__drop {
+  display: flex; flex-direction: column; align-items: center; gap: .45rem;
+  padding: 1.5rem 1rem; text-align: center; cursor: pointer;
+  border: 2px dashed #D8D4CA; border-radius: var(--radius-l);
+  background: var(--sand);
+  transition: border-color .18s var(--ease), background .18s var(--ease);
+}
+.picker__drop:hover, .picker__drop:focus-visible,
+.picker__drop.is-over { border-color: var(--gold-500); background: #FFFBF0; outline: none; }
+.picker__icon { color: var(--gold-600); }
+.picker__icon svg { width: 30px; height: 30px; }
+.picker__title { font-size: 1rem; font-weight: 700; }
+.picker__or { font-size: .8rem; color: var(--muted); }
+.picker__kinds { font-size: .76rem; color: var(--muted); }
+.picker__hint { margin: .55rem 0 0; font-size: .82rem; color: var(--muted); }
+.picker__status { margin: .5rem 0 0; font-size: .84rem; font-weight: 600; color: var(--ink); min-height: 1.2em; }
+
+.picker__grid {
+  display: grid; gap: .5rem; margin-top: .7rem;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+}
+.shot {
+  position: relative; margin: 0; border-radius: 9px; overflow: hidden;
+  background: var(--sand-2); border: 1px solid var(--line);
+}
+.shot img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.shot--main { border-color: var(--gold-500); box-shadow: 0 0 0 1px var(--gold-500); }
+.shot__main {
+  position: absolute; inset-block-start: .3rem; inset-inline-start: .3rem;
+  padding: .12em .5em; border-radius: var(--radius-pill);
+  background: var(--gold-500); color: #2A1F06; font-size: .66rem; font-weight: 700;
+}
+.shot__x, .shot__up {
+  position: absolute; inset-block-start: .3rem; width: 24px; height: 24px;
+  display: grid; place-items: center; border: 0; border-radius: 50%; cursor: pointer;
+  background: rgba(8,8,10,.72); color: #fff; font-size: 15px; line-height: 1;
+}
+.shot__x { inset-inline-end: .3rem; }
+.shot__up { inset-inline-end: 1.95rem; font-size: 13px; }
+.shot__x:hover, .shot__up:hover { background: #000; }
+.shot figcaption { padding: .25rem .4rem; font-size: .66rem; color: var(--muted); text-align: center; }
+
+/* What happens to the photos once the form is sent. */
+.sendshots { margin-top: .9rem; display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.sendshots__note { flex: 1 1 100%; margin: 0; font-size: .84rem; color: var(--muted); }
+
+/* A full-width photograph set into a section. 16:9 so the page's rhythm
+   does not change with whatever shape the original happens to be. */
+.photoband { margin: 0; border-radius: var(--radius-l); overflow: hidden; box-shadow: var(--shadow); }
+.photoband img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; }
+@media (max-width: 640px) { .photoband img { aspect-ratio: 4 / 3; } }

@@ -117,6 +117,7 @@ const DARAK_LEADS = (function () {
     row('النوع', 'Type', lead.type && DARAK.typeLabel(lead.type));
     row('الميزانية', 'Budget', lead.budget && I18N.money(lead.budget));
     row('غرف', 'Bedrooms', lead.beds);
+    row('الصور المرفقة', 'Photos attached', lead.photos);
     if (lead.message) { lines.push(''); lines.push(lead.message); }
     return lines.join('\n');
   }
@@ -175,6 +176,51 @@ const DARAK_LEADS = (function () {
     return 'local';   // no backend configured yet
   }
 
+  /* -------------------------------- photos ------------------------------ */
+  /* A form may carry a photo picker (assets/js/photos.js). The site is
+     static, so there is nowhere to upload to -- instead the photos are sent
+     the way an Egyptian owner would send them anyway: handed to WhatsApp
+     through the phone's own share sheet, with the enquiry text alongside.
+     On a desktop, where there is no share sheet, they are saved numbered so
+     they can be dragged into the chat. Either way the page says plainly
+     which of the two just happened. */
+  function pickerOf(form) {
+    const el = form.querySelector('[data-photo-picker]');
+    return el && el.__darakPicker;
+  }
+
+  function photoButtons(form, lead) {
+    const pick = pickerOf(form);
+    if (!pick || !pick.count()) return '';
+    const n = pick.count();
+    const able = DARAK_PHOTOS.canShare(pick.asFiles().slice(0, 1));
+    return '<div class="sendshots">' +
+      '<button type="button" class="btn btn--wa btn--sm" data-send-shots>' +
+        DARAK.icon('whatsapp') + I18N.t(able ? 'shots_share' : 'shots_save').replace('%n', n) +
+      '</button>' +
+      '<p class="sendshots__note">' + I18N.t(able ? 'shots_share_note' : 'shots_save_note') + '</p>' +
+    '</div>';
+  }
+
+  function wirePhotoButton(box, form, lead) {
+    const btn = box.querySelector('[data-send-shots]');
+    if (!btn) return;
+    const pick = pickerOf(form);
+    btn.addEventListener('click', async () => {
+      const files = pick.asFiles();
+      btn.disabled = true;
+      const shared = await DARAK_PHOTOS.share(
+        files,
+        I18N.lang === 'ar' ? 'صور الوحدة' : 'Unit photos',
+        whatsappText(lead));
+      btn.disabled = false;
+      if (!shared) {
+        DARAK_PHOTOS.save(pick.files());
+        DARAK.toast(I18N.t('shots_saved'));
+      }
+    });
+  }
+
   /* ------------------------------ success UI ---------------------------- */
   function showSuccess(form, lead, state) {
     const box = form.parentNode.querySelector('.form-ok') ||
@@ -190,8 +236,11 @@ const DARAK_LEADS = (function () {
         (window.DARAK_CONFIG.leads.also_whatsapp
           ? '<a class="btn btn--wa btn--sm" href="' + waHref + '" target="_blank" rel="noopener">' +
             DARAK.icon('whatsapp') + I18N.t('lead_wa') + '</a>'
-          : '');
+          : '') +
+        photoButtons(form, lead);
       box.setAttribute('data-show', 'true');
+      wirePhotoButton(box, form, lead);
+      DARAK.hydrateIcons(box);
       form.hidden = true;
       box.scrollIntoView({ block: 'center', behavior: 'smooth' });
     } else {
@@ -207,6 +256,9 @@ const DARAK_LEADS = (function () {
     const btn = form.querySelector('[type="submit"]');
     const original = btn ? btn.innerHTML : '';
     if (btn) { btn.disabled = true; btn.textContent = I18N.t('sending'); }
+
+    const pick = pickerOf(form);
+    if (pick) extra = Object.assign({}, extra, { photos: pick.count() });
 
     const lead = collect(form, extra);
     save(lead);                      // always keep a local copy first
@@ -226,6 +278,9 @@ const DARAK_LEADS = (function () {
 
   /* Wire every <form data-lead-form="..."> on the page automatically. */
   function init() {
+    // turn every <div data-photo-picker> on the page into a working picker
+    if (window.DARAK_PHOTOS) DARAK_PHOTOS.mountAll(document);
+
     document.querySelectorAll('form[data-lead-form]').forEach(form => {
       form.setAttribute('novalidate', '');
       form.addEventListener('submit', e => {

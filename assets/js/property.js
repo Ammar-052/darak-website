@@ -434,12 +434,22 @@
      listing's text sits in its own ~4 KB file and only this page fetches it —
      and only for the one unit being shown. Listings added by hand in
      extras.js carry their text inline, so those skip the fetch. */
-  function loadDescription(p, done) {
-    if (p.desc_ar || p.desc_en) return done();
+  /* The per-listing file carries two things the list pages never need: the
+     long description, and every photo of the unit. data.js keeps only the
+     first few photos so a page of 24 cards is not made to download 10,285
+     uuids; this page wants all of them, so it takes them from here. */
+  function loadDetail(p, done) {
+    if (p._full) return done();
+    p._full = true;
     fetch('assets/data/desc/' + encodeURIComponent(p.code) + '.json')
       .then(r => (r.ok ? r.json() : null))
       .then(d => {
-        if (d) { p.desc_ar = d.ar || ''; p.desc_en = d.en || ''; }
+        if (!d) return;
+        if (!p.desc_ar && !p.desc_en) { p.desc_ar = d.ar || ''; p.desc_en = d.en || ''; }
+        // a listing added by hand keeps its own photos; only fill in imported ones
+        if (d.imgs && d.imgs.length > (p.imgs || []).length && d.pref === p.pref) {
+          p.imgs = d.imgs.slice();
+        }
       })
       .catch(() => { /* the page is complete without it */ })
       .then(done);
@@ -451,7 +461,7 @@
 
     const draw = () => (unit ? renderUnit(unit) : notFound());
     draw();
-    if (unit) loadDescription(unit, draw);
+    if (unit) loadDetail(unit, draw);
     document.addEventListener('darak:lang', draw);
   });
 })();

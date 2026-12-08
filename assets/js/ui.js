@@ -76,6 +76,18 @@ const DARAK = (function () {
            (PHOTO_SIZE[size] || PHOTO_SIZE.card);
   }
 
+  /* A photo that is not a listing's: the homepage hero, the Why Darak
+     picture, an area tile. The generator stores these the same way, as
+     '<pref>/<uuid>', so one helper serves all of them. Anything that already
+     looks like a path or a URL is passed straight through, which is how a
+     photo of your own in assets/img/ works here too. */
+  function cdn(v, size) {
+    if (!v) return '';
+    if (v.indexOf(':') >= 0 || v.lastIndexOf('/') !== v.indexOf('/')) return v;
+    if (v.indexOf('/') < 0) return v;
+    return (DATA().photo_base || '') + v + '/' + (PHOTO_SIZE[size] || PHOTO_SIZE.card);
+  }
+
   /* How many photos the listing has on Property Finder, which can be more
      than we hold. Used to label the "+N more" affordance honestly. */
   function photoTotal(p) {
@@ -108,6 +120,12 @@ const DARAK = (function () {
     chevron:  '<path d="m6 9 6 6 6-6"/>',
     home:     '<path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V10Z"/><path d="M9 22V12h6v10"/>',
     building: '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2"/>',
+    /* area marks -- one per kind of place the tiles label */
+    villa:    '<path d="m2 11 10-7 10 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/><path d="M8 13h.01M16 13h.01"/>',
+    store:    '<path d="M3 9 4.5 4h15L21 9"/><path d="M4 9v11h16V9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M9 20v-6h6v6"/>',
+    cup:      '<path d="M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5Z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17"/><path d="M7 2v3M11 2v3M15 2v3"/>',
+    waves:    '<path d="M2 7c2.5 0 2.5 2 5 2s2.5-2 5-2 2.5 2 5 2 2.5-2 5-2"/><path d="M2 13c2.5 0 2.5 2 5 2s2.5-2 5-2 2.5 2 5 2 2.5-2 5-2"/><path d="M2 19c2.5 0 2.5 2 5 2s2.5-2 5-2 2.5 2 5 2 2.5-2 5-2"/>',
+    tree:     '<path d="M12 2 6.5 10h3L5 17h14l-4.5-7h3Z"/><path d="M12 17v5"/>',
     key:      '<circle cx="8" cy="15" r="4"/><path d="m10.8 12.2 8.2-8.2M17 4l3 3M14 7l3 3"/>',
     keys:     '<circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.3-9.3M17 3l4 4M14 6l3 3"/>',
     money:    '<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>',
@@ -893,7 +911,7 @@ const DARAK = (function () {
     cfg: CFG, data: DATA, icon, hydrateIcons, lk, label, typeLabel, locationLine,
     propertyUrl, telLink, waLink, waAboutProperty, priceMarkup, purposeBadgeClass,
     card, esc, matches, search, effectivePrice, priceOf, priceAxis, countBy,
-    photoUrl, photoCount, photoTotal, photos, offerText, galleryMarkup,
+    photoUrl, photoCount, photoTotal, photos, cdn, offerText, galleryMarkup,
     unitTitle, builtTitle,
     PHOTO_SIZE, PLACEHOLDER,
     countIf, priceBounds, areaBounds, BEDS_PLUS, fillSelect, toast,

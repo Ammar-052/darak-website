@@ -28,7 +28,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-08.8">
+<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-08.16">
 
 <!-- Structured data. Every value below is taken from Darak's own public
      profiles (Property Finder #4316, Facebook /VillamadinatyDarak,
@@ -218,6 +218,11 @@
 
   <!-- ============================== HERO =============================== -->
   <section class="hero">
+    <!-- A real photograph of Madinaty. home.js fills the src from data.js
+         (hero_img), so the picture is changed in one place and the black
+         brand ground stands in until it arrives. -->
+    <img class="hero__photo" data-photo="hero" alt="" width="1600" height="1067"
+         fetchpriority="high" decoding="async" hidden>
     <div class="container hero__inner">
       <span class="hero__eyebrow"><span class="dot"></span><span data-en="Madinaty specialists since 2010">متخصصون في مدينتي منذ 2010</span></span>
       <h1>
@@ -362,7 +367,10 @@
           </div>
         </div>
         <div class="split__media">
-          <img src="assets/img/about.svg" alt="" width="800" height="560">
+          <!-- A photograph, not a drawing: home.js fills the src from
+               data.js (why_img). -->
+          <img data-photo="why" alt="" width="1200" height="800"
+               loading="lazy" decoding="async" hidden>
         </div>
       </div>
 
@@ -612,6 +620,11 @@
     <div class="footer__bottom">
       <span>© <span data-cfg-year></span> <span data-cfg-legal></span>. <span data-en="All rights reserved.">جميع الحقوق محفوظة.</span></span>
       <span class="u-small" data-en="Prices and availability change daily — please confirm with a consultant.">الأسعار والتوافر تتغير يومياً — يُرجى التأكيد مع المستشار.</span>
+      <!-- The office's own tool for adding a unit, its photos and its
+           offer. Marked nofollow and noindex so it stays out of search
+           results; it writes a file, it does not expose anything. -->
+      <a class="footer__admin" href="admin.html" rel="nofollow"
+         data-en="Darak team — add or edit a unit">فريق دارك — إضافة أو تعديل وحدة</a>
     </div>
   </div>
 </footer>
@@ -620,13 +633,13 @@
   <i data-icon="whatsapp"></i><span data-en="Chat with us">تحدّث معنا</span>
 </a>
 
-<script src="assets/js/config.js?v=2026-12-08.8"></script>
-<script src="assets/js/i18n.js?v=2026-12-08.8"></script>
-<script src="assets/js/content.js?v=2026-12-08.8"></script>
-<script src="assets/js/data.js?v=2026-12-08.8"></script>
-<script src="assets/js/extras.js?v=2026-12-08.8"></script>
-<script src="assets/js/ui.js?v=2026-12-08.8"></script>
-<script src="assets/js/leads.js?v=2026-12-08.8"></script>
-<script src="assets/js/home.js?v=2026-12-08.8"></script>
+<script src="assets/js/config.js?v=2026-12-08.16"></script>
+<script src="assets/js/i18n.js?v=2026-12-08.16"></script>
+<script src="assets/js/content.js?v=2026-12-08.16"></script>
+<script src="assets/js/data.js?v=2026-12-08.16"></script>
+<script src="assets/js/extras.js?v=2026-12-08.16"></script>
+<script src="assets/js/ui.js?v=2026-12-08.16"></script>
+<script src="assets/js/leads.js?v=2026-12-08.16"></script>
+<script src="assets/js/home.js?v=2026-12-08.16"></script>
 </body>
 </html>

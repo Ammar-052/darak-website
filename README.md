@@ -98,17 +98,26 @@ Giza. None of them is this company.
 
 ### What is real, and what is not
 
-- **The 901 listings and their 2,701 photographs are real Darak stock**,
-  imported from the company's own Property Finder broker profile. The sample
-  data and the line-art placeholders are gone.
+- **The 901 listings and their 10,285 photographs are real Darak stock**,
+  imported from the company's own Property Finder broker profile. Every photo
+  each unit has on Property Finder is here — an average of 11 per unit, up to
+  24. Nothing on the site is sample data or line art any more.
+- **The big pictures are real too.** The homepage hero, the picture beside
+  "Why Darak", the band on `about.html`, `contact.html` and `add-property.html`,
+  and the photograph on every area tile are all Darak's own photographs of the
+  place they label — a B11 tile shows B11. They are chosen by hand in
+  `tools/build-data.py` (`PAGE_PHOTOS` and `AREA_PHOTO`, keyed by listing
+  code) so the choice is written down rather than hidden in the markup.
 - **Photos load from Property Finder's CDN**, they are not copied into this
   repo. That costs nothing and stays current, but it also means a unit
   de-listed there loses its photos here. Photos you add yourself through
   `admin.html` are ordinary files in `assets/img/uploads/` and do not depend
   on anyone else.
-- **Only 3 photos per listing were captured**, though the export says most
-  units have between 7 and 24. Each unit page says so in plain words rather
-  than pretending the three are all of them.
+- **A listing's first 5 photos are in `data.js`; the rest travel with the
+  description** in `assets/data/desc/<code>.json`. A card only ever swipes a
+  few, and putting all 10,285 ids in `data.js` added ~400 KB to a file that
+  every list page has to download before it can draw anything. The unit page
+  fetches the full set and shows all of them.
 - **Working hours are still unconfirmed** — the one value on the site that no
   profile backs up.
 - The Madinaty background text on `about.html` is written from public
@@ -140,10 +149,36 @@ The site palette is sampled from that same artwork: black `#0B0B0D`, gold
 ### Change a phone number, address or social link
 `assets/js/config.js` — one place, applies to every page.
 
+### Photos on the "list your unit" form
+
+`add-property.html` now takes photographs from the owner. There is no server
+to upload to, so the page does the honest version of it:
+
+1. the owner drags photos in, or taps **Choose from your device** — which on a
+   phone opens the camera roll;
+2. each photo is resized **in their own browser** to 1600px on the long edge
+   and re-encoded as JPEG q0.82 — a 6 MB phone photo becomes about 250 KB;
+3. they can drop any they picked by mistake, and press ↑ on the one that
+   should lead;
+4. when the form is sent, the page hands the set to **`navigator.share()`**,
+   so the phone's own share sheet opens and the photos go straight into the
+   WhatsApp chat next to the enquiry. On a desktop, which has no share sheet,
+   they are saved numbered (`unit-1.jpg`, `unit-2.jpg` …) to attach by hand —
+   and the page says which of the two just happened.
+
+Nothing is uploaded anywhere in between, and the enquiry itself records how
+many photos were attached, so you know what to expect.
+
+The picker is `assets/js/photos.js` and is reusable: put
+`<div data-photo-picker data-max="20" data-name="unit"></div>` in any form and
+`leads.js` mounts it.
+
 ### Add a property, a photo, or a special offer
 
-Open **`admin.html`** in the browser (it is not in the menu, and search engines
-are told to ignore it). Fill in the form, drop in photos, press save. The card
+Open **`admin.html`** — there is a quiet link to it at the bottom of every
+page ("فريق دارك — إضافة أو تعديل وحدة"). It is kept out of the menu and out
+of search engines (`noindex`, `nofollow`), because it is a tool for the office,
+not a page for visitors. Fill in the form, drop in photos, press save. The card
 on the right shows exactly what the site will show.
 
 When you are done it hands you two things:
