@@ -1720,3 +1720,40 @@ input[type="range"] { width: 100%; accent-color: var(--brand-600); }
   font-size: .88rem; line-height: 1.75;
 }
 .form-ok__ref b { font-variant-numeric: tabular-nums; letter-spacing: .06em; }
+
+/* ==========================================================================
+   20. THE NEW PHOTOGRAPH SLOTS
+
+   A results page is not a landing page: the photograph here is a band
+   behind the title, not a hero, because what the visitor came for is the
+   list and it has to stay above the fold.
+   ========================================================================== */
+
+.pagehead--shot { position: relative; isolation: isolate; color: #fff; }
+.pagehead--shot > img {
+  position: absolute; inset: 0; z-index: -2;
+  width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%;
+}
+.pagehead--shot::after {
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(90deg, rgba(0,0,0,.82), rgba(0,0,0,.52) 62%, rgba(0,0,0,.3));
+}
+.pagehead--shot h1 { color: #fff; }
+.pagehead--shot p, .pagehead--shot .breadcrumb, .pagehead--shot .breadcrumb a {
+  color: rgba(255,255,255,.82);
+}
+.pagehead--shot .breadcrumb a:hover { color: var(--gold-400); }
+
+/* The owner gate's picture: above the sign-in form on a phone, beside it on
+   a desktop, which is what the gate grid already does. */
+.gate__shot { margin: 0 0 1rem; border-radius: var(--radius); overflow: hidden; }
+.gate__shot img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; }
+
+.photoband--short img { aspect-ratio: 16 / 5; }
+
+@media (max-width: 720px) {
+  .pagehead--shot > img { object-position: 50% 50%; }
+  .pagehead--shot::after {
+    background: linear-gradient(180deg, rgba(0,0,0,.55), rgba(0,0,0,.8));
+  }
+}

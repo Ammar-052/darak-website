@@ -32,6 +32,9 @@ darak-website/
 ├── about.html            Company story, services, a guide to Madinaty's groups
 ├── contact.html          Contact form, phones, offices, hours
 ├── add-property.html     "List your unit" — owner form with instalment fields
+├── owners.html           Owner area — your units, the reference, more photos
+├── staff.html            Darak's own door: the listing tool and the catalogue
+├── admin.html            The listing form itself (reached through staff.html)
 ├── 404.html              Not-found page
 ├── robots.txt / sitemap.xml
 └── assets/
@@ -44,7 +47,11 @@ darak-website/
         ├── ui.js         Icons, header, property-card renderer, filter engine
         ├── zones.js      The clickable Madinaty zone map
         ├── leads.js      Form handling + cloud connectors
+        ├── photos.js     The browser-side photo picker and share hand-off
+        ├── account.js    Who is using the site — READ ITS HEADER
         ├── home.js       Homepage / about / contact / add-property blocks
+        ├── owners.js     The owner area
+        ├── staff.js      The staff area
         ├── properties.js Listing page
         └── property.js   Single unit page
 └── tests/
@@ -268,6 +275,109 @@ To add a group, add it to `phases` in `data.js` **and** to `LAYOUT` in
 
 ---
 
+## 4c. The three doors
+
+The site serves three people who want opposite things, so it has three
+entrances. The homepage names all three near the bottom.
+
+**1. Somebody looking to buy or rent.** The whole public site. No sign-in,
+nothing in the way, and it stays that way — making a visitor pick a role
+before they can look at a flat would cost far more than it could ever earn.
+
+**2. An owner with a unit.** `owners.html`. They sign in with the number
+they listed with and see what they sent, when, the reference to quote, and
+a way to send more photographs. `add-property.html` writes the record.
+
+**3. Whoever publishes the listings.** `staff.html`, behind a passcode, and
+the way in to `admin.html`. It also shows the catalogue counted live and —
+the useful part — the queue of listings whose price the build refused to
+publish.
+
+### These gates are not security, and the pages say so
+
+Read the header of `assets/js/account.js` before relying on either one. The
+short version:
+
+This is a set of static files on GitHub Pages. There is no server, so there
+is nowhere to check a password that a visitor cannot reach. Every line of
+every script here is downloaded by every browser that opens the site.
+
+It is survivable because of what is behind each door:
+
+- The **owner area** holds what that browser itself submitted, in its own
+  `localStorage`. There is no account and no server copy. Signing in filters
+  records this device already has; it reveals nothing that was not typed
+  into this browser in the first place. An owner on a different phone starts
+  empty, and the page says so rather than letting them find out.
+- The **staff door** opens `admin.html`, and `admin.html` cannot publish. It
+  is a form that produces the text of `assets/js/extras.js` for a human to
+  commit. Someone who walks past the passcode gets a form that writes a file
+  into their own downloads folder. What actually stops an outsider
+  publishing a listing is push access to this repository.
+
+**Do not put anything private behind these gates** — client lists, prices
+not yet public, contracts, documents. That needs a real backend first;
+section 5C has the note on Supabase, which is where that starts.
+
+### Changing the staff passcode
+
+The placeholder is `darak-madinaty`, and because it is written here it is
+public. Set your own:
+
+```
+python -c "import hashlib,getpass;print(hashlib.sha256(getpass.getpass('new passcode: ').encode()).hexdigest())"
+```
+
+Paste the hash into `staff_passcode_sha256` in `assets/js/config.js`. A
+six-character code is brute-forced out of a hash in seconds by anybody who
+cares to, so the hash is there to stop a passer-by reading it over your
+shoulder in the page source — nothing more.
+
+---
+
+## 4d. Prices that cannot be right
+
+A 140 m² furnished flat in B10 was live on this site at **700,000 EGP a
+month**. The two comparable B10 flats let for 45,000 and 50,000. It is a
+slipped zero somebody typed into Property Finder, imported without anyone
+looking at it.
+
+Checking the other 900 found three more. Two of them the adverts convict in
+their own words — one states a contract total of 4,135,000 and a down
+payment of 1,750,000, and had been imported as a *cash* sale priced at the
+down payment. Those two are corrected in `tools/build-data.py`, in
+`PRICE_FIXES`, each with the sentence from the advert that proves it.
+
+The other two keep their listing and lose their number. They are in
+`PRICE_UNKNOWN`, the page says **price on request**, and the unit page says
+why in one line. Being wrong about a price is worse than being quiet about
+one: somebody who drives out to Madinaty on a figure that was never real
+does not come back.
+
+### The guard
+
+Hand-fixing four is no use when the next import brings a fifth, so every
+build now checks. Each listing's price per square metre is compared against
+the median for its purpose group and property type; anything **four times
+over or a quarter under** is withheld the same way and printed in the build
+report. `staff.html` lists them so they get chased.
+
+Four times is deliberately loose. A top-floor villa with a pool really can
+be twice the median — the job is catching slipped zeros, not second-guessing
+Darak's pricing. The thresholds are `OUTLIER_HIGH` and `OUTLIER_LOW` in
+`tools/build-data.py`.
+
+When the build reports a new one:
+
+1. Open the listing on Property Finder and read what the advert says.
+2. If the price is real, note it and raise the threshold, or record the
+   listing so the guard stops flagging it.
+3. If it is a typo, ask the agent for the real figure and put it in
+   `PRICE_FIXES` with the evidence.
+4. Re-run `python tools/build-data.py`.
+
+---
+
 ## 5. Where enquiries go
 
 Right now (`config.js` → `leads.mode: 'local'`) every submitted form is:
@@ -394,6 +504,14 @@ Three routes, cheapest first:
 - **No admin panel on a server.** `admin.html` does the job in the browser and hands you the files to commit; it cannot publish by itself.
 - **Unit pages are rendered in the browser.** Google runs the page before indexing it, and `property.js` sets each unit's own canonical URL and title, so the 901 units are indexed separately rather than collapsing into one page — `sitemap.xml` lists every one of them. **WhatsApp and Facebook do not run scripts**, so a shared unit link previews with the Darak card instead of that unit's photograph. The only real fix is writing one HTML file per unit at build time (`tools/build-data.py` already has everything it needs to do it); worth doing when links start being shared unit by unit.
 - **Map is a link, not an embedded map.** A Google Maps embed needs an API key; the code spot for it is marked in `property.js`.
+- **The owner and staff gates are not authentication.** They cannot be on a
+  static site. § 4c says exactly what each one does and does not do; the
+  pages themselves say it too. Nothing private sits behind either, and
+  nothing private should be put there without a backend first.
+- **An owner's units live in their browser.** Change phone, clear the
+  browser, use a different device — the owner area starts empty. We still
+  have the unit; the record of it on their side is gone. A real account
+  needs § 5C.
 - The site is light-theme only, which is deliberate for property photography.
 
 ---
@@ -417,6 +535,8 @@ Three routes, cheapest first:
 - [ ] **Google Business Profile** — also in **[GOOGLE.md](GOOGLE.md)**. For an
       agent working one compound this is probably worth more than ordinary
       search results: it is what puts Darak on Maps.
+- [ ] **Change the staff passcode** — the placeholder `darak-madinaty` is
+      written down in § 4c, which makes it public
 - [ ] Confirm the working hours and the walk-in office with Darak (see § 3)
 - [ ] Connect a lead destination (section 5) and **send a test enquiry end to end**
 - [ ] Review the Madinaty text on `about.html`, then remove the `dev-note` box

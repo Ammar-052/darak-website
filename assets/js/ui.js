@@ -94,6 +94,50 @@ const DARAK = (function () {
     return Math.max(Number(p && p.nimg) || 0, photoCount(p));
   }
 
+  /* ===================== THE PAGE PHOTOGRAPHS =========================
+
+     <img data-photo="hero"> takes its src from hero_img in data.js, which
+     tools/build-data.py fills from one of Darak's own listing photographs.
+     This lives in ui.js rather than home.js because it is chrome: the owner
+     area and the 404 page carry these slots too and neither of them loads
+     the homepage script.
+
+     An img whose key has no photograph is HIDDEN rather than left with an
+     empty src. A broken-image icon in the middle of a page says "this site
+     is unfinished" far louder than a missing photograph does.
+     ================================================================== */
+  const PHOTO_ALT = {
+    browse:   { ar: 'منظر من أعلى للمساحات الخضراء في مدينتي والعمارات حولها',
+                en: 'Madinaty from above — the green spaces and the blocks around them' },
+    owners:   { ar: 'غرفة معيشة مشطّبة وفارغة، جاهزة للعرض على المشترين',
+                en: 'A finished, empty living room, ready to show to buyers' },
+    services: { ar: 'ريسبشن مشطّب بالكامل في إحدى وحدات مدينتي',
+                en: 'A fully finished reception room in a Madinaty unit' },
+    lost:     { ar: 'ممشى بين الأشجار في مدينتي',
+                en: 'A garden path under the trees in Madinaty' },
+    hero: { ar: 'مدينتي عند الغروب — المنطقة الخضراء المركزية والعمارات حولها',
+            en: 'Madinaty at sunset — the central green and the blocks around it' },
+    why:  { ar: 'إطلالة على مدينتي من دور مرتفع',
+            en: 'Madinaty seen from a high floor' },
+    about: { ar: 'عمارات مدينتي وأضواؤها عند المغيب',
+             en: 'The Madinaty blocks lit up at nightfall' },
+    contact: { ar: 'محلات الكرافت زون في مدينتي مساءً',
+               en: 'The Craft Zone shopfronts in Madinaty, in the evening' },
+    sell:  { ar: 'مجموعة سكنية في مدينتي من أعلى',
+             en: 'A Madinaty residential group from above' }
+  };
+
+  function renderPhotos() {
+    document.querySelectorAll('[data-photo]').forEach(function (el) {
+      const key = el.getAttribute('data-photo');
+      const src = DARAK.cdn(DARAK.data()[key + '_img'], 'full');
+      if (!src) { el.hidden = true; return; }   // no photo beats a broken one
+      el.hidden = false;
+      if (el.getAttribute('src') !== src) el.setAttribute('src', src);
+      el.alt = PHOTO_ALT[key] ? I18N.pick(PHOTO_ALT[key]) : '';
+    });
+  }
+
   /* ============================== ICONS ================================= */
   const PATHS = {
     phone:    '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.6a2 2 0 0 1-.5 2.1L8.1 9.6a16 16 0 0 0 6 6l1.2-1.2a2 2 0 0 1 2.1-.5c.8.3 1.7.6 2.6.7a2 2 0 0 1 1.7 2Z"/>',
@@ -961,10 +1005,12 @@ const DARAK = (function () {
   function boot(pageInit) {
     I18N.init();
     hydrateIcons();
+    renderPhotos();
     initChrome();
     if (typeof pageInit === 'function') pageInit();
     document.addEventListener('darak:lang', () => {
       hydrateIcons();
+      renderPhotos();          // the alt text is translated too
       if (typeof pageInit === 'function' && pageInit.rerender !== false) {
         document.dispatchEvent(new CustomEvent('darak:rerender'));
       }
@@ -1039,6 +1085,7 @@ const DARAK = (function () {
     propertyUrl, telLink, waLink, waAboutProperty, priceMarkup, purposeBadgeClass,
     card, esc, plain, prose, matches, search, effectivePrice, priceOf, priceAxis, countBy,
     photoUrl, photoCount, photoTotal, photos, cdn, offerText, galleryMarkup,
+    renderPhotos,
     unitTitle, builtTitle,
     PHOTO_SIZE, PLACEHOLDER,
     countIf, priceBounds, areaBounds, BEDS_PLUS, fillSelect, toast,

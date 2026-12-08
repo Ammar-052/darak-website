@@ -61,29 +61,6 @@
      To use a photograph of your own instead, drop it in assets/img/ and put
      the path in data.js (hero_img / why_img) -- DARAK.cdn() passes anything
      that already looks like a path straight through. */
-  const PHOTO_ALT = {
-    hero: { ar: 'مدينتي عند الغروب — المنطقة الخضراء المركزية والعمارات حولها',
-            en: 'Madinaty at sunset — the central green and the blocks around it' },
-    why:  { ar: 'إطلالة على مدينتي من دور مرتفع',
-            en: 'Madinaty seen from a high floor' },
-    about: { ar: 'عمارات مدينتي وأضواؤها عند المغيب',
-             en: 'The Madinaty blocks lit up at nightfall' },
-    contact: { ar: 'محلات الكرافت زون في مدينتي مساءً',
-               en: 'The Craft Zone shopfronts in Madinaty, in the evening' },
-    sell:  { ar: 'مجموعة سكنية في مدينتي من أعلى',
-             en: 'A Madinaty residential group from above' }
-  };
-
-  function renderPhotos() {
-    $$('[data-photo]').forEach(function (el) {
-      const key = el.getAttribute('data-photo');
-      const src = DARAK.cdn(DARAK.data()[key + '_img'], 'full');
-      if (!src) { el.hidden = true; return; }   // no photo beats a broken one
-      el.hidden = false;
-      if (el.getAttribute('src') !== src) el.setAttribute('src', src);
-      el.alt = PHOTO_ALT[key] ? I18N.pick(PHOTO_ALT[key]) : '';
-    });
-  }
 
   /* --------------------------- area tiles ------------------------------ */
   /* Each tile carries a photograph taken in the place it names -- the
@@ -331,7 +308,6 @@
   /* ------------------------------ render ------------------------------- */
   function renderAll() {
     fillSelects();
-    renderPhotos();
     renderPurposeTiles();
     renderFeatured();
     renderAreas();

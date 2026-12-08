@@ -386,6 +386,14 @@ PAGE_PHOTOS = {
     'about':   ('115440760', 0),   # the blocks lit up at nightfall
     'contact': ('130288004', 0),   # the Craft Zone shopfronts in the evening
     'sell':    ('100084497', 1),   # a group from above, the way a buyer sees it
+
+    # Added later, picked the same way -- a contact sheet of the first two
+    # photographs of the forty best-shot listings, looked at rather than
+    # guessed from a filename.
+    'browse':  ('116224004', 0),   # over the green, blocks on every side
+    'owners':  ('126225945', 0),   # an empty, bright living room ready to show
+    'services':('125380117', 0),   # a finished reception, the standard we sell at
+    'lost':    ('130286335', 1),   # a garden path under the trees, for the 404
 }
 
 

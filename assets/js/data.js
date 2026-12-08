@@ -24,9 +24,13 @@ window.DARAK_DATA = {
   // turns the value into a URL at the size that element needs. Put a
   // path of your own here (assets/img/...) and it is used as-is.
   about_img: "53DBXDG4TPJDNCC28ZA68MAXSG/054538d0-a31d-47fe-bef5-82e346dfc5b4",
+  browse_img: "W84G236G5D5N51XF55Q9KC39MW/e171f6e8-0a85-4363-bce2-58a1ddac74e6",
   contact_img: "QG7MB9G9S6JZB9R292HQ446DNG/a2015c1e-60b4-4b33-ad13-52a99831d019",
   hero_img: "M8EZE3G5BF03D6Q1QKY923V37M/23475953-f0b9-4732-a55d-82b93e75a6bc",
+  lost_img: "CKVTZK7MYYDDTC11EJQVEHRDP0/c2583dfd-919d-41ca-aa5a-bc246b404f48",
+  owners_img: "C4SE0YS9TWQPWGWSS312CMXNV0/25ac4058-8536-44f6-b5c4-94700159e7ab",
   sell_img: "QXMRZ1Y48E1EQWY0W56RMFX28C/5d4be9cd-0ba9-458a-8bf3-66ca504b12f8",
+  services_img: "RBKJFGW75B3KTDHN520M8SQ7FW/a29ca759-17ca-4104-ac21-0b5a4db34e9f",
   why_img: "VYWW274EDPDMWH7N80HST51560/baa21de4-0cd6-4644-8042-a6b05d659c28",
 
   cities: [
