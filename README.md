@@ -409,16 +409,20 @@ Three routes, cheapest first:
 - [x] Open `tests/filter-check.html` and confirm it is all green
       (2,818 checks, last run all green)
 - [x] Photos on the owner form — done, see § 4
-- [ ] **Tell Google the site exists.** Being crawlable is not the same as
-      being known: add the site at
-      [search.google.com/search-console](https://search.google.com/search-console),
-      verify it, and submit `sitemap.xml`. Without this it can be weeks
-      before anything appears.
+- [ ] **Tell Google the site exists** — see **[GOOGLE.md](GOOGLE.md)**,
+      which walks through it click by click. Being crawlable is not the same
+      as being known; nothing has yet told Google the site is there. Ten
+      minutes, needs your own Google account, and it is the single highest-
+      value thing left on this list.
+- [ ] **Google Business Profile** — also in **[GOOGLE.md](GOOGLE.md)**. For an
+      agent working one compound this is probably worth more than ordinary
+      search results: it is what puts Darak on Maps.
 - [ ] Confirm the working hours and the walk-in office with Darak (see § 3)
 - [ ] Connect a lead destination (section 5) and **send a test enquiry end to end**
 - [ ] Review the Madinaty text on `about.html`, then remove the `dev-note` box
 - [ ] Add real reviews to `testimonials`
 - [ ] When the .com is connected: change `SITE` at the top of
-      `tools/build-data.py`, re-run it, and update the `canonical` and `og:`
-      tags in the page headers
+      `tools/build-data.py`, re-run it, update the `canonical` and `og:` tags
+      in the page headers, and add the new address in Search Console
+      (**[GOOGLE.md](GOOGLE.md)**, last section)
 - [ ] Test on an actual phone, in Arabic and in English
