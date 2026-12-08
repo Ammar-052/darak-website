@@ -269,6 +269,25 @@ Pick one and set `leads.mode` in `config.js`.
 
 ---
 
+## 5b. Before every commit that touches JS or CSS
+
+```
+python bump-version.py
+```
+
+GitHub Pages tells browsers to cache assets for ten minutes. Without a version
+stamp a returning visitor can run a **new** `properties.js` against a
+**cached** `ui.js` and the page dies on a function that does not exist yet.
+This is not theoretical: it happened on the first deploy of the rebuilt
+filter, and was only caught because the live site was opened right after
+pushing.
+
+`bump-version.py` rewrites every `assets/js/*.js` and `assets/css/*.css` link
+in the HTML to `?v=<date>`, so each release is a different URL and an old
+script can never be served to a new page. Run it, then commit.
+
+---
+
 ## 6. Publishing on GitHub
 
 From this folder:
