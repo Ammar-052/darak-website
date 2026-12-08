@@ -233,6 +233,7 @@ Three routes, cheapest first:
 
 ## 9. Checklist before launch
 
+- [ ] **Take the site out of draft mode.** While it carries sample listings it is hidden from Google on purpose: remove the `<meta name="robots" content="noindex, nofollow">` tag from all seven HTML pages, and change `robots.txt` back to `Allow: /`. Do this **last**, once everything below is done — fake prices in search results are hard to undo, and a domain first indexed on placeholder data ranks worse afterwards.
 - [ ] Replace every `[VERIFY]` value in `config.js`
 - [ ] Add the real logo and favicon
 - [ ] Replace the 24 sample units with real inventory

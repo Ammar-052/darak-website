@@ -1,4 +1,7 @@
+# DRAFT MODE — the site is live with sample listings and unverified details.
+# When the real inventory and contact details are in, replace the two lines
+# below with "Allow: /" and remove the <meta name="robots"> tag from the pages.
 User-agent: *
-Allow: /
+Disallow: /
 
 Sitemap: https://darak-madinaty.com/sitemap.xml
