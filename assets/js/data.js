@@ -58,22 +58,28 @@ window.DARAK_DATA = {
   ],
 
   // Madinaty is laid out in numbered groups (B-phases) plus named sub-projects.
+  // The zone map in assets/js/zones.js draws one tile per entry below, so keep
+  // this list and that layout in step when you add a group.
   phases: [
-    { id: 'B1',  ar: 'المجموعة الأولى B1',   en: 'Group B1',  city: 'madinaty' },
-    { id: 'B2',  ar: 'المجموعة الثانية B2',  en: 'Group B2',  city: 'madinaty' },
-    { id: 'B3',  ar: 'المجموعة الثالثة B3',  en: 'Group B3',  city: 'madinaty' },
-    { id: 'B6',  ar: 'المجموعة السادسة B6',  en: 'Group B6',  city: 'madinaty' },
-    { id: 'B7',  ar: 'المجموعة السابعة B7',  en: 'Group B7',  city: 'madinaty' },
-    { id: 'B8',  ar: 'المجموعة الثامنة B8',  en: 'Group B8',  city: 'madinaty' },
-    { id: 'B10', ar: 'المجموعة العاشرة B10', en: 'Group B10', city: 'madinaty' },
-    { id: 'B11', ar: 'المجموعة 11 B11',      en: 'Group B11', city: 'madinaty' },
-    { id: 'B12', ar: 'المجموعة 12 B12',      en: 'Group B12', city: 'madinaty' },
-    { id: 'B14', ar: 'المجموعة 14 B14',      en: 'Group B14', city: 'madinaty' },
-    { id: 'B15', ar: 'المجموعة 15 B15',      en: 'Group B15', city: 'madinaty' },
-    { id: 'VG',  ar: 'فيلا جاردنز',          en: 'Villa Gardens', city: 'madinaty' },
-    { id: 'CRAFT', ar: 'الكرافت زون',        en: 'Craft Zone', city: 'madinaty' },
-    { id: 'EASTHUB', ar: 'إيست هاب',         en: 'East Hub',  city: 'madinaty' },
-    { id: 'OPENAIR', ar: 'أوبن إير مول',     en: 'Open Air Mall', city: 'madinaty' }
+    { id: 'B1',  ar: 'المجموعة الأولى B1',    en: 'Group B1',  city: 'madinaty' },
+    { id: 'B2',  ar: 'المجموعة الثانية B2',   en: 'Group B2',  city: 'madinaty' },
+    { id: 'B3',  ar: 'المجموعة الثالثة B3',   en: 'Group B3',  city: 'madinaty' },
+    { id: 'B4',  ar: 'المجموعة الرابعة B4',   en: 'Group B4',  city: 'madinaty' },
+    { id: 'B5',  ar: 'المجموعة الخامسة B5',   en: 'Group B5',  city: 'madinaty' },
+    { id: 'B6',  ar: 'المجموعة السادسة B6',   en: 'Group B6',  city: 'madinaty' },
+    { id: 'B7',  ar: 'المجموعة السابعة B7',   en: 'Group B7',  city: 'madinaty' },
+    { id: 'B8',  ar: 'المجموعة الثامنة B8',   en: 'Group B8',  city: 'madinaty' },
+    { id: 'B9',  ar: 'المجموعة التاسعة B9',   en: 'Group B9',  city: 'madinaty' },
+    { id: 'B10', ar: 'المجموعة العاشرة B10',  en: 'Group B10', city: 'madinaty' },
+    { id: 'B11', ar: 'المجموعة 11 B11',       en: 'Group B11', city: 'madinaty' },
+    { id: 'B12', ar: 'المجموعة 12 B12',       en: 'Group B12', city: 'madinaty' },
+    { id: 'B13', ar: 'المجموعة 13 B13',       en: 'Group B13', city: 'madinaty' },
+    { id: 'B14', ar: 'المجموعة 14 B14',       en: 'Group B14', city: 'madinaty' },
+    { id: 'B15', ar: 'المجموعة 15 B15',       en: 'Group B15', city: 'madinaty' },
+    { id: 'VG',  ar: 'فيلا جاردنز',           en: 'Villa Gardens', city: 'madinaty' },
+    { id: 'CRAFT', ar: 'الكرافت زون',         en: 'Craft Zone', city: 'madinaty' },
+    { id: 'EASTHUB', ar: 'إيست هاب',          en: 'East Hub',  city: 'madinaty' },
+    { id: 'OPENAIR', ar: 'أوبن إير مول',      en: 'Open Air Mall', city: 'madinaty' }
   ],
 
   // Unit models / floor-plan codes. Sample set — replace with your own list.

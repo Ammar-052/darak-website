@@ -179,22 +179,56 @@
     if (!form) return;
     let purpose = '';
 
+    /* Which axis the budget box is read on. With no purpose chosen the
+       properties page defaults to sale, so the label must say so too —
+       a box labelled just "budget" means two different things. */
+    function axis() {
+      const p = purpose && DARAK.lk.purpose(purpose);
+      return (p && p.group === 'rent') ? 'rent' : 'sale';
+    }
+
+    function syncBudgetLabel() {
+      const lab = form.querySelector('label[for="hs-budget"]');
+      if (!lab) return;
+      const t = axis() === 'rent'
+        ? { ar: 'أقصى إيجار شهري (ج.م)', en: 'Max monthly rent (EGP)' }
+        : { ar: 'أقصى سعر إجمالي (ج.م)',  en: 'Max total price (EGP)' };
+      // applyToTree restores from data-ar / data-en, so update both stores.
+      lab.setAttribute('data-ar', t.ar);
+      lab.setAttribute('data-en', t.en);
+      lab.textContent = I18N.pick(t);
+    }
+
     $$('.searchcard__tabs button').forEach(btn => {
       btn.addEventListener('click', () => {
         purpose = btn.getAttribute('data-purpose');
         $$('.searchcard__tabs button').forEach(b =>
           b.setAttribute('aria-selected', String(b === btn)));
+        syncBudgetLabel();
       });
     });
+    syncBudgetLabel();
+    document.addEventListener('darak:lang', syncBudgetLabel);
 
     form.addEventListener('submit', e => {
       e.preventDefault();
       const q = new URLSearchParams();
-      if (purpose) q.set('purpose', purpose);
-      ['city', 'type', 'phase', 'budget'].forEach(k => {
+      const val = k => {
         const el = form.querySelector('[name="' + k + '"]');
-        if (el && el.value) q.set(k, el.value);
-      });
+        return el && el.value ? String(el.value).trim() : '';
+      };
+
+      if (purpose) q.set('purpose', purpose);
+      if (val('city')) q.set('city', val('city'));
+      if (val('type')) q.set('type', val('type'));
+      if (val('beds')) q.set('beds', val('beds'));
+      // The properties page calls Madinaty's groups "zones".
+      if (val('phase')) q.set('zones', val('phase'));
+      // A price only means something once the axis is named.
+      if (val('price_max')) {
+        q.set('price_max', val('price_max'));
+        q.set('group', axis());
+      }
       if (I18N.lang === 'en') q.set('lang', 'en');
       location.href = 'properties.html' + (q.toString() ? '?' + q : '');
     });

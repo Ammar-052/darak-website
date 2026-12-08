@@ -42,39 +42,87 @@ darak-website/
         ├── data.js       ⭐ All properties + dropdown options
         ├── i18n.js       Arabic ⇄ English engine
         ├── ui.js         Icons, header, property-card renderer, filter engine
+        ├── zones.js      The clickable Madinaty zone map
         ├── leads.js      Form handling + cloud connectors
         ├── home.js       Homepage / about / contact / add-property blocks
         ├── properties.js Listing page
         └── property.js   Single unit page
+└── tests/
+    ├── filter-check.html  Open this in a browser to check the search
+    └── filter-check.js    The filter rules, implemented a second time
 ```
 
 The two files with a ⭐ are the only ones you normally need to touch.
 
 ---
 
-## 3. ⚠ Verify before going live
+## 3. Where the company details came from
 
-The company details on the site were gathered from **public listing portals (Property Finder and Bayut), not from Darak**. Every one of them is marked `[VERIFY]` in `assets/js/config.js`. Please confirm:
+On 8 December 2026 the details were checked against **three of Darak's own
+public profiles**, and only values that appear on at least one of them are on
+the site. Every value in `assets/js/config.js` carries its source in a comment.
 
-| Item | Currently shows | Source |
+| Source | What it gave |
+|---|---|
+| `[PF]` [Property Finder broker #4316](https://www.propertyfinder.eg/en/broker/darak-madinaty-4316) | phone, Craft Zone office, licence no., founding story, team size, listing count |
+| `[FB]` [facebook.com/VillamadinatyDarak](https://www.facebook.com/VillamadinatyDarak) | phone (same number), WhatsApp, email, East Hub office, founding date, social links |
+| `[IG]` [instagram.com/darak_madinaty](https://www.instagram.com/darak_madinaty/) | Arabic name, tagline, four sales lines, areas covered |
+
+The three were tied to one another by the **logo**: the same gold-on-black
+monogram appears on all three. That matters, because several unrelated
+Egyptian firms also trade as "Darak" — in Alamein, Obour, Hadayek al-Ahram and
+Giza. None of them is this company.
+
+| Item | On the site | Confidence |
 |---|---|---|
-| Phone | +20 114 000 9810 | Property Finder broker profile |
-| Second phone | 0112 111 1757 | Bayut listings |
-| Head office | Office B1, Building B1, Craft Zone, Madinaty | Property Finder |
-| Second office | East Hub, Block 16, Office S11, 2nd floor | Bayut listings |
-| Founded | 2004 (Nasr City / New Cairo), Madinaty since 2010 | Property Finder |
-| Team size | 22 consultants | Property Finder (its own header says 14 — they disagree) |
-| Live listings | 900+ | Property Finder ("902 active listings") |
-| Email | `info@darak-madinaty.com` | **placeholder — invented, must be replaced** |
-| Facebook / Instagram | empty | not found — add the real URLs |
+| Main phone | +20 114 000 9810 | **high** — `[PF]` and `[FB]` give the same number |
+| Sales lines | 0111 657 4441 / 4445 / 4446 / 4447 | `[IG]` bio only |
+| WhatsApp | +20 150 322 0900 | `[FB]` — **a different number from the phone line** |
+| Email | daraksales2017@gmail.com | `[FB]` |
+| East Hub office | Building 16, Office S11, 2nd floor, above the National Bank, 19511 | `[FB]` |
+| Craft Zone office | Office B1, Building B1 | `[PF]` |
+| Licence number | 207444 | `[PF]` |
+| Founded | 19 March 2004; Madinaty since 2010 | `[FB]` + `[PF]` |
+| Consultants | 22 | `[PF]` prose (its own header counts 14 agents — they disagree) |
+| Live listings | 900+ | `[PF]` showed 902 |
+| Working hours | Sat–Thu, 10:00–21:00 | **not published anywhere — assumed. Ask the office.** |
 
-Also note:
+### Still to confirm with Darak
 
-- **The 24 properties in `data.js` are realistic sample data, not real Darak inventory.** Replace them before launch.
-- **The logo is a placeholder** I drew (`assets/img/logo.svg`) — an arch/doorway mark plus the name. Drop in the real logo and point `brand.logo` at it in `config.js`. I did not copy the company's logo file from Facebook or the portals, because that artwork belongs to Darak and should come from them directly.
-- **All photos are line-art placeholders.** They are deliberately labelled "صورة توضيحية / Illustrative image" so nothing misleads a buyer. Replace them with real photography.
-- The Madinaty background text on `about.html` is written from public information and carries a reminder note on the page — review it, then delete the note (search for `dev-note`).
-- Client testimonials are **empty on purpose** (`data.js` → `testimonials: []`). Paste in real Google or Facebook reviews and the section appears by itself. I did not write fake reviews.
+- **Working hours** — the only contact value on the site that no profile backs up.
+- **Which office takes walk-ins.** Both addresses are real and current; the site
+  lists East Hub first. Say if that is the wrong way round.
+- **The Property Finder profile also lists a personal Gmail** for the account
+  holder. It is deliberately **not** on the site — the public sales address is
+  used instead. Say if you want that changed.
+
+### Still placeholder
+
+- **The 24 properties in `data.js` are realistic sample data, not real Darak
+  inventory.** Replace them before launch. This is the single biggest item.
+- **All photos are line-art placeholders**, labelled "صورة توضيحية / Illustrative
+  image" on every card so nothing misleads a buyer. Replace with real photography.
+- The Madinaty background text on `about.html` is written from public
+  information and carries a reminder note on the page — review it, then delete
+  the note (search for `dev-note`).
+- Client testimonials are **empty on purpose** (`data.js` → `testimonials: []`).
+  Paste in real Google or Facebook reviews and the section appears by itself.
+  No fake reviews were written.
+
+### The logo
+
+`assets/img/logo.png`, `logo-square.png`, `favicon.png` and `og-image.jpg` are
+built from **Darak's own logo file**, taken from the company's Property Finder
+profile. The gold artwork was lifted off its black background onto transparency
+(by chroma, so the dark bronze end of the gradient survives) and re-laid-out
+horizontally for the site header; `logo-square.png` keeps the original black
+square. The script that does it is `build_official_logo.py` in the working
+notes — but if Darak have a vector original (AI/EPS/SVG), use that instead and
+point `brand.logo` at it in `config.js`. A vector file will always beat a
+520×400 JPEG.
+
+The site palette is sampled from that same artwork: black `#0B0B0D`, gold
+`#C9992F`, with the gradient's highlight `#F2DC86` and bronze `#6F5416`.
 
 ---
 
@@ -116,6 +164,58 @@ Put the files in `assets/img/properties/` and list them in that unit's `images` 
 
 ### Hide all prices
 `config.js` → `options.show_prices: false` shows "اتصل للسعر / Price on request" everywhere instead.
+
+---
+
+## 4b. How the search works (and how it is kept honest)
+
+The filter is the part of the site people actually use, so it is built around
+one rule: **the number you see is the number you get.**
+
+**Buy / Rent is always set.** A flat for sale is priced as a total
+(7,100,000 EGP); a flat to rent is priced per month (25,000 EGP). A single
+"budget" box compared against both is meaningless — "under 2,000,000" would
+quietly sweep in every rental on the site. So the page always has Buy or Rent
+selected, and the price box is labelled **"السعر الإجمالي" or "الإيجار الشهري"**
+accordingly. Switching between them clears a price typed on the other axis,
+because that number no longer means anything.
+
+**Bedrooms are exact.** Choosing 3 gives you three-bedroom units, not
+"three or more". Only the top chip (5+) means "or more", and it says so.
+
+**A missing value never satisfies a range.** A shop has no bedrooms, so it can
+never match a bedroom filter. A unit with no published price can never be
+"under 2 million". Those units are excluded, never quietly kept.
+
+**Every count is a promise.** Each tile on the Madinaty map, and each type and
+bedroom chip, shows how many units match *all your other filters*. Click it and
+the list below contains exactly that many. Nothing on screen is an estimate.
+
+**The card headline is the price the filter used.** An instalment unit leads
+with its total, with the down payment underneath — so a unit matched at 7.1M is
+never captioned 2.7M.
+
+### Checking it
+
+Open **`tests/filter-check.html`** in a browser. The matching rules are written
+twice — once in `ui.js`, and once again independently in `tests/filter-check.js`
+straight from the spec above. The page throws thousands of filter combinations
+at both and reports any disagreement. All 178 checks pass today.
+
+If you change a matching rule, change it in both places **by hand, from the
+spec** — never by copying one into the other. Two implementations that agree are
+evidence; one implementation copied twice is not.
+
+### The map
+
+`assets/js/zones.js` draws Madinaty's groups B1–B15 plus Open Air Mall, East
+Hub, Villa Gardens and the Craft Zone. It is a **schematic**: the tiles show
+what exists and roughly how the areas sit relative to each other, not true
+scale or bearing, and the page says so underneath. If you ever swap in a real
+geographic map, delete that note at the same time — and not before.
+
+To add a group, add it to `phases` in `data.js` **and** to `LAYOUT` in
+`zones.js`; the two lists must stay in step.
 
 ---
 
@@ -234,11 +334,10 @@ Three routes, cheapest first:
 ## 9. Checklist before launch
 
 - [ ] **Take the site out of draft mode.** While it carries sample listings it is hidden from Google on purpose: remove the `<meta name="robots" content="noindex, nofollow">` tag from all seven HTML pages, and change `robots.txt` back to `Allow: /`. Do this **last**, once everything below is done — fake prices in search results are hard to undo, and a domain first indexed on placeholder data ranks worse afterwards.
-- [ ] Replace every `[VERIFY]` value in `config.js`
-- [ ] Add the real logo and favicon
-- [ ] Replace the 24 sample units with real inventory
+- [ ] Confirm the working hours and the walk-in office with Darak (see § 3)
+- [ ] Replace the 24 sample listings in `data.js` with real inventory
+- [ ] Open `tests/filter-check.html` and confirm it is all green
 - [ ] Add real photos
-- [ ] Add the Facebook / Instagram URLs
 - [ ] Connect a lead destination (section 5) and **send a test enquiry end to end**
 - [ ] Review the Madinaty text on `about.html`, then remove the `dev-note` box
 - [ ] Add real reviews to `testimonials`

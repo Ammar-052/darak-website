@@ -216,19 +216,24 @@ const I18N = (function () {
   }
 
   // 7100000 → "7,100,000 ج.م"   (Western digits: how Egyptian portals show prices)
+  //   { short: true } → "7.1 مليون ج.م" for millions, "25 ألف ج.م" for thousands
+  //   { bare:  true } → no currency, for places that already say the unit
   function money(n, opts) {
     const o = opts || {};
     if (n === null || n === undefined || n === '' || isNaN(n)) return t('call_for_price');
-    let num = Number(n);
+    const v = Number(n);
+    const a = Math.abs(v);
     let out;
-    if (o.short && num >= 1000000) {
-      const m = num / 1000000;
-      const mm = (m % 1 === 0) ? m.toFixed(0) : m.toFixed(1);
-      out = mm + (lang === 'ar' ? ' مليون' : 'M');
+    if (o.short && a >= 1000000) {
+      const m = v / 1000000;
+      out = ((m % 1 === 0) ? m.toFixed(0) : m.toFixed(1)) + (lang === 'ar' ? ' مليون' : 'M');
+    } else if (o.short && a >= 1000) {
+      const k = v / 1000;
+      out = ((k % 1 === 0) ? k.toFixed(0) : k.toFixed(1)) + (lang === 'ar' ? ' ألف' : 'K');
     } else {
-      out = num.toLocaleString('en-US');
+      out = v.toLocaleString('en-US');
     }
-    return out + ' ' + currency();
+    return o.bare ? out : out + ' ' + currency();
   }
 
   function num(n) {

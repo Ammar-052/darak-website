@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Darak — filter correctness check</title>
+<style>
+  body { font: 15px/1.6 ui-monospace, "Cascadia Mono", Consolas, monospace;
+         margin: 0; padding: 2rem; background: #0B0B0D; color: #E7E7EA; }
+  h1 { font-size: 1.1rem; margin: 0 0 .25rem; color: #E0B94E; }
+  .sub { color: #8A8A94; margin: 0 0 1.5rem; }
+  .verdict { padding: 1rem 1.25rem; border-radius: 10px; margin-bottom: 1.5rem; font-size: 1.05rem; font-weight: 700; }
+  .verdict.ok   { background: #0E2E1C; color: #7BE3A6; border: 1px solid #1E7D45; }
+  .verdict.bad  { background: #35140F; color: #FF9A8F; border: 1px solid #B23A33; }
+  table { border-collapse: collapse; width: 100%; }
+  td { padding: .3rem .6rem; border-bottom: 1px solid #1C1C20; vertical-align: top; }
+  td.s { width: 2.2rem; text-align: center; }
+  .pass { color: #4ED18A; }
+  .fail { color: #FF7A6B; font-weight: 700; }
+  tr.failrow { background: #26100D; }
+  .d { color: #70707A; font-size: .86em; }
+  button { font: inherit; background: #E0B94E; color: #0B0B0D; border: 0;
+           padding: .5rem 1rem; border-radius: 8px; cursor: pointer; font-weight: 700; }
+</style>
+</head>
+<body>
+<h1>Darak — filter correctness check</h1>
+<p class="sub">The matching rules are implemented twice: once in <code>assets/js/ui.js</code>,
+and once again independently in <code>tests/filter-check.js</code> straight from the written spec.
+This page throws thousands of filter combinations at both and reports any disagreement.</p>
+
+<div id="verdict" class="verdict">running…</div>
+<p><button type="button" id="again">Run again</button></p>
+<table id="out"></table>
+
+<script src="../assets/js/config.js"></script>
+<script src="../assets/js/i18n.js"></script>
+<script src="../assets/js/data.js"></script>
+<script src="../assets/js/ui.js"></script>
+<script src="../assets/js/zones.js"></script>
+<script src="filter-check.js"></script>
+<script>
+  function go() {
+    I18N.init();
+    const r = DARAK_FILTER_CHECK.run();
+    const v = document.getElementById('verdict');
+    v.className = 'verdict ' + (r.failures ? 'bad' : 'ok');
+    v.textContent = r.failures
+      ? (r.failures + ' of ' + r.total + ' checks FAILED')
+      : ('all ' + r.total + ' checks passed');
+    document.getElementById('out').innerHTML = r.results.map(x =>
+      '<tr class="' + (x.pass ? '' : 'failrow') + '">' +
+      '<td class="s ' + (x.pass ? 'pass' : 'fail') + '">' + (x.pass ? '✔' : '✘') + '</td>' +
+      '<td>' + x.name.replace(/[<>&]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;'}[c])) +
+      (x.detail ? '<br><span class="d">' + String(x.detail).replace(/[<>&]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;'}[c])) + '</span>' : '') +
+      '</td></tr>').join('');
+    window.__CHECK__ = { failures: r.failures, total: r.total,
+      failed: r.results.filter(x => !x.pass).map(x => x.name + ' — ' + x.detail) };
+  }
+  document.getElementById('again').addEventListener('click', go);
+  go();
+</script>
+</body>
+</html>

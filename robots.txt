@@ -4,4 +4,4 @@
 User-agent: *
 Disallow: /
 
-Sitemap: https://darak-madinaty.com/sitemap.xml
+Sitemap: https://ammar-052.github.io/darak-website/sitemap.xml

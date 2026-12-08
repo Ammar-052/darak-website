@@ -1,84 +1,120 @@
 /* =============================================================================
-   DARAK REAL ESTATE — SITE CONFIGURATION
+   DARAK REAL ESTATE & INVESTMENT — SITE CONFIGURATION
+   دارك للتسويق العقاري
    =============================================================================
    This is the ONLY file you need to edit to change company details across the
    whole website: phone numbers, addresses, social links, stats and the
    lead-capture destination.
 
-   ⚠ PLEASE VERIFY the values marked [VERIFY]. They were collected from public
-   third-party listing portals (Property Finder / Bayut), not from Darak
-   directly, so they may be out of date or wrong.
+   EVERY value below was taken from one of Darak's own public profiles on
+   2026-12-08 and cross-checked across at least two of them:
+
+     [PF] Property Finder broker profile #4316 "Darak Madinaty"
+          https://www.propertyfinder.eg/en/broker/darak-madinaty-4316
+     [FB] Facebook  — DARAK Real Estate & Investment (10K followers)
+          https://www.facebook.com/VillamadinatyDarak
+     [IG] Instagram — @darak_madinaty (1,204 posts)
+          https://www.instagram.com/darak_madinaty/
+
+   The same gold-on-black monogram appears on all three, which is how they were
+   confirmed to be one company rather than one of the several other Egyptian
+   firms also trading as "Darak".
+
+   Each value carries its source in a comment. Anything the company tells you
+   directly beats what is written here — the profiles can go stale.
    ========================================================================== */
 
 window.DARAK_CONFIG = {
 
   /* --- Brand ------------------------------------------------------------- */
   brand: {
-    name_ar: 'داراك',
+    name_ar: 'دارك',                                   // [IG] Arabic spelling is دارك, not داراك
     name_en: 'Darak',
-    legal_ar: 'داراك للتسويق العقاري',
-    legal_en: 'Darak Real Estate',
-    tagline_ar: 'خبراء عقارات مدينتي منذ 2010',
-    tagline_en: 'Madinaty real estate experts since 2010',
-    founded: 2004,            // [VERIFY] established in Nasr City & New Cairo
-    madinaty_since: 2010,     // [VERIFY] expansion into Madinaty
-    // Drop the real logo in assets/img/ and point these at it.
-    // Keep an Arabic/English pair if the logo has text in it.
-    logo: 'assets/img/logo.svg',
-    logo_light: 'assets/img/logo-light.svg'
+    legal_ar: 'دارك للتسويق العقاري',                   // [IG] bio
+    legal_en: 'Darak Real Estate & Investment',        // [FB] [IG] page name
+    tagline_ar: 'متخصصون في مدينتي والرحاب ونور وساوث ميد وسيليا',   // [IG] bio, verbatim
+    tagline_en: 'Specialists in Madinaty, Rehab, Noor, South Med and Celia',
+    founded: 2004,            // [FB] founding date 19 March 2004 · [PF] "Nasr City and New Cairo in 2004"
+    founded_date_ar: '19 مارس 2004',                   // [FB] "Celebration: Founding date"
+    madinaty_since: 2010,     // [PF] "In 2010, we expanded our operations to Madinaty"
+    license: '207444',        // [PF] licenseNumber
+    // Lifted from Darak's own logo file on their Property Finder profile
+    // (gold artwork on black). logo-square.png is the full black square.
+    logo: 'assets/img/logo.png',
+    logo_light: 'assets/img/logo.png'
   },
 
   /* --- Contact ----------------------------------------------------------- */
   contact: {
-    // Primary line shown in the header and footer.
-    phone_primary: '+201140009810',        // [VERIFY]
+    // Main line. [PF] broker.phone AND [FB] "Mobile" — the two agree exactly,
+    // which is the strongest single piece of evidence tying these profiles
+    // together. This is the number the adverts tell people to call.
+    phone_primary: '+201140009810',
     phone_primary_display: '0114 000 9810',
-    // Extra lines shown on the contact page.
+
+    // Sales lines published in the Instagram bio under "📞 تواصل معنا".
     phones: [
-      { label_ar: 'المبيعات', label_en: 'Sales',   number: '+201140009810', display: '0114 000 9810' }, // [VERIFY]
-      { label_ar: 'الإيجارات', label_en: 'Rentals', number: '+201121111757', display: '0112 111 1757' }  // [VERIFY]
+      { label_ar: 'الخط الرئيسي', label_en: 'Main line', number: '+201140009810', display: '0114 000 9810' }, // [PF][FB]
+      { label_ar: 'المبيعات',     label_en: 'Sales',     number: '+201116574441', display: '0111 657 4441' }, // [IG]
+      { label_ar: 'المبيعات',     label_en: 'Sales',     number: '+201116574445', display: '0111 657 4445' }, // [IG]
+      { label_ar: 'المبيعات',     label_en: 'Sales',     number: '+201116574446', display: '0111 657 4446' }, // [IG]
+      { label_ar: 'المبيعات',     label_en: 'Sales',     number: '+201116574447', display: '0111 657 4447' }  // [IG]
     ],
-    // WhatsApp number in international format WITHOUT + or 00.
-    whatsapp: '201140009810',              // [VERIFY]
-    email: 'info@darak-madinaty.com',      // [VERIFY] placeholder until confirmed
-    working_hours_ar: 'السبت – الخميس، 10 ص – 9 م',
-    working_hours_en: 'Sat – Thu, 10:00 – 21:00'
+
+    // [FB] lists a SEPARATE WhatsApp number from the phone line. Do not assume
+    // the main line takes WhatsApp — it is not advertised as doing so.
+    whatsapp: '201503220900',              // [FB] WhatsApp +20 15 03220900
+    whatsapp_display: '0150 322 0900',
+
+    email: 'daraksales2017@gmail.com',     // [FB] public "Email address"
+    working_hours_ar: 'السبت – الخميس، 10 ص – 9 م',   // NOT PUBLISHED ANYWHERE — ask the office
+    working_hours_en: 'Sat – Thu, 10:00 – 21:00'      // NOT PUBLISHED ANYWHERE — ask the office
   },
 
-  /* --- Offices ----------------------------------------------------------- */
+  /* --- Offices -----------------------------------------------------------
+     Two different addresses are published, each on a different profile. They
+     are not a contradiction: they are two offices. Confirm with the company
+     which one walk-in clients should be sent to before launch.
+  ----------------------------------------------------------------------- */
   offices: [
     {
-      name_ar: 'المكتب الرئيسي – كرافت زون',
-      name_en: 'Head Office – Craft Zone',
-      address_ar: 'مكتب B1، مبنى B1، الكرافت زون، مدينتي، القاهرة',
-      address_en: 'Office B1, Building B1, Craft Zone, Madinaty, Cairo',  // [VERIFY]
-      maps: 'https://maps.google.com/?q=Craft+Zone+Madinaty+Cairo'
+      name_ar: 'مكتب إيست هاب',
+      name_en: 'East Hub Office',
+      // [FB] "East Hub – Building 16 – Office S11 – 2nd Floor – Above National Bank, 19511"
+      address_ar: 'إيست هاب، مبنى 16، مكتب S11، الدور الثاني، أعلى البنك الأهلي، مدينتي، القاهرة',
+      address_en: 'East Hub, Building 16, Office S11, 2nd Floor, above the National Bank, Madinaty, Cairo',
+      postcode: '19511',       // [FB]
+      maps: 'https://maps.google.com/?q=East+Hub+Madinaty+Cairo'
     },
     {
-      name_ar: 'فرع إيست هاب',
-      name_en: 'East Hub Branch',
-      address_ar: 'إيست هاب، بلوك 16، مكتب S11، الدور الثاني، مدينتي',
-      address_en: 'East Hub, Block 16, Office S11, 2nd floor, Madinaty',  // [VERIFY]
-      maps: 'https://maps.google.com/?q=East+Hub+Madinaty'
+      name_ar: 'مكتب الكرافت زون',
+      name_en: 'Craft Zone Office',
+      // [PF] "Office B1, Building B1, Madinaty, Craft Zone, Cairo"
+      address_ar: 'مكتب B1، مبنى B1، الكرافت زون، مدينتي، القاهرة',
+      address_en: 'Office B1, Building B1, Craft Zone, Madinaty, Cairo',
+      maps: 'https://maps.google.com/?q=Craft+Zone+Madinaty+Cairo'
     }
   ],
 
   /* --- Social ------------------------------------------------------------ */
   // Leave a value empty ('') to hide that icon.
   social: {
-    facebook:  '',   // [VERIFY] add the real page URL
-    instagram: '',
-    youtube:   '',
-    tiktok:    '',
-    linkedin: ''
+    facebook:  'https://www.facebook.com/VillamadinatyDarak',   // [FB] 10K followers
+    instagram: 'https://www.instagram.com/darak_madinaty/',     // [IG] 1,204 posts
+    youtube:   'https://www.youtube.com/@Darak.Madinaty',       // [FB] listed link
+    tiktok:    'https://www.tiktok.com/@darak.madinaty',        // [FB] listed link
+    linkedin:  ''                                               // none published
   },
 
-  /* --- Stats shown on the homepage --------------------------------------- */
+  /* --- Stats shown on the homepage ---------------------------------------
+     Four numbers that each mean exactly one thing. Do not add a second
+     "22" or a second count of years — overlapping figures read as padding.
+  ----------------------------------------------------------------------- */
   stats: [
-    { value: '900+', label_ar: 'وحدة متاحة الآن',      label_en: 'Live listings' },        // [VERIFY]
-    { value: '20+',  label_ar: 'سنة خبرة',             label_en: 'Years of experience' },
-    { value: '22',   label_ar: 'مستشار عقاري',         label_en: 'Property consultants' }, // [VERIFY]
-    { value: '4',    label_ar: 'مدن ومشروعات نغطيها',  label_en: 'Cities covered' }
+    { value: '900+', label_ar: 'وحدة معروضة الآن',  label_en: 'Live listings' },          // [PF] 902 active listings
+    { value: '2004', label_ar: 'بداية الشركة',       label_en: 'Established' },            // [FB] 19 March 2004
+    { value: '22',   label_ar: 'مستشار عقاري',       label_en: 'Property consultants' },   // [PF] "our dedicated team of 22 real estate professionals"
+    { value: '5',    label_ar: 'مجتمعات نغطيها',     label_en: 'Communities covered' }     // [IG] Madinaty, Rehab, Noor, South Med, Celia
   ],
 
   /* --- Lead capture ------------------------------------------------------

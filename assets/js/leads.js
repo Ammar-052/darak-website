@@ -106,7 +106,7 @@ const DARAK_LEADS = (function () {
   /* --------------------------- WhatsApp text ---------------------------- */
   function whatsappText(lead) {
     const L = I18N.lang === 'ar';
-    const lines = [L ? 'طلب جديد من موقع داراك' : 'New enquiry from the Darak website', ''];
+    const lines = [L ? 'طلب جديد من موقع دارك' : 'New enquiry from the Darak website', ''];
     const row = (labAr, labEn, val) => { if (val) lines.push((L ? labAr : labEn) + ': ' + val); };
     row('الاسم', 'Name', lead.name);
     row('الموبايل', 'Phone', lead.phone);

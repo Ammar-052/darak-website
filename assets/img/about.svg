@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 560" width="800" height="560" role="img" aria-label="Madinaty skyline illustration">
   <defs>
     <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#0A3526"/><stop offset="1" stop-color="#15584C"/>
+      <stop offset="0" stop-color="#121216"/><stop offset="1" stop-color="#232329"/>
     </linearGradient>
     <pattern id="g2" width="44" height="44" patternUnits="userSpaceOnUse">
       <path d="M44 0H0v44" fill="none" stroke="rgba(255,255,255,.05)" stroke-width="1"/>

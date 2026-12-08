@@ -124,9 +124,18 @@ const DARAK = (function () {
     if (!CFG().options.show_prices) return '<span class="pcard__price">' + I18N.t('call_for_price') + '</span>';
     const g = lk.purpose(p.purpose)?.group;
 
+    // An instalment unit leads with its TOTAL price, not its down payment.
+    // That matters for more than tidiness: the price filter compares against
+    // the total (see priceOf), so a card headlined with the down payment
+    // would show one number while the search used another — and a buyer
+    // filtering "up to 5 million" would see a 7.1M unit captioned 2.7M and
+    // reasonably conclude the search was broken. The down payment still
+    // appears, as the secondary line it is.
     if (p.purpose === 'sale_installment' && p.installment) {
-      return '<span class="pcard__price">' +
-        '<span class="sub">' + I18N.t('with_down') + '</span> ' + I18N.money(p.installment.down) +
+      return '<span class="pcard__price">' + I18N.money(p.installment.total) +
+        (p.installment.down !== undefined && p.installment.down !== null
+          ? ' <span class="sub">' + I18N.t('with_down') + ' ' + I18N.money(p.installment.down, { short: true }) + '</span>'
+          : '') +
         '</span>';
     }
     if (g === 'rent' && p.rent) {
@@ -216,52 +225,153 @@ const DARAK = (function () {
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
 
-  /* ====================== FILTER / SORT ENGINE ========================== */
-  // Effective comparison price for a unit (used by budget filter + sorting).
+  /* ====================== FILTER / SORT ENGINE ==========================
+     Read this before changing anything here. The rules below are the whole
+     reason the result list can be trusted.
+
+     1. ONE PRICE AXIS AT A TIME.
+        A unit for sale is priced as a total (7,100,000 EGP). A unit for rent
+        is priced per month (25,000 EGP). Comparing a budget against both at
+        once is meaningless: "under 2,000,000" would sweep in every rental on
+        the site. So the price range is always read on ONE axis, chosen by the
+        purpose group — totals for sale, monthly rent for rent — and the
+        properties page keeps a group selected at all times so the number in
+        the box always means exactly one thing.
+
+     2. A MISSING VALUE NEVER SATISFIES A RANGE.
+        A unit with no price cannot be "under 2,000,000"; a shop with no
+        bedrooms is not "3 bedrooms". Where a filter asks about a field the
+        unit does not have, the unit is excluded, never silently kept.
+
+     3. BEDROOMS AND BATHROOMS ARE EXACT.
+        Picking 3 gives you 3, not "3 or more" — except the top chip (5+),
+        which means five or more. Portals differ on this; being exact is what
+        people expect when they say "I want three rooms".
+
+     4. RANGES ARE INCLUSIVE at both ends.
+
+     tests/filter-check.js re-implements all of this independently and asserts
+     the two agree on every combination over the whole dataset. Run it after
+     any change here (see the comment at the top of that file).
+  ====================================================================== */
+
+  const BEDS_PLUS = 5;   // the "5+" chip — the only non-exact bedroom value
+
+  /* The price a unit is compared against, on its own axis.
+     Returns null — not 0 — when the unit has no price, so that callers can
+     tell "free" from "not published". */
+  function priceOf(p) {
+    const grp = lk.purpose(p.purpose) && lk.purpose(p.purpose).group;
+    const v = grp === 'rent'
+      ? (p.rent && p.rent.monthly)
+      : (p.purpose === 'sale_installment' ? (p.installment && p.installment.total) : p.price);
+    return (v === undefined || v === null || v === '') ? null : Number(v);
+  }
+
+  /* Kept for sorting and for the card markup. Sorting only ever happens
+     within one purpose group, so a plain number is fine there. */
   function effectivePrice(p) {
-    if (p.purpose === 'sale_installment') return p.installment?.total ?? 0;
-    if (lk.purpose(p.purpose)?.group === 'rent') return p.rent?.monthly ?? 0;
-    return p.price ?? 0;
+    const v = priceOf(p);
+    return v === null ? 0 : v;
+  }
+
+  /* Which axis a price range is read on, given the active filters. */
+  function priceAxis(f) {
+    const grp = (f && f.group) || (f && f.purpose && lk.purpose(f.purpose) && lk.purpose(f.purpose).group);
+    return grp === 'rent' ? 'rent' : 'sale';
+  }
+
+  function asList(v) {
+    if (v === undefined || v === null || v === '') return [];
+    if (Array.isArray(v)) return v.filter(x => x !== '' && x !== null && x !== undefined);
+    return String(v).split(',').map(s => s.trim()).filter(Boolean);
+  }
+
+  /* A filter value that is present and meant to be applied. 0 counts; '' does not. */
+  function given(v) {
+    return v !== undefined && v !== null && v !== '' && !(typeof v === 'number' && isNaN(v));
   }
 
   function matches(p, f) {
-    if (f.code)    return String(p.code) === String(f.code).trim();
-    if (f.purpose && p.purpose !== f.purpose) return false;
-    if (f.group) { if (lk.purpose(p.purpose)?.group !== f.group) return false; }
-    if (f.city     && p.city !== f.city) return false;
-    if (f.type     && p.type !== f.type) return false;
-    if (f.phase    && p.phase !== f.phase) return false;
-    if (f.model    && p.model !== f.model) return false;
-    if (f.finishing && p.finishing !== f.finishing) return false;
-    if (f.floor !== undefined && f.floor !== '' && f.floor !== null && String(p.floor) !== String(f.floor)) return false;
-    if (f.beds     && Number(p.beds || 0) < Number(f.beds)) return false;
-    if (f.baths    && Number(p.baths || 0) < Number(f.baths)) return false;
-    if (f.area_min && Number(p.area || 0) < Number(f.area_min)) return false;
-    if (f.area_max && Number(p.area || 0) > Number(f.area_max)) return false;
+    f = f || {};
+
+    // A unit code is an exact lookup; it overrides every other filter.
+    if (given(f.code)) return String(p.code) === String(f.code).trim();
+
+    const grp = lk.purpose(p.purpose) && lk.purpose(p.purpose).group;
+    if (given(f.group)   && grp !== f.group)          return false;
+    if (given(f.purpose) && p.purpose !== f.purpose)  return false;
+    if (given(f.city)    && p.city !== f.city)        return false;
+
+    // Zones (the Madinaty map) and types are multi-select: OR inside the set.
+    const zones = asList(f.zones !== undefined ? f.zones : f.phase);
+    if (zones.length && zones.indexOf(p.phase) === -1) return false;
+
+    const types = asList(f.type);
+    if (types.length && types.indexOf(p.type) === -1) return false;
+
+    if (given(f.model)     && p.model !== f.model)         return false;
+    if (given(f.finishing) && p.finishing !== f.finishing) return false;
+    if (given(f.floor)     && String(p.floor) !== String(f.floor)) return false;
+
+    // --- bedrooms / bathrooms: exact, except the top "+" bucket ----------
+    if (given(f.beds)) {
+      const want = Number(f.beds), has = Number(p.beds);
+      if (!isFinite(has) || p.beds === undefined || p.beds === null) return false;
+      if (want >= BEDS_PLUS ? has < want : has !== want) return false;
+    }
+    if (given(f.baths)) {
+      const want = Number(f.baths), has = Number(p.baths);
+      if (!isFinite(has) || p.baths === undefined || p.baths === null) return false;
+      if (want >= BEDS_PLUS ? has < want : has !== want) return false;
+    }
+
+    // --- area (m²), inclusive --------------------------------------------
+    if (given(f.area_min) || given(f.area_max)) {
+      const a = Number(p.area);
+      if (!isFinite(a) || p.area === undefined || p.area === null) return false;
+      if (given(f.area_min) && a < Number(f.area_min)) return false;
+      if (given(f.area_max) && a > Number(f.area_max)) return false;
+    }
+
+    // --- price, inclusive, on a single axis ------------------------------
+    if (given(f.price_min) || given(f.price_max)) {
+      // Only compare like with like: on the sale axis a rental has no
+      // comparable price, and the other way round.
+      const axis = priceAxis(f);
+      if ((axis === 'rent') !== (grp === 'rent')) return false;
+      const v = priceOf(p);
+      if (v === null) return false;                       // "call for price"
+      if (given(f.price_min) && v < Number(f.price_min)) return false;
+      if (given(f.price_max) && v > Number(f.price_max)) return false;
+    }
+
     if (f.featured && !p.featured) return false;
 
-    if (f.budget) {
-      const price = effectivePrice(p);
-      if (price && price > Number(f.budget)) return false;
+    // --- instalment constraints (instalment units only) -------------------
+    if (given(f.max_down)) {
+      const down = p.installment && p.installment.down;
+      if (down === undefined || down === null) return false;
+      if (Number(down) > Number(f.max_down)) return false;
     }
-    if (f.max_down) {
-      const down = p.installment?.down;
-      if (down === undefined || down > Number(f.max_down)) return false;
+    if (given(f.min_years)) {
+      const y = p.installment && p.installment.years;
+      if (y === undefined || y === null) return false;
+      if (Number(y) < Number(f.min_years)) return false;
     }
-    if (f.min_years) {
-      const y = p.installment?.years;
-      if (y === undefined || y < Number(f.min_years)) return false;
-    }
-    if (f.amenities && f.amenities.length) {
+
+    const wanted = asList(f.amenities);
+    if (wanted.length) {
       const has = p.amenities || [];
-      if (!f.amenities.every(a => has.includes(a))) return false;
+      if (!wanted.every(a => has.indexOf(a) > -1)) return false;
     }
-    if (f.q) {
+
+    if (given(f.q)) {
       const needle = String(f.q).toLowerCase();
       const hay = [p.code, p.title_ar, p.title_en, p.desc_ar, p.desc_en, p.model,
         label(DATA().cities, p.city), label(DATA().phases, p.phase), typeLabel(p.type)]
         .filter(Boolean).join(' ').toLowerCase();
-      if (!hay.includes(needle)) return false;
+      if (hay.indexOf(needle) === -1) return false;
     }
     return true;
   }
@@ -272,10 +382,44 @@ const DARAK = (function () {
     switch (sortKey) {
       case 'price_asc':  out.sort((a, b) => effectivePrice(a) - effectivePrice(b)); break;
       case 'price_desc': out.sort((a, b) => effectivePrice(b) - effectivePrice(a)); break;
+      case 'area_asc':   out.sort((a, b) => (a.area || 0) - (b.area || 0)); break;
       case 'area_desc':  out.sort((a, b) => (b.area || 0) - (a.area || 0)); break;
       default:           out.sort((a, b) => String(b.added || '').localeCompare(String(a.added || ''))); break;
     }
     return out;
+  }
+
+  /* How many units would match if ONE field were set to `value`, with every
+     other current filter left in place. This is what the zone map and the
+     type chips show — and it is a promise: click it and you get that many. */
+  function countIf(f, field, value) {
+    const probe = Object.assign({}, f);
+    probe[field] = value;
+    probe.page = undefined;
+    return DATA().properties.filter(p => matches(p, probe)).length;
+  }
+
+  /* Smallest and largest price on the current axis, for the range slider. */
+  function priceBounds(f) {
+    const base = Object.assign({}, f);
+    delete base.price_min; delete base.price_max;
+    const vals = DATA().properties
+      .filter(p => matches(p, base))
+      .map(priceOf)
+      .filter(v => v !== null);
+    if (!vals.length) return null;
+    return { min: Math.min.apply(null, vals), max: Math.max.apply(null, vals) };
+  }
+
+  function areaBounds(f) {
+    const base = Object.assign({}, f);
+    delete base.area_min; delete base.area_max;
+    const vals = DATA().properties
+      .filter(p => matches(p, base))
+      .map(p => Number(p.area))
+      .filter(v => isFinite(v) && v > 0);
+    if (!vals.length) return null;
+    return { min: Math.min.apply(null, vals), max: Math.max.apply(null, vals) };
   }
 
   function countBy(key, value) {
@@ -521,7 +665,8 @@ const DARAK = (function () {
   return {
     cfg: CFG, data: DATA, icon, hydrateIcons, lk, label, typeLabel, locationLine,
     propertyUrl, telLink, waLink, waAboutProperty, priceMarkup, purposeBadgeClass,
-    card, esc, matches, search, effectivePrice, countBy, fillSelect, toast,
+    card, esc, matches, search, effectivePrice, priceOf, priceAxis, countBy,
+    countIf, priceBounds, areaBounds, BEDS_PLUS, fillSelect, toast,
     params, setParams, boot, initChrome, fillChrome
   };
 })();

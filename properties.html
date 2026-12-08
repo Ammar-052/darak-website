@@ -10,10 +10,11 @@
      contact details are in place - and change robots.txt back to Allow.
      ==================================================================== -->
 <meta name="robots" content="noindex, nofollow">
-<title data-en="Properties for sale and rent in Madinaty | Darak">عقارات للبيع والإيجار في مدينتي | داراك</title>
+<title data-en="Properties for sale and rent in Madinaty | Darak">عقارات للبيع والإيجار في مدينتي | دارك</title>
 <meta name="description" content="تصفّح شقق وفيلات ومحلات ومكاتب في مدينتي وبريفادو وسيليا ونور — بيع كاش أو تقسيط، إيجار قانون جديد أو مفروش، مع فلترة بالمقدم والقسط والمساحة والمرحلة.">
-<meta name="theme-color" content="#0A3526">
-<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0B0B0D">
+<link rel="icon" href="assets/img/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/img/logo-square.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -37,7 +38,7 @@
 
 <header class="site-header">
   <div class="container">
-    <a class="brand" href="index.html"><img src="assets/img/logo.svg" alt="داراك" width="240" height="64"></a>
+    <a class="brand" href="index.html"><img src="assets/img/logo.png" alt="دارك للتسويق العقاري" width="229" height="64"></a>
     <nav class="nav" aria-label="Main">
       <ul>
         <li><a href="index.html" data-en="Home">الرئيسية</a></li>
@@ -96,7 +97,7 @@
 <div class="drawer" data-open="false">
   <div class="drawer__panel" role="dialog" aria-modal="true" aria-label="القائمة">
     <div class="drawer__head">
-      <img src="assets/img/logo.svg" alt="داراك" width="180" height="48">
+      <img src="assets/img/logo.png" alt="دارك للتسويق العقاري" width="171" height="48">
       <button class="drawer__close" type="button" data-drawer-close aria-label="إغلاق">✕</button>
     </div>
     <nav>
@@ -139,52 +140,65 @@
         <!-- =========================== FILTERS =========================== -->
         <aside class="filters" id="filters" data-open="false">
           <div class="filters__head">
-            <h2 data-en="Filters">تصفية الوحدات</h2>
+            <h2 data-en="Find your unit">ابحث عن وحدتك</h2>
             <button class="filters__clear" type="button" id="f-clear" data-en="Clear all">مسح الكل</button>
           </div>
 
           <form id="filter-form">
-            <div class="fgroup">
-              <h3 data-en="Unit reference">كود الوحدة</h3>
-              <div class="codeform">
-                <input class="input" name="code" type="text" inputmode="numeric" placeholder="46765" aria-label="كود الوحدة">
-                <button class="btn btn--sm btn--ghost" type="button" id="f-code-go" data-en="Open">افتح</button>
-              </div>
+
+            <!-- 1 ─ BUY / RENT ------------------------------------------------
+                 The price box below reads totals when you are buying and
+                 monthly rent when you are renting, so one of these is always
+                 selected. That is what keeps the money filter meaningful. -->
+            <div class="fgroup fgroup--tight">
+              <div class="segmented" role="tablist" data-group-tabs></div>
+              <div class="chips chips--sub" data-chips="purpose"></div>
             </div>
 
+            <!-- 2 ─ PRICE ------------------------------------------------- -->
             <div class="fgroup">
-              <h3 data-en="Purpose">الغرض</h3>
-              <div class="chips" data-chips="purpose"></div>
+              <h3><span data-price-title data-en="Total price (EGP)">السعر الإجمالي (ج.م)</span></h3>
+              <div data-range="price"></div>
+              <div class="chips chips--presets" data-presets="price"></div>
             </div>
 
+            <!-- 3 ─ PROPERTY TYPE ----------------------------------------- -->
+            <div class="fgroup">
+              <h3 data-en="Property type">نوع العقار</h3>
+              <div class="chips chips--wrap" data-chips="type"></div>
+            </div>
+
+            <!-- 4 ─ BEDROOMS ---------------------------------------------- -->
+            <div class="fgroup" data-beds-group>
+              <h3 data-en="Bedrooms">غرف النوم</h3>
+              <div class="chips" data-chips="beds"></div>
+              <p class="u-small u-muted u-mb0" data-en="An exact number — 5+ means five or more.">
+                رقم محدد تمامًا — و«5+» تعني خمس غرف أو أكثر.
+              </p>
+            </div>
+
+            <!-- 5 ─ AREA -------------------------------------------------- -->
+            <div class="fgroup">
+              <h3 data-en="Built-up area (m²)">المساحة (م²)</h3>
+              <div data-range="area"></div>
+            </div>
+
+            <!-- 6 ─ LOCATION + THE MADINATY MAP --------------------------- -->
             <div class="fgroup">
               <h3 data-en="Location">الموقع</h3>
               <div class="field">
                 <label data-en="City / project">المدينة أو المشروع</label>
                 <select class="select" name="city"></select>
               </div>
-              <div class="field">
-                <label data-en="Phase / group">المرحلة</label>
-                <select class="select" name="phase"></select>
-              </div>
+              <div class="zmap-host" id="zone-map" data-zone-map hidden></div>
             </div>
 
-            <div class="fgroup">
-              <h3 data-en="Unit">الوحدة</h3>
+            <!-- 7 ─ EVERYTHING ELSE --------------------------------------- -->
+            <details class="fmore">
+              <summary data-en="More filters">مزيد من الفلاتر</summary>
+
               <div class="field">
-                <label data-en="Property type">نوع العقار</label>
-                <select class="select" name="type"></select>
-              </div>
-              <div class="field">
-                <label data-en="Model">النموذج</label>
-                <select class="select" name="model"></select>
-              </div>
-              <div class="field">
-                <label data-en="Bedrooms (minimum)">غرف النوم (الأقل)</label>
-                <div class="chips" data-chips="beds"></div>
-              </div>
-              <div class="field">
-                <label data-en="Bathrooms (minimum)">الحمامات (الأقل)</label>
+                <label data-en="Bathrooms">الحمامات</label>
                 <div class="chips" data-chips="baths"></div>
               </div>
               <div class="field">
@@ -195,32 +209,12 @@
                 <label data-en="Finishing">التشطيب</label>
                 <select class="select" name="finishing"></select>
               </div>
-            </div>
-
-            <div class="fgroup">
-              <h3 data-en="Area (m²)">المساحة (م²)</h3>
-              <div class="field-row">
-                <div class="field">
-                  <label data-en="From">من</label>
-                  <input class="input" name="area_min" type="number" min="0" step="10" placeholder="80">
-                </div>
-                <div class="field">
-                  <label data-en="To">إلى</label>
-                  <input class="input" name="area_max" type="number" min="0" step="10" placeholder="400">
-                </div>
-              </div>
-            </div>
-
-            <div class="fgroup">
-              <h3 data-en="Budget">الميزانية</h3>
               <div class="field">
-                <label data-en="Max price / monthly rent (EGP)">أقصى سعر أو إيجار شهري (ج.م)</label>
-                <input class="input" name="budget" type="number" min="0" step="100000" placeholder="8,000,000">
+                <label data-en="Model">النموذج</label>
+                <select class="select" name="model"></select>
               </div>
-            </div>
 
-            <div class="fgroup">
-              <h3 data-en="Instalment options">خيارات التقسيط</h3>
+              <h4 class="fmore__h" data-en="Instalment options">خيارات التقسيط</h4>
               <div class="field">
                 <label data-en="Max down payment (EGP)">أقصى مقدم (ج.م)</label>
                 <input class="input" name="max_down" type="number" min="0" step="100000" placeholder="3,000,000">
@@ -235,15 +229,19 @@
                   <option value="10">10+</option>
                 </select>
               </div>
-              <p class="u-small u-muted u-mb0" data-en="Setting either of these shows instalment units only.">
+              <p class="u-small u-muted" data-en="Either of these shows instalment units only.">
                 أي من الخياريْن يعرض وحدات التقسيط فقط.
               </p>
-            </div>
 
-            <div class="fgroup">
-              <h3 data-en="Must have">مواصفات مطلوبة</h3>
+              <h4 class="fmore__h" data-en="Must have">مواصفات مطلوبة</h4>
               <div data-amenity-checks></div>
-            </div>
+
+              <h4 class="fmore__h" data-en="Unit reference">كود الوحدة</h4>
+              <div class="codeform">
+                <input class="input" name="code" type="text" inputmode="numeric" placeholder="46765" aria-label="كود الوحدة">
+                <button class="btn btn--sm btn--ghost" type="button" id="f-code-go" data-en="Open">افتح</button>
+              </div>
+            </details>
           </form>
         </aside>
 
@@ -261,6 +259,7 @@
               <option value="price_asc" data-en="Price: low to high">السعر: الأقل أولاً</option>
               <option value="price_desc" data-en="Price: high to low">السعر: الأعلى أولاً</option>
               <option value="area_desc" data-en="Area: largest first">المساحة: الأكبر أولاً</option>
+              <option value="area_asc" data-en="Area: smallest first">المساحة: الأصغر أولاً</option>
             </select>
             <div class="viewtoggle" role="group" aria-label="View">
               <button type="button" data-view="grid" aria-pressed="true" aria-label="Grid"><i data-icon="grid"></i></button>
@@ -299,9 +298,9 @@
   <div class="container">
     <div class="footer__grid">
       <div class="footer__about">
-        <div class="footer__brand"><img src="assets/img/logo-light.svg" alt="داراك" width="200" height="53"></div>
+        <div class="footer__brand"><img src="assets/img/logo.png" alt="دارك للتسويق العقاري" width="189" height="53"></div>
         <p data-en="Darak Real Estate — brokerage, investment consulting and property management in Madinaty and the surrounding New Cairo projects.">
-          داراك للتسويق العقاري — وساطة عقارية واستشارات استثمارية وإدارة أملاك في مدينتي والمشروعات المحيطة بالقاهرة الجديدة.
+          دارك للتسويق العقاري — وساطة عقارية واستشارات استثمارية وإدارة أملاك في مدينتي والمشروعات المحيطة بالقاهرة الجديدة.
         </p>
         <div class="footer__socials" data-cfg-socials hidden></div>
       </div>
@@ -350,6 +349,7 @@
 <script src="assets/js/data.js"></script>
 <script src="assets/js/ui.js"></script>
 <script src="assets/js/leads.js"></script>
+<script src="assets/js/zones.js"></script>
 <script src="assets/js/properties.js"></script>
 </body>
 </html>

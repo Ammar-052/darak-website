@@ -16,27 +16,31 @@
 
 /* ============================ 1. TOKENS ================================= */
 :root {
-  /* Brand: deep Egyptian emerald + aged gold */
-  --brand-900: #06251A;
-  --brand-800: #0A3526;
-  --brand-700: #0F4733;
-  --brand-600: #166248;
-  --brand-500: #1F7D5C;
-  --brand-050: #EAF3EF;
+  /* Brand: taken from Darak's own logo — black field, gold gradient.
+     Gold stops sampled straight off assets/img/logo-square.png:
+       highlight #F8F090 · mid #E0B94E · core #C9992F · bronze #785818  */
+  --brand-900: #000000;
+  --brand-800: #0B0B0D;
+  --brand-700: #141418;
+  --brand-600: #1C1C20;
+  --brand-500: #2A2A31;
+  --brand-050: #F2F2F3;
 
-  --gold-600: #A8822F;
-  --gold-500: #C8A24A;
-  --gold-400: #DCBE72;
+  --gold-700: #6F5416;   /* gold text on a light background (AA for body copy) */
+  --gold-600: #8A6A1E;
+  --gold-500: #C9992F;   /* the core gold — buttons, accents, rules */
+  --gold-400: #E0B94E;
+  --gold-300: #F2DC86;   /* highlight end of the logo's gradient */
   --gold-050: #FBF4E4;
 
-  --ink:    #10180F;
-  --body:   #40463D;
-  --muted:  #6E7468;
-  --line:   #E4E0D6;
-  --line-2: #F0EDE5;
+  --ink:    #0F0F11;
+  --body:   #44444A;
+  --muted:  #70707A;
+  --line:   #E4E2DD;
+  --line-2: #F1EFEA;
   --paper:  #FFFFFF;
-  --sand:   #FAF8F3;
-  --sand-2: #F4F1E9;
+  --sand:   #FAF9F6;
+  --sand-2: #F4F2EC;
 
   --ok:   #1E7D45;
   --warn: #B4791A;
@@ -47,9 +51,9 @@
   --radius-l: 22px;
   --radius-pill: 999px;
 
-  --shadow-s: 0 1px 2px rgba(10, 30, 20, .06), 0 1px 3px rgba(10, 30, 20, .04);
-  --shadow:   0 4px 12px rgba(10, 30, 20, .07), 0 2px 4px rgba(10, 30, 20, .04);
-  --shadow-l: 0 18px 40px rgba(6, 37, 26, .14), 0 4px 12px rgba(6, 37, 26, .06);
+  --shadow-s: 0 1px 2px rgba(12, 12, 14, .06), 0 1px 3px rgba(12, 12, 14, .04);
+  --shadow:   0 4px 12px rgba(12, 12, 14, .07), 0 2px 4px rgba(12, 12, 14, .04);
+  --shadow-l: 0 18px 40px rgba(10, 10, 12, .14), 0 4px 12px rgba(10, 10, 12, .06);
 
   --container: 1240px;
   --header-h: 72px;
@@ -277,7 +281,7 @@ html[dir="rtl"] .has-mega[data-open="true"] .mega { transform: translateX(50%) t
 /* Mobile drawer */
 .drawer {
   position: fixed; inset: 0; z-index: 150;
-  background: rgba(6, 37, 26, .5);
+  background: rgba(10, 10, 12, .5);
   opacity: 0; visibility: hidden; transition: opacity .2s var(--ease), visibility .2s;
 }
 .drawer[data-open="true"] { opacity: 1; visibility: visible; }
@@ -871,4 +875,255 @@ input[type="range"] { width: 100%; accent-color: var(--brand-600); }
 @media print {
   .site-header, .topbar, .site-footer, .wa-float, .mobilebar, .rail__actions, .filters { display: none !important; }
   body { color: #000; }
+}
+
+/* ===================== 16. FILTER PANEL v2 ==============================
+   Buy/Rent tabs, dual-handle ranges, the Madinaty zone map and the counted
+   chips. Written with logical properties like the rest of the sheet, so it
+   mirrors itself between Arabic and English.
+   ====================================================================== */
+
+/* ---- segmented Buy / Rent control ---- */
+.segmented {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 4px;
+  padding: 4px;
+  background: var(--sand-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  margin-block-end: .75rem;
+}
+.segmented__btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-weight: 600;
+  color: var(--body);
+  padding: .55rem .5rem;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition: background .18s var(--ease), color .18s var(--ease);
+}
+.segmented__btn:hover { color: var(--ink); }
+.segmented__btn[aria-selected="true"] {
+  background: var(--brand-800);
+  color: var(--gold-300);
+  box-shadow: var(--shadow-s);
+}
+
+/* ---- chips with a count ---- */
+.chip__n {
+  display: inline-block;
+  margin-inline-start: .4rem;
+  padding-inline: .34rem;
+  min-width: 1.35em;
+  font-size: .74rem;
+  font-weight: 700;
+  line-height: 1.5;
+  text-align: center;
+  border-radius: var(--radius-pill);
+  background: var(--sand-2);
+  color: var(--muted);
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+.chip[aria-pressed="true"] .chip__n { background: rgba(255,255,255,.18); color: inherit; }
+.chip:disabled { opacity: .38; cursor: not-allowed; }
+.chip:disabled .chip__n { background: transparent; }
+.chips--wrap { flex-wrap: wrap; }
+.chips--sub  { margin-block-start: .1rem; }
+.chips--presets { flex-wrap: wrap; margin-block-start: .6rem; }
+.chip--preset { font-size: .82rem; }
+
+/* ---- dual-handle range ---- */
+.range { margin-block-start: .3rem; }
+
+.range__slider {
+  position: relative;
+  height: 30px;
+  margin: .2rem .5rem .1rem;
+  direction: ltr;              /* a money axis always grows to the right */
+}
+.range__track, .range__fill {
+  position: absolute;
+  inset-block-start: 50%;
+  height: 4px;
+  margin-block-start: -2px;
+  border-radius: 2px;
+  pointer-events: none;
+}
+.range__track { inset-inline: 0; background: var(--line); }
+.range__fill  {
+  left: var(--lo, 0%);
+  width: calc(var(--hi, 100%) - var(--lo, 0%));
+  background: var(--gold-500);
+}
+.range__slider input[type="range"] {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  width: 100%;
+  height: 30px;
+  margin: 0;
+  background: none;
+  appearance: none;
+  pointer-events: none;        /* only the thumbs take the pointer */
+}
+.range__slider input[type="range"]::-webkit-slider-thumb {
+  appearance: none;
+  pointer-events: auto;
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  background: var(--paper);
+  border: 2px solid var(--brand-800);
+  box-shadow: var(--shadow-s);
+  cursor: grab;
+}
+.range__slider input[type="range"]::-moz-range-thumb {
+  pointer-events: auto;
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  background: var(--paper);
+  border: 2px solid var(--brand-800);
+  box-shadow: var(--shadow-s);
+  cursor: grab;
+}
+.range__slider input[type="range"]:focus-visible::-webkit-slider-thumb { outline: 3px solid var(--gold-400); outline-offset: 2px; }
+.range__slider input[type="range"]::-webkit-slider-runnable-track { background: none; }
+.range__slider input[type="range"]::-moz-range-track { background: none; }
+
+.range__inputs {
+  display: flex;
+  align-items: flex-end;
+  gap: .5rem;
+  margin-block-start: .35rem;
+}
+.range__box { flex: 1 1 0; min-width: 0; }
+.range__box > span {
+  display: block;
+  font-size: .78rem;
+  color: var(--muted);
+  margin-block-end: .2rem;
+}
+.range__box .input {
+  width: 100%;
+  direction: ltr;
+  unicode-bidi: isolate;
+  text-align: start;
+}
+.range__unit {
+  flex: 0 0 auto;
+  padding-block-end: .62rem;
+  font-size: .82rem;
+  color: var(--muted);
+}
+
+/* ---- the Madinaty zone map ---- */
+.zmap-host { margin-block-start: .85rem; }
+.zmap {
+  /* A plan of a real place must not mirror itself when the page flips to
+     Arabic — the groups would swap sides and stop matching the ground.
+     The tiles stay put; only their labels change language. */
+  direction: ltr;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  grid-auto-rows: minmax(44px, auto);
+  gap: 5px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background:
+    radial-gradient(120% 90% at 50% 0%, var(--gold-050) 0%, transparent 60%),
+    var(--sand);
+}
+.zmap__tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-width: 0;
+  padding: .3rem .15rem;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--paper);
+  font: inherit;
+  font-size: .78rem;
+  font-weight: 700;
+  color: var(--ink);
+  cursor: pointer;
+  text-align: center;
+  line-height: 1.15;
+  transition: background .15s var(--ease), border-color .15s var(--ease), transform .12s var(--ease);
+}
+.zmap__tile:hover:not(:disabled) { border-color: var(--gold-500); transform: translateY(-1px); }
+.zmap__tile.is-on {
+  background: var(--brand-800);
+  border-color: var(--brand-800);
+  color: var(--gold-300);
+}
+.zmap__tile.is-empty { opacity: .45; cursor: not-allowed; }
+.zmap__tile--landmark {
+  background: var(--sand-2);
+  font-size: .68rem;
+  font-weight: 600;
+}
+.zmap__tile--landmark.is-on { background: var(--brand-800); }
+.zmap__tile--context {
+  background: linear-gradient(140deg, #E8F0E4, #DCE9D6);
+  border-color: #CFE0C7;
+  color: #3C5A33;
+  font-size: .68rem;
+  font-weight: 600;
+  cursor: default;
+}
+.zmap__name  { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.zmap__count {
+  font-size: .68rem;
+  font-weight: 600;
+  color: var(--muted);
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+.zmap__tile.is-on .zmap__count { color: var(--gold-400); }
+.zmap__note { margin-block-start: .5rem; line-height: 1.55; }
+
+/* ---- "more filters" disclosure ---- */
+.fmore {
+  border-block-start: 1px solid var(--line);
+  padding-block-start: .9rem;
+  margin-block-start: .3rem;
+}
+.fmore > summary {
+  cursor: pointer;
+  font-weight: 700;
+  color: var(--ink);
+  padding-block: .3rem;
+  list-style: none;
+}
+.fmore > summary::-webkit-details-marker { display: none; }
+.fmore > summary::after {
+  content: '+';
+  float: inline-end;
+  font-weight: 400;
+  color: var(--muted);
+}
+.fmore[open] > summary::after { content: '–'; }
+.fmore__h {
+  margin-block: 1rem .5rem;
+  font-size: .9rem;
+  color: var(--ink);
+}
+
+/* Keep the six columns on a phone — the arrangement IS the information.
+   Only the type scale comes down; long landmark names wrap to two lines. */
+@media (max-width: 560px) {
+  .zmap { gap: 4px; padding: 7px; grid-auto-rows: minmax(40px, auto); }
+  .zmap__tile { font-size: .7rem; padding: .25rem .1rem; }
+  .zmap__tile--landmark, .zmap__tile--context { font-size: .56rem; line-height: 1.1; }
+  .zmap__tile--landmark .zmap__name, .zmap__tile--context .zmap__name { white-space: normal; }
+  .zmap__count { font-size: .62rem; }
 }

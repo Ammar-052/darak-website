@@ -187,7 +187,7 @@
     const title = I18N.pick(p, 'title');
     const desc  = I18N.pick(p, 'desc');
 
-    document.title = title + ' | ' + (I18N.lang === 'ar' ? 'داراك' : 'Darak');
+    document.title = title + ' | ' + (I18N.lang === 'ar' ? 'دارك' : 'Darak');
     const metaDesc = document.querySelector('meta[name="description"]');
     if (metaDesc && desc) metaDesc.setAttribute('content', desc);
 

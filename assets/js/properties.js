@@ -1,84 +1,340 @@
 /* =============================================================================
    DARAK — PROPERTIES PAGE
+   =============================================================================
    Filters ⇄ URL ⇄ results. Every filter is reflected in the address bar, so a
    filtered view can be copied, bookmarked or sent to a client on WhatsApp.
+
+   The matching rules live in ui.js (see the long comment above `matches`).
+   This file is only the controls: it must never decide what counts as a match,
+   or the number on a map tile and the number of cards below it can drift apart.
+   Everything on screen — the result count, the zone counts, the type counts —
+   comes from DARAK.matches, through DARAK.search / DARAK.countIf.
    ========================================================================== */
 (function () {
   const $  = (s, r) => (r || document).querySelector(s);
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 
-  const TEXT_FIELDS = ['code', 'city', 'phase', 'type', 'model', 'floor', 'finishing',
-                       'area_min', 'area_max', 'budget', 'max_down', 'min_years'];
-  const CHIP_FIELDS = ['purpose', 'beds', 'baths'];
+  /* Plain single-value fields that map straight onto a form control. */
+  const TEXT_FIELDS = ['code', 'city', 'floor', 'finishing', 'model',
+                       'max_down', 'min_years'];
+  /* Fields that hold a list, stored in the URL comma-separated. */
+  const LIST_FIELDS = ['zones', 'type', 'amenities'];
+  /* Numeric range fields. */
+  const RANGE_FIELDS = ['price_min', 'price_max', 'area_min', 'area_max'];
+  /* Single-choice chip fields. */
+  const CHIP_FIELDS  = ['purpose', 'beds', 'baths'];
+
+  const DEFAULT_GROUP = 'sale';
+  const RESIDENTIAL = ['apartment', 'duplex', 'penthouse', 'villa', 'twinhouse', 'ivilla', 'chalet'];
 
   let state = {};
   let sort = 'new';
   let view = 'grid';
   let page = 1;
 
-  /* --------------------------- URL ⇄ state ----------------------------- */
+  /* ======================================================================
+     URL ⇄ state
+  ====================================================================== */
   function readUrl() {
     const q = DARAK.params();
     state = {};
-    TEXT_FIELDS.concat(CHIP_FIELDS).forEach(k => { if (q.get(k)) state[k] = q.get(k); });
+    TEXT_FIELDS.concat(CHIP_FIELDS, RANGE_FIELDS).forEach(k => {
+      if (q.get(k)) state[k] = q.get(k);
+    });
+    LIST_FIELDS.forEach(k => {
+      const v = q.get(k);
+      if (v) state[k] = v.split(',').map(s => s.trim()).filter(Boolean);
+    });
     if (q.get('featured')) state.featured = '1';
-    if (q.get('amenities')) state.amenities = q.get('amenities').split(',').filter(Boolean);
+
+    state.group = q.get('group') === 'rent' ? 'rent' : DEFAULT_GROUP;
+    // A specific purpose implies its group; keep the two consistent.
+    if (state.purpose) {
+      const g = DARAK.lk.purpose(state.purpose);
+      if (g && g.group) state.group = g.group;
+    }
+
+    // Drop zone ids the map cannot show, so a hand-edited URL can't leave a
+    // filter active that the user has no way to see or clear.
+    if (state.zones) {
+      const ok = DARAK_ZONES.filterable();
+      state.zones = state.zones.filter(z => ok.indexOf(z) > -1);
+      if (!state.zones.length) delete state.zones;
+    }
+
     sort = q.get('sort') || 'new';
     page = Math.max(1, parseInt(q.get('page') || '1', 10));
     view = q.get('view') === 'list' ? 'list' : 'grid';
   }
 
   function writeUrl(replace) {
-    const o = Object.assign({}, state);
+    const o = {};
+    Object.keys(state).forEach(k => {
+      const v = state[k];
+      if (v === undefined || v === null || v === '') return;
+      o[k] = Array.isArray(v) ? v.join(',') : v;
+    });
+    if (o.group === DEFAULT_GROUP) delete o.group;   // keep the common URL short
     if (sort !== 'new') o.sort = sort;
     if (page > 1) o.page = page;
     if (view !== 'grid') o.view = view;
     DARAK.setParams(o, replace !== false);
   }
 
-  /* ------------------------- build the controls ------------------------ */
+  /* Helpers for list fields. */
+  function has(field, value) { return (state[field] || []).indexOf(value) > -1; }
+  function toggleIn(field, value) {
+    const list = (state[field] || []).slice();
+    const i = list.indexOf(value);
+    if (i > -1) list.splice(i, 1); else list.push(value);
+    if (list.length) state[field] = list; else delete state[field];
+  }
+
+  /* ======================================================================
+     Price axis — the one thing that must never be ambiguous
+  ====================================================================== */
+  function isRent() { return state.group === 'rent'; }
+
+  function priceTitle() {
+    return isRent()
+      ? { ar: 'الإيجار الشهري (ج.م)', en: 'Monthly rent (EGP)' }
+      : { ar: 'السعر الإجمالي (ج.م)', en: 'Total price (EGP)' };
+  }
+
+  /* Slider bounds come from the inventory on the CURRENT AXIS only, so the
+     control keeps still while you change other filters. Rounded outward to a
+     round step so the handles land on sensible numbers. */
+  function priceStep(hi) {
+    if (isRent()) return hi > 80000 ? 2500 : 1000;
+    return hi > 20000000 ? 500000 : 100000;
+  }
+
+  function bounds(kind) {
+    if (kind === 'area') {
+      const b = DARAK.areaBounds({ group: state.group }) || { min: 0, max: 500 };
+      const step = 10;
+      return {
+        lo: Math.max(0, Math.floor(b.min / step) * step),
+        hi: Math.ceil(b.max / step) * step,
+        step: step
+      };
+    }
+    const b = DARAK.priceBounds({ group: state.group });
+    if (!b) return { lo: 0, hi: isRent() ? 100000 : 10000000, step: isRent() ? 1000 : 100000 };
+    const step = priceStep(b.max);
+    return {
+      lo: Math.max(0, Math.floor(b.min / step) * step),
+      hi: Math.ceil(b.max / step) * step,
+      step: step
+    };
+  }
+
+  const PRESETS = {
+    sale: [
+      { max: 2000000 },
+      { min: 2000000,  max: 5000000 },
+      { min: 5000000,  max: 10000000 },
+      { min: 10000000, max: 20000000 },
+      { min: 20000000 }
+    ],
+    rent: [
+      { max: 10000 },
+      { min: 10000, max: 20000 },
+      { min: 20000, max: 40000 },
+      { min: 40000 }
+    ]
+  };
+
+  function presetLabel(p) {
+    const m = v => I18N.money(v, { short: true, bare: true });
+    if (p.min === undefined) return (I18N.lang === 'ar' ? 'أقل من ' : 'Under ') + m(p.max);
+    if (p.max === undefined) return (I18N.lang === 'ar' ? 'أكثر من ' : 'Over ')  + m(p.min);
+    return m(p.min) + ' – ' + m(p.max);
+  }
+
+  /* ======================================================================
+     Build the controls
+  ====================================================================== */
   function buildSelects() {
     const D = DARAK.data();
-    DARAK.fillSelect($('[name="city"]'),      D.cities,      I18N.t('all_cities'));
-    DARAK.fillSelect($('[name="phase"]'),     D.phases,      I18N.t('all_phases'));
-    DARAK.fillSelect($('[name="type"]'),      D.types,       I18N.t('all_types'));
-    DARAK.fillSelect($('[name="finishing"]'), D.finishings,  I18N.t('any'));
-    DARAK.fillSelect($('[name="floor"]'),     D.floors,      I18N.t('any'));
-    DARAK.fillSelect($('[name="model"]'),     D.models,      I18N.t('all_models'));
+    DARAK.fillSelect($('[name="city"]'),      D.cities,     I18N.t('all_cities'));
+    DARAK.fillSelect($('[name="finishing"]'), D.finishings, I18N.t('any'));
+    DARAK.fillSelect($('[name="floor"]'),     D.floors,     I18N.t('any'));
+    DARAK.fillSelect($('[name="model"]'),     D.models,     I18N.t('all_models'));
+  }
+
+  function buildGroupTabs() {
+    const host = $('[data-group-tabs]');
+    if (!host) return;
+    const tabs = [
+      { id: 'sale', ar: 'للبيع',   en: 'Buy' },
+      { id: 'rent', ar: 'للإيجار', en: 'Rent' }
+    ];
+    host.innerHTML = tabs.map(t =>
+      '<button type="button" class="segmented__btn" role="tab" data-group="' + t.id + '"' +
+      ' aria-selected="' + (state.group === t.id ? 'true' : 'false') + '">' +
+      DARAK.esc(I18N.pick(t)) + '</button>').join('');
   }
 
   function buildChips() {
     const box = sel => $('[data-chips="' + sel + '"]');
 
-    box('purpose').innerHTML = DARAK.data().purposes.map(p =>
-      '<button class="chip" type="button" data-field="purpose" data-value="' + p.id + '">' +
-      DARAK.esc(I18N.pick(p)) + '</button>').join('');
+    /* Purpose: only the sub-types belonging to the chosen group. */
+    const purposes = DARAK.data().purposes.filter(p => p.group === state.group);
+    const pBase = Object.assign({}, state); delete pBase.purpose;
+    box('purpose').innerHTML = purposes.map(p => {
+      const n = DARAK.countIf(pBase, 'purpose', p.id);
+      return '<button class="chip" type="button" data-field="purpose" data-value="' + p.id + '"' +
+             (n === 0 && state.purpose !== p.id ? ' disabled' : '') + '>' +
+             DARAK.esc(I18N.pick(p)) +
+             '<span class="chip__n">' + I18N.num(n) + '</span></button>';
+    }).join('');
 
+    /* Type: multi-select, with a live count on each. */
+    const tBase = Object.assign({}, state); delete tBase.type;
+    box('type').innerHTML = DARAK.data().types.map(t => {
+      const n = DARAK.countIf(tBase, 'type', [t.id]);
+      return '<button class="chip" type="button" data-list="type" data-value="' + t.id + '"' +
+             (n === 0 && !has('type', t.id) ? ' disabled' : '') + '>' +
+             DARAK.esc(I18N.pick(t)) +
+             '<span class="chip__n">' + I18N.num(n) + '</span></button>';
+    }).join('');
+
+    /* Bedrooms / bathrooms: EXACT values, top chip means "or more". */
     ['beds', 'baths'].forEach(f => {
-      box(f).innerHTML = [1, 2, 3, 4, 5].map(n =>
-        '<button class="chip" type="button" data-field="' + f + '" data-value="' + n + '">' +
-        n + (n === 5 ? '+' : '') + '</button>').join('');
+      const b = Object.assign({}, state); delete b[f];
+      box(f).innerHTML = [1, 2, 3, 4, DARAK.BEDS_PLUS].map(n => {
+        const c = DARAK.countIf(b, f, String(n));
+        return '<button class="chip" type="button" data-field="' + f + '" data-value="' + n + '"' +
+               (c === 0 && String(state[f]) !== String(n) ? ' disabled' : '') + '>' +
+               I18N.num(n) + (n === DARAK.BEDS_PLUS ? '+' : '') +
+               '<span class="chip__n">' + I18N.num(c) + '</span></button>';
+      }).join('');
     });
 
     const am = $('[data-amenity-checks]');
-    am.innerHTML = DARAK.data().amenities.map(a =>
+    if (am) am.innerHTML = DARAK.data().amenities.map(a =>
       '<label class="check"><input type="checkbox" data-amenity="' + a.id + '">' +
       '<span>' + DARAK.esc(I18N.pick(a)) + '</span></label>').join('');
   }
 
-  /* --------------------------- state → form --------------------------- */
+  function buildPresets() {
+    const host = $('[data-presets="price"]');
+    if (!host) return;
+    host.innerHTML = PRESETS[state.group].map((p, i) => {
+      const on = String(state.price_min || '') === String(p.min === undefined ? '' : p.min) &&
+                 String(state.price_max || '') === String(p.max === undefined ? '' : p.max);
+      return '<button class="chip chip--preset" type="button" data-preset="' + i + '"' +
+             ' aria-pressed="' + (on ? 'true' : 'false') + '">' +
+             DARAK.esc(presetLabel(p)) + '</button>';
+    }).join('');
+  }
+
+  /* ---------------------------- range control --------------------------
+     Two number boxes plus two overlapping sliders. The sliders are forced
+     LTR even in Arabic: a money axis that grows leftwards confuses everyone.
+  --------------------------------------------------------------------- */
+  function pct(v, b) {
+    if (b.hi === b.lo) return 0;
+    return Math.min(100, Math.max(0, ((v - b.lo) / (b.hi - b.lo)) * 100));
+  }
+
+  function buildRange(kind) {
+    const host = $('[data-range="' + kind + '"]');
+    if (!host) return;
+    const b = bounds(kind);
+    const minKey = kind + '_min', maxKey = kind + '_max';
+    const lo = state[minKey] !== undefined && state[minKey] !== '' ? Number(state[minKey]) : b.lo;
+    const hi = state[maxKey] !== undefined && state[maxKey] !== '' ? Number(state[maxKey]) : b.hi;
+    const unit = kind === 'area'
+      ? (I18N.lang === 'ar' ? 'م²' : 'm²')
+      : (I18N.lang === 'ar' ? 'ج.م' : 'EGP');
+    const fromLbl = I18N.lang === 'ar' ? 'من' : 'From';
+    const toLbl   = I18N.lang === 'ar' ? 'إلى' : 'To';
+
+    host.innerHTML =
+      '<div class="range">' +
+        '<div class="range__slider" style="--lo:' + pct(lo, b) + '%;--hi:' + pct(hi, b) + '%">' +
+          '<span class="range__track"></span><span class="range__fill"></span>' +
+          '<input type="range" data-s="min" min="' + b.lo + '" max="' + b.hi + '" step="' + b.step + '" value="' + lo + '"' +
+            ' aria-label="' + (I18N.lang === 'ar' ? 'الحد الأدنى' : 'Minimum') + '">' +
+          '<input type="range" data-s="max" min="' + b.lo + '" max="' + b.hi + '" step="' + b.step + '" value="' + hi + '"' +
+            ' aria-label="' + (I18N.lang === 'ar' ? 'الحد الأقصى' : 'Maximum') + '">' +
+        '</div>' +
+        '<div class="range__inputs">' +
+          '<label class="range__box"><span>' + fromLbl + '</span>' +
+            '<input class="input" type="number" data-r="min" inputmode="numeric" min="' + b.lo + '" max="' + b.hi + '"' +
+            ' step="' + b.step + '" value="' + (state[minKey] || '') + '" placeholder="' + b.lo + '"></label>' +
+          '<label class="range__box"><span>' + toLbl + '</span>' +
+            '<input class="input" type="number" data-r="max" inputmode="numeric" min="' + b.lo + '" max="' + b.hi + '"' +
+            ' step="' + b.step + '" value="' + (state[maxKey] || '') + '" placeholder="' + b.hi + '"></label>' +
+          '<span class="range__unit">' + unit + '</span>' +
+        '</div>' +
+      '</div>';
+  }
+
+  /* ------------------------------ zone map ---------------------------- */
+  function buildMap() {
+    const host = $('[data-zone-map]');
+    if (!host) return;
+    // The map is Madinaty's. Hide it when another city is selected.
+    const show = !state.city || state.city === 'madinaty';
+    host.hidden = !show;
+    if (!show) return;
+
+    const base = Object.assign({}, state); delete base.zones;
+    const counts = {};
+    DARAK_ZONES.filterable().forEach(z => { counts[z] = DARAK.countIf(base, 'zones', [z]); });
+
+    DARAK_ZONES.render(host, {
+      counts: counts,
+      selected: state.zones || [],
+      onToggle: z => { toggleIn('zones', z); rebuild(); update(); }
+    });
+  }
+
+  /* ======================================================================
+     state → form
+  ====================================================================== */
   function syncForm() {
     TEXT_FIELDS.forEach(k => {
       const el = $('[name="' + k + '"]');
       if (el) el.value = state[k] || '';
     });
-    $$('.chip').forEach(c => {
+    $$('.chip[data-field]').forEach(c => {
       const f = c.getAttribute('data-field'), v = c.getAttribute('data-value');
-      c.setAttribute('aria-pressed', String(state[f] === v));
+      c.setAttribute('aria-pressed', String(String(state[f]) === v));
     });
+    $$('.chip[data-list]').forEach(c => {
+      const f = c.getAttribute('data-list'), v = c.getAttribute('data-value');
+      c.setAttribute('aria-pressed', String(has(f, v)));
+    });
+    $$('[data-group]').forEach(b =>
+      b.setAttribute('aria-selected', String(b.getAttribute('data-group') === state.group)));
     $$('[data-amenity]').forEach(cb => {
-      cb.checked = (state.amenities || []).includes(cb.getAttribute('data-amenity'));
+      cb.checked = has('amenities', cb.getAttribute('data-amenity'));
     });
+
+    const pt = $('[data-price-title]');
+    if (pt) {
+      // I18N.applyToTree caches the first Arabic it sees in data-ar and
+      // restores from it, so setting textContent alone would be undone on
+      // the next pass. Update BOTH stores, then the visible text.
+      const t = priceTitle();
+      pt.setAttribute('data-ar', t.ar);
+      pt.setAttribute('data-en', t.en);
+      pt.textContent = I18N.pick(t);
+    }
+
+    const bedsGroup = $('[data-beds-group]');
+    if (bedsGroup) {
+      // Bedrooms mean nothing for shops, offices, clinics or land.
+      const picked = state.type || [];
+      const anyResidential = !picked.length || picked.some(t => RESIDENTIAL.indexOf(t) > -1);
+      bedsGroup.hidden = !anyResidential;
+      if (!anyResidential) { delete state.beds; delete state.baths; }
+    }
+
     $('#sort').value = sort;
     $$('[data-view]').forEach(b => b.setAttribute('aria-pressed', String(b.getAttribute('data-view') === view)));
   }
@@ -94,33 +350,57 @@
     if (am.length) state.amenities = am; else delete state.amenities;
   }
 
-  /* ------------------------------ heading ----------------------------- */
+  /* Re-render every control whose options depend on the state. */
+  function rebuild() {
+    buildGroupTabs();
+    buildChips();
+    buildPresets();
+    buildRange('price');
+    buildRange('area');
+    buildMap();
+    syncForm();
+    if (I18N.applyToTree) I18N.applyToTree($('#filters'));
+  }
+
+  /* ======================================================================
+     Heading, active chips, results
+  ====================================================================== */
   function heading(results) {
-    const bits = [];
     const D = DARAK.data();
-    if (state.type) bits.push(DARAK.typeLabel(state.type, true));
+    const bits = [];
+    const types = state.type || [];
+    if (types.length === 1) bits.push(DARAK.typeLabel(types[0], true));
     else bits.push(I18N.lang === 'ar' ? 'عقارات' : 'Properties');
+
     if (state.purpose) {
       let lab = DARAK.label(D.purposes, state.purpose);
-      // "Properties For sale" → "Properties for sale"
       if (I18N.lang === 'en') lab = lab.charAt(0).toLowerCase() + lab.slice(1);
       bits.push(lab);
+    } else {
+      bits.push(state.group === 'rent'
+        ? (I18N.lang === 'ar' ? 'للإيجار' : 'for rent')
+        : (I18N.lang === 'ar' ? 'للبيع' : 'for sale'));
     }
-    if (state.phase)  bits.push((I18N.lang === 'ar' ? 'في ' : 'in ') + DARAK.label(D.phases, state.phase));
-    else if (state.city) bits.push((I18N.lang === 'ar' ? 'في ' : 'in ') + DARAK.label(D.cities, state.city));
+
+    const zones = state.zones || [];
+    if (zones.length === 1)    bits.push((I18N.lang === 'ar' ? 'في ' : 'in ') + DARAK.label(D.phases, zones[0]));
+    else if (zones.length > 1) bits.push(I18N.lang === 'ar'
+                                  ? ('في ' + I18N.num(zones.length) + ' مناطق')
+                                  : ('in ' + zones.length + ' areas'));
+    else if (state.city)       bits.push((I18N.lang === 'ar' ? 'في ' : 'in ') + DARAK.label(D.cities, state.city));
+
     const h = $('#page-title');
     if (h) h.textContent = bits.filter(Boolean).join(' ');
 
     const sub = $('#page-sub');
     if (sub) {
       sub.textContent = I18N.lang === 'ar'
-        ? (results.length + ' وحدة مطابقة من إجمالي ' + DARAK.data().properties.length + ' وحدة معروضة.')
-        : (results.length + ' matching of ' + DARAK.data().properties.length + ' listed units.');
+        ? (I18N.num(results.length) + ' وحدة مطابقة من إجمالي ' + I18N.num(D.properties.length) + ' وحدة معروضة.')
+        : (results.length + ' matching of ' + D.properties.length + ' listed units.');
     }
-    document.title = (h ? h.textContent : 'Properties') + ' | ' + (I18N.lang === 'ar' ? 'داراك' : 'Darak');
+    document.title = (h ? h.textContent : 'Properties') + ' | ' + (I18N.lang === 'ar' ? 'دارك' : 'Darak');
   }
 
-  /* --------------------------- active chips --------------------------- */
   function renderActive() {
     const D = DARAK.data();
     const box = $('#active-chips');
@@ -128,32 +408,55 @@
     const add = (field, text) => out.push(
       '<span class="activechip">' + DARAK.esc(text) +
       '<button type="button" data-drop="' + field + '" aria-label="remove">✕</button></span>');
+    const addItem = (field, value, text) => out.push(
+      '<span class="activechip">' + DARAK.esc(text) +
+      '<button type="button" data-drop-item="' + field + '" data-value="' + DARAK.esc(value) + '" aria-label="remove">✕</button></span>');
+
+    const money = v => I18N.money(v, { short: true });
+    const unit  = I18N.lang === 'ar' ? 'م²' : 'm²';
+    const plus  = v => I18N.num(v) + (Number(v) >= DARAK.BEDS_PLUS ? '+' : '');
 
     if (state.code)      add('code', I18N.t('code') + ' ' + state.code);
     if (state.purpose)   add('purpose', DARAK.label(D.purposes, state.purpose));
     if (state.city)      add('city', DARAK.label(D.cities, state.city));
-    if (state.phase)     add('phase', DARAK.label(D.phases, state.phase));
-    if (state.type)      add('type', DARAK.typeLabel(state.type));
+    (state.zones || []).forEach(z => addItem('zones', z, DARAK.label(D.phases, z)));
+    (state.type  || []).forEach(t => addItem('type',  t, DARAK.typeLabel(t)));
+    if (state.beds)      add('beds',  plus(state.beds)  + ' ' + I18N.t('bedrooms'));
+    if (state.baths)     add('baths', plus(state.baths) + ' ' + I18N.t('bathrooms'));
+
+    if (state.price_min || state.price_max) {
+      const what = isRent()
+        ? (I18N.lang === 'ar' ? 'إيجار' : 'Rent')
+        : (I18N.lang === 'ar' ? 'سعر'   : 'Price');
+      let txt;
+      if (state.price_min && state.price_max) txt = what + ' ' + money(state.price_min) + ' – ' + money(state.price_max);
+      else if (state.price_max)               txt = what + ' ≤ ' + money(state.price_max);
+      else                                    txt = what + ' ≥ ' + money(state.price_min);
+      out.push('<span class="activechip">' + DARAK.esc(txt) +
+        '<button type="button" data-drop="price" aria-label="remove">✕</button></span>');
+    }
+    if (state.area_min || state.area_max) {
+      const what = I18N.lang === 'ar' ? 'المساحة' : 'Area';
+      let txt;
+      if (state.area_min && state.area_max) txt = what + ' ' + I18N.num(state.area_min) + ' – ' + I18N.num(state.area_max) + ' ' + unit;
+      else if (state.area_max)              txt = what + ' ≤ ' + I18N.num(state.area_max) + ' ' + unit;
+      else                                  txt = what + ' ≥ ' + I18N.num(state.area_min) + ' ' + unit;
+      out.push('<span class="activechip">' + DARAK.esc(txt) +
+        '<button type="button" data-drop="area" aria-label="remove">✕</button></span>');
+    }
+
     if (state.model)     add('model', I18N.t('model') + ' ' + state.model);
     if (state.floor)     add('floor', I18N.t('floor') + ': ' + DARAK.label(D.floors, state.floor));
     if (state.finishing) add('finishing', DARAK.label(D.finishings, state.finishing));
-    if (state.beds)      add('beds', state.beds + '+ ' + I18N.t('bedrooms'));
-    if (state.baths)     add('baths', state.baths + '+ ' + I18N.t('bathrooms'));
-    if (state.area_min)  add('area_min', I18N.t('min_area') + ' ' + state.area_min + ' ' + I18N.t('area'));
-    if (state.area_max)  add('area_max', I18N.t('max_area') + ' ' + state.area_max + ' ' + I18N.t('area'));
-    if (state.budget)    add('budget', I18N.t('max_budget') + ' ' + I18N.money(state.budget, { short: true }));
-    if (state.max_down)  add('max_down', I18N.t('max_down') + ' ' + I18N.money(state.max_down, { short: true }));
-    if (state.min_years) add('min_years', state.min_years + '+ ' + (I18N.lang === 'ar' ? 'سنوات' : 'years'));
+    if (state.max_down)  add('max_down', I18N.t('max_down') + ' ' + money(state.max_down));
+    if (state.min_years) add('min_years', I18N.num(state.min_years) + '+ ' + (I18N.lang === 'ar' ? 'سنوات' : 'years'));
     if (state.featured)  add('featured', I18N.lang === 'ar' ? 'مميزة فقط' : 'Featured only');
-    (state.amenities || []).forEach(a =>
-      out.push('<span class="activechip">' + DARAK.esc(DARAK.label(D.amenities, a)) +
-        '<button type="button" data-drop-amenity="' + a + '" aria-label="remove">✕</button></span>'));
+    (state.amenities || []).forEach(a => addItem('amenities', a, DARAK.label(D.amenities, a)));
 
     box.innerHTML = out.join('');
     box.hidden = !out.length;
   }
 
-  /* ------------------------------ results ----------------------------- */
   function render() {
     const results = DARAK.search(state, sort);
     const per = DARAK.cfg().options.per_page || 9;
@@ -165,7 +468,7 @@
     renderActive();
 
     $('#count').innerHTML = results.length
-      ? '<b>' + results.length + '</b> ' + I18N.t('results')
+      ? '<b>' + I18N.num(results.length) + '</b> ' + I18N.t('results')
       : I18N.t('no_results');
 
     const grid = $('#results');
@@ -197,21 +500,23 @@
         (o.disabled ? ' disabled' : '') + '>' + label + '</button>';
     };
     const parts = [btn(page - 1, I18N.t('prev'), { disabled: page === 1 })];
-    const window_ = [];
+    const win = [];
     for (let p = 1; p <= pages; p++) {
-      if (p === 1 || p === pages || Math.abs(p - page) <= 1) window_.push(p);
+      if (p === 1 || p === pages || Math.abs(p - page) <= 1) win.push(p);
     }
     let last = 0;
-    window_.forEach(p => {
+    win.forEach(p => {
       if (p - last > 1) parts.push('<button type="button" disabled>…</button>');
-      parts.push(btn(p, p, { current: p === page }));
+      parts.push(btn(p, I18N.num(p), { current: p === page }));
       last = p;
     });
     parts.push(btn(page + 1, I18N.t('next'), { disabled: page === pages }));
     box.innerHTML = parts.join('');
   }
 
-  /* ------------------------------ actions ----------------------------- */
+  /* ======================================================================
+     Actions
+  ====================================================================== */
   function update(resetPage) {
     if (resetPage !== false) page = 1;
     writeUrl();
@@ -219,10 +524,22 @@
   }
 
   function clearAll() {
-    state = {};
+    state = { group: state.group || DEFAULT_GROUP };
     sort = 'new'; page = 1;
-    syncForm();
     $$('[data-amenity]').forEach(cb => (cb.checked = false));
+    rebuild();
+    update();
+  }
+
+  function setGroup(g) {
+    if (state.group === g) return;
+    state.group = g;
+    // A price typed on one axis is meaningless on the other, and so is a
+    // purpose from the other group. Clearing them is the honest move.
+    delete state.purpose;
+    delete state.price_min;
+    delete state.price_max;
+    rebuild();
     update();
   }
 
@@ -235,25 +552,89 @@
     else DARAK.toast(I18N.lang === 'ar' ? 'لا توجد وحدة بهذا الكود' : 'No unit with that reference');
   }
 
-  /* ------------------------------- wiring ----------------------------- */
+  /* Clamp and store a range value, keeping min ≤ max. A value sitting on the
+     slider's end stop is not a filter at all, so it is dropped — that is why
+     an untouched slider never narrows the results. */
+  function setRange(kind, which, raw) {
+    const b = bounds(kind);
+    const minKey = kind + '_min', maxKey = kind + '_max';
+    let v = (raw === '' || raw === null || raw === undefined) ? null : Number(raw);
+    if (v !== null && !isFinite(v)) v = null;
+
+    if (v === null) { delete state[which === 'min' ? minKey : maxKey]; return; }
+    v = Math.min(b.hi, Math.max(b.lo, v));
+
+    if (which === 'min') {
+      const mx = (state[maxKey] !== undefined && state[maxKey] !== '') ? Number(state[maxKey]) : null;
+      if (mx !== null && v > mx) v = mx;
+      if (v <= b.lo) delete state[minKey]; else state[minKey] = String(v);
+    } else {
+      const mn = (state[minKey] !== undefined && state[minKey] !== '') ? Number(state[minKey]) : null;
+      if (mn !== null && v < mn) v = mn;
+      if (v >= b.hi) delete state[maxKey]; else state[maxKey] = String(v);
+    }
+  }
+
+  /* ======================================================================
+     Wiring
+  ====================================================================== */
   function wire() {
     const form = $('#filter-form');
-
-    // live update as the user types / chooses (debounced for text inputs)
     let timer;
+
     form.addEventListener('input', e => {
-      if (e.target.matches('select, [type="checkbox"]')) { readForm(); update(); return; }
+      const t = e.target;
+
+      // range sliders — live, no debounce
+      const s = t.getAttribute && t.getAttribute('data-s');
+      if (s) {
+        const kind = t.closest('[data-range]').getAttribute('data-range');
+        setRange(kind, s, t.value);
+        rebuild();
+        update();
+        return;
+      }
+      // range number boxes — debounced, so typing "2000000" doesn't fire 7 times
+      const r = t.getAttribute && t.getAttribute('data-r');
+      if (r) {
+        const kind = t.closest('[data-range]').getAttribute('data-range');
+        clearTimeout(timer);
+        timer = setTimeout(() => { setRange(kind, r, t.value); rebuild(); update(); }, 450);
+        return;
+      }
+      if (t.matches('select, [type="checkbox"]')) { readForm(); rebuild(); update(); return; }
       clearTimeout(timer);
-      timer = setTimeout(() => { readForm(); update(); }, 350);
+      timer = setTimeout(() => { readForm(); rebuild(); update(); }, 350);
     });
 
-    // chips toggle on/off
     form.addEventListener('click', e => {
+      const tab = e.target.closest('[data-group]');
+      if (tab) { setGroup(tab.getAttribute('data-group')); return; }
+
+      const preset = e.target.closest('[data-preset]');
+      if (preset) {
+        const p = PRESETS[state.group][Number(preset.getAttribute('data-preset'))];
+        const on = preset.getAttribute('aria-pressed') === 'true';
+        delete state.price_min; delete state.price_max;
+        if (!on) {
+          if (p.min !== undefined) state.price_min = String(p.min);
+          if (p.max !== undefined) state.price_max = String(p.max);
+        }
+        rebuild();
+        update();
+        return;
+      }
+
       const chip = e.target.closest('.chip');
-      if (!chip) return;
+      if (!chip || chip.disabled) return;
+
+      const list = chip.getAttribute('data-list');
+      if (list) { toggleIn(list, chip.getAttribute('data-value')); rebuild(); update(); return; }
+
       const f = chip.getAttribute('data-field'), v = chip.getAttribute('data-value');
-      if (state[f] === v) delete state[f]; else state[f] = v;
-      syncForm();
+      if (!f) return;
+      if (String(state[f]) === v) delete state[f]; else state[f] = v;
+      rebuild();
       update();
     });
 
@@ -283,39 +664,43 @@
       page = Number(b.getAttribute('data-page'));
       writeUrl();
       render();
-      window.scrollTo({ top: $('.pagehead').offsetHeight, behavior: 'smooth' });
+      const head = $('.pagehead');
+      window.scrollTo({ top: head ? head.offsetHeight : 0, behavior: 'smooth' });
     });
 
     $('#active-chips').addEventListener('click', e => {
-      const drop = e.target.closest('[data-drop]');
-      if (drop) { delete state[drop.getAttribute('data-drop')]; syncForm(); update(); return; }
-      const dropAm = e.target.closest('[data-drop-amenity]');
-      if (dropAm) {
-        const id = dropAm.getAttribute('data-drop-amenity');
-        state.amenities = (state.amenities || []).filter(a => a !== id);
-        if (!state.amenities.length) delete state.amenities;
-        syncForm();
-        update();
+      const item = e.target.closest('[data-drop-item]');
+      if (item) {
+        toggleIn(item.getAttribute('data-drop-item'), item.getAttribute('data-value'));
+        rebuild(); update(); return;
       }
+      const drop = e.target.closest('[data-drop]');
+      if (!drop) return;
+      const f = drop.getAttribute('data-drop');
+      if (f === 'price')     { delete state.price_min; delete state.price_max; }
+      else if (f === 'area') { delete state.area_min;  delete state.area_max;  }
+      else                   { delete state[f]; }
+      rebuild();
+      update();
     });
 
-    window.addEventListener('popstate', () => { readUrl(); syncForm(); render(); });
+    window.addEventListener('popstate', () => { readUrl(); rebuild(); render(); });
   }
 
-  /* -------------------------------- boot ------------------------------ */
+  /* ======================================================================
+     Boot
+  ====================================================================== */
   DARAK.boot(function () {
     readUrl();
     buildSelects();
-    buildChips();
-    syncForm();
+    rebuild();
     render();
     wire();
     DARAK_LEADS.init();
 
     document.addEventListener('darak:lang', () => {
       buildSelects();
-      buildChips();
-      syncForm();
+      rebuild();
       render();
     });
   });
