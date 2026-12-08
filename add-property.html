@@ -30,7 +30,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-08.32">
+<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-08.33">
 <!-- The trail the visible breadcrumb draws, in the form a crawler reads.
      Arabic, because that is what this page serves before any script runs
      and therefore what Google indexes as the default. -->
@@ -214,6 +214,12 @@
         <div>
           <div class="formcard">
             <h2 class="u-mt0" data-en="Unit details">بيانات الوحدة</h2>
+            <!-- An owner should know what pressing the button does before they
+                 press it, not only from the panel afterwards. Sending this is a
+                 request; a consultant checks the unit before anything is
+                 published. leads.js repeats it on success, owners.html shows
+                 the stage, staff.html is where the decision is taken. -->
+            <p class="form-lede" data-en="Sending this is a request to list — not a listing. A consultant will call you, usually visit, and confirm the unit, the price and the papers. Nothing goes on the site before that.">إرسال هذا النموذج طلب إدراج — وليس إعلاناً. سيتصل بك مستشار، وغالباً يزور الوحدة، ويؤكّد الوحدة والسعر والأوراق. ولا يُنشَر شيء قبل ذلك.</p>
             <form data-lead-form="list-unit">
               <div class="field-row">
                 <div class="field">
@@ -404,15 +410,15 @@
   <i data-icon="whatsapp"></i><span data-en="Chat with us">تحدّث معنا</span>
 </a>
 
-<script src="assets/js/config.js?v=2026-12-08.32"></script>
-<script src="assets/js/i18n.js?v=2026-12-08.32"></script>
-<script src="assets/js/content.js?v=2026-12-08.32"></script>
-<script src="assets/js/data.js?v=2026-12-08.32"></script>
-<script src="assets/js/extras.js?v=2026-12-08.32"></script>
-<script src="assets/js/account.js?v=2026-12-08.32"></script>
-<script src="assets/js/ui.js?v=2026-12-08.32"></script>
-<script src="assets/js/photos.js?v=2026-12-08.32"></script>
-<script src="assets/js/leads.js?v=2026-12-08.32"></script>
-<script src="assets/js/home.js?v=2026-12-08.32"></script>
+<script src="assets/js/config.js?v=2026-12-08.33"></script>
+<script src="assets/js/i18n.js?v=2026-12-08.33"></script>
+<script src="assets/js/content.js?v=2026-12-08.33"></script>
+<script src="assets/js/data.js?v=2026-12-08.33"></script>
+<script src="assets/js/extras.js?v=2026-12-08.33"></script>
+<script src="assets/js/account.js?v=2026-12-08.33"></script>
+<script src="assets/js/ui.js?v=2026-12-08.33"></script>
+<script src="assets/js/photos.js?v=2026-12-08.33"></script>
+<script src="assets/js/leads.js?v=2026-12-08.33"></script>
+<script src="assets/js/home.js?v=2026-12-08.33"></script>
 </body>
 </html>
