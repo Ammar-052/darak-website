@@ -687,7 +687,10 @@ Three routes, cheapest first:
       `python tools/set-passcode.py` to change it again (§ 4c)
 - [ ] Confirm the working hours and the walk-in office with Darak (see § 3)
 - [ ] Connect a lead destination (section 5) and **send a test enquiry end to end**
-- [ ] Review the Madinaty text on `about.html`, then remove the `dev-note` box
+- [ ] **Check the Madinaty facts and the company history on `about.html`** —
+      they are written from public sources, not from Darak. The note asking
+      for this used to be on the page itself, where customers read it; it is
+      here now, so this line is the only reminder there is
 - [ ] Add real reviews to `testimonials`
 - [ ] When the .com is connected: change `SITE` at the top of
       `tools/build-data.py`, re-run it, update the `canonical` and `og:` tags

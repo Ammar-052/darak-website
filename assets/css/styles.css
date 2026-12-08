@@ -1132,7 +1132,10 @@ input[type="range"] { width: 100%; accent-color: var(--brand-600); }
 [data-cfg-phone], [data-cfg-phonelist] a, .tel-ltr {
   direction: ltr; unicode-bidi: isolate; display: inline-block;
 }
-.dev-note {
+/* Advice to an owner, set apart from the form around it. It was called
+   .dev-note, which it never was: the one actual development note on the
+   site had been live on about.html for weeks before anybody noticed. */
+.callout {
   background: var(--gold-050); border: 1px dashed var(--gold-400); color: #6B5312;
   border-radius: var(--radius); padding: .8rem 1rem; font-size: .85rem; line-height: 1.6;
 }
