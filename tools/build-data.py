@@ -1,0 +1,426 @@
+# -*- coding: utf-8 -*-
+"""Generate assets/js/data.js from Darak's own Property Finder export.
+
+    python tools/build-data.py
+
+Input   harvest/darak-listings-harvest.json   (901 listings, both languages)
+Output  assets/js/data.js                     taxonomy + card-level fields
+        assets/data/desc/<code>.json          long text, one file per
+                                              listing, fetched only by
+                                              property.html
+
+WHY THE SPLIT: every page that lists properties loads data.js up front. The
+descriptions are ~70% of the bytes and are only ever read on one page, so they
+live in a file that page fetches on its own.
+
+PHOTOS: stored as bare uuids, not URLs. Property Finder serves
+  <cdn>/media/images/listing/<pref>/<uuid>/<size>
+and the ?v= cache-buster is optional (checked: 200 either way), so the uuid
+plus that path segment is everything needed. NOTE pref is NOT the listing's
+ref: for 327 of the 901 the broker reference is Darak's own ("MZ-17250",
+"148fur") while the CDN uses a separate media id, so pref is read out of the
+harvested URL and never assumed. That is ~40 bytes a photo instead
+of ~150. assets/js/ui.js photoUrl() rebuilds the URL, and treats any entry
+containing "/" as a plain src so hand-added listings can use local files.
+
+NOTHING HERE IS INVENTED. Every value is mapped from a field in the export;
+where the export is silent (finishing, instalment breakdown, floor) the field
+is left off rather than guessed.
+"""
+import collections
+import io
+import json
+import os
+import re
+import sys
+
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+HARVEST = os.path.join(HERE, "harvest", "darak-listings-harvest.json")
+OUT_JS = os.path.join(HERE, "assets", "js", "data.js")
+OUT_DESC = os.path.join(HERE, "assets", "data", "desc")
+
+# ===========================================================================
+# TAXONOMY  -- hand-maintained, but every id below is reachable from the data
+# ===========================================================================
+
+CITIES = [
+    ('madinaty',  'مدينتي',            'Madinaty'),
+    ('noor',      'مدينة نور',         'Noor City'),
+    ('southmed',  'ساوث ميد',          'South Med'),
+    ('celia',     'سيليا',             'Celia'),
+    ('rehab',     'الرحاب',            'Al Rehab'),
+    ('newcairo',  'القاهرة الجديدة',   'New Cairo'),
+]
+
+PURPOSES = [
+    ('sale_cash',        'للبيع كاش',          'For sale — cash',        'sale'),
+    ('sale_installment', 'للبيع بالتقسيط',     'For sale — instalments', 'sale'),
+    ('rent_newlaw',      'للإيجار قانون جديد', 'For rent — new law',     'rent'),
+    ('rent_furnished',   'للإيجار مفروش',      'For rent — furnished',   'rent'),
+]
+
+TYPES = [
+    ('apartment',  'شقة',          'Apartment',   'شقق',          'Apartments'),
+    ('duplex',     'دوبلكس',       'Duplex',      'دوبلكس',       'Duplexes'),
+    ('penthouse',  'بنتهاوس',      'Penthouse',   'بنتهاوس',      'Penthouses'),
+    ('villa',      'فيلا',         'Villa',       'فيلات',        'Villas'),
+    ('townhouse',  'تاون هاوس',    'Townhouse',   'تاون هاوس',    'Townhouses'),
+    ('twinhouse',  'توين هاوس',    'Twin house',  'توين هاوس',    'Twin houses'),
+    ('ivilla',     'آي فيلا',      'i-Villa',     'آي فيلا',      'i-Villas'),
+    ('chalet',     'شاليه',        'Chalet',      'شاليهات',      'Chalets'),
+    ('shop',       'محل تجاري',    'Shop',        'محلات تجارية', 'Shops'),
+    ('office',     'مكتب إداري',   'Office',      'مكاتب إدارية', 'Offices'),
+    ('clinic',     'عيادة',        'Clinic',      'عيادات',       'Clinics'),
+    ('restaurant', 'مطعم',         'Restaurant',  'مطاعم',        'Restaurants'),
+    ('cafe',       'كافتيريا',     'Cafeteria',   'كافيتريات',    'Cafeterias'),
+    ('land',       'أرض',          'Land',        'أراضي',        'Land'),
+]
+
+# Madinaty's own areas. PRIVADO is the biggest single area in the export (219)
+# and Property Finder files it under Madinaty, so it is an area here, not a
+# separate city.
+PHASES = [
+    ('B1',  'المجموعة الأولى B1',   'Group B1'),
+    ('B2',  'المجموعة الثانية B2',  'Group B2'),
+    ('B3',  'المجموعة الثالثة B3',  'Group B3'),
+    ('B4',  'المجموعة الرابعة B4',  'Group B4'),
+    ('B5',  'المجموعة الخامسة B5',  'Group B5'),
+    ('B6',  'المجموعة السادسة B6',  'Group B6'),
+    ('B7',  'المجموعة السابعة B7',  'Group B7'),
+    ('B8',  'المجموعة الثامنة B8',  'Group B8'),
+    ('B9',  'المجموعة التاسعة B9',  'Group B9'),
+    ('B10', 'المجموعة العاشرة B10', 'Group B10'),
+    ('B11', 'المجموعة 11 B11',      'Group B11'),
+    ('B12', 'المجموعة 12 B12',      'Group B12'),
+    ('B13', 'المجموعة 13 B13',      'Group B13'),
+    ('B14', 'المجموعة 14 B14',      'Group B14'),
+    ('B15', 'المجموعة 15 B15',      'Group B15'),
+    ('PRIVADO', 'بريفادو',          'Privado'),
+    ('VG',  'فيلا جاردنز',          'Villa Gardens'),
+    ('CRAFT', 'الكرافت زون',        'Craft Zone'),
+    ('EASTHUB', 'إيست هاب',         'East Hub'),
+    ('OPENAIR', 'أوبن إير مول',     'Open Air Mall'),
+]
+
+# id -> (ar, en).  The Arabic is Property Finder's own, read straight out of
+# the export's parallel amn/amn_ar arrays, not translated here.
+AMENITIES = [
+    ('garden',    'حديقة خاصة',           'Private garden'),
+    ('pool',      'مسبح خاص',             'Private pool'),
+    ('pool_share','مسبح مشترك',           'Shared pool'),
+    ('kids_pool', 'حوض سباحة للأطفال',    "Children's pool"),
+    ('club',      'نادي اجتماعي',         'Clubhouse'),
+    ('gym',       'صالة رياضة مشتركة',    'Shared gym'),
+    ('spa',       'نادي صحي مشترك',       'Shared spa'),
+    ('courts',    'ملاعب رياضية',         'Sports courts'),
+    ('medical',   'مركز طبي',             'Medical centre'),
+    ('parking',   'موقف مغطى',            'Covered parking'),
+    ('elevator',  'مصعد',                 'Elevator'),
+    ('elev_svc',  'مصعد خدمة',            'Service elevator'),
+    ('lobby',     'ردهة في المبنى',       'Lobby in building'),
+    ('view',      'مطل على معلم رئيسي',   'View of landmark'),
+    ('view_water','مطل على بحيرات',       'View of water'),
+    ('ac',        'تكييف مركزي',          'Central A/C'),
+    ('kitchen',   'تجهيزات مطبخ',         'Kitchen appliances'),
+    ('maids',     'غرفة خادمة',           'Maid\'s room'),
+    ('study',     'غرفة دراسة',           'Study'),
+    ('storage',   'غرفة تخزين',           'Storage room'),
+    ('laundry',   'غرفة غسيل',            'Laundry room'),
+    ('glazing',   'نوافذ زجاج مزدوج',     'Double glazed windows'),
+    ('solar',     'ألواح طاقة شمسية',     'Solar panels'),
+    ('roof',      'رووف خاص',             'Private roof'),
+    ('security',  'أمن 24 ساعة',          '24h security'),
+]
+
+PF_AMENITY = {
+    'Private Garden': 'garden', 'Private Pool': 'pool', 'Shared Pool': 'pool_share',
+    "Children's Pool": 'kids_pool', 'Clubhouse': 'club', 'Shared Gym': 'gym',
+    'Shared Spa': 'spa', 'Sports Courts': 'courts', 'Medical Center': 'medical',
+    'Covered Parking': 'parking', 'Elevator': 'elevator',
+    'Service Elevator': 'elev_svc', 'Lobby in Building': 'lobby',
+    'View of Landmark': 'view', 'View of Water': 'view_water',
+    'Central A/C': 'ac', 'Kitchen Appliances': 'kitchen', 'Maids Room': 'maids',
+    'Study': 'study', 'Storage Room': 'storage', 'Laundry Room': 'laundry',
+    'Double Glazed Windows': 'glazing', 'Solar Panels': 'solar',
+}
+
+PF_TYPE = {
+    'Apartment': 'apartment', 'Villa': 'villa', 'Townhouse': 'townhouse',
+    'Chalet': 'chalet', 'Shop': 'shop', 'Clinic': 'clinic',
+    'Restaurant': 'restaurant', 'Cafeteria': 'cafe', 'Office Space': 'office',
+    'iVilla': 'ivilla', 'Duplex': 'duplex', 'Penthouse': 'penthouse',
+    'Twin House': 'twinhouse', 'Land': 'land',
+}
+
+# Property Finder's location label -> (city, area).  "Madinaty B12" and the
+# VG1..VG5 villa-garden clusters are parsed, the rest are listed outright.
+# Every North Coast row says South Med in its own title and sits under
+# North Coast > Qesm Ad Dabaah > South Med in the location tree, so they are
+# all the one city.
+PF_LOC = {
+    'Madinaty': ('madinaty', None),
+    'Privado': ('madinaty', 'PRIVADO'),
+    'Craft Zone': ('madinaty', 'CRAFT'),
+    'East Hub Mall': ('madinaty', 'EASTHUB'),
+    'Noor City': ('noor', None),
+    'South Med': ('southmed', None),
+    'North Coast Resorts': ('southmed', None),
+    'Qesm Ad Dabaah': ('southmed', None),
+}
+
+
+def classify_location(loc):
+    """-> (city, area, sub) ; sub keeps the exact label e.g. VG3."""
+    if loc in PF_LOC:
+        c, a = PF_LOC[loc]
+        return c, a, None
+    m = re.match(r'^Madinaty (B\d{1,2})$', loc or '')
+    if m:
+        return 'madinaty', m.group(1), None
+    m = re.match(r'^VG(\d)$', loc or '')
+    if m:
+        return 'madinaty', 'VG', loc
+    return None, None, None
+
+
+def classify_purpose(r):
+    """-> purpose id, from the export's own per / pay / furn fields."""
+    if r.get('per') == 'monthly':
+        return 'rent_furnished' if r.get('furn') in ('YES', 'PARTLY') else 'rent_newlaw'
+    pay = r.get('pay') or []
+    # instalments only -> the quoted price is the plan total, not a cash price
+    if 'installments' in pay and 'cash' not in pay:
+        return 'sale_installment'
+    return 'sale_cash'
+
+
+def main():
+    rows = json.load(io.open(HARVEST, encoding='utf-8'))
+    props, descs = [], {}
+    skipped = collections.Counter()
+    seen = set()
+
+    for r in rows:
+        code = r.get('id')
+        if not code or code in seen:
+            skipped['duplicate or no id'] += 1
+            continue
+        ptype = PF_TYPE.get(r.get('pt'))
+        if not ptype:
+            skipped['unmapped type: %s' % r.get('pt')] += 1
+            continue
+        city, area_id, sub = classify_location(r.get('loc'))
+        if not city:
+            skipped['unmapped location: %s' % r.get('loc')] += 1
+            continue
+        price = r.get('price')
+        if not price:
+            skipped['no price'] += 1
+            continue
+        seen.add(code)
+
+        purpose = classify_purpose(r)
+        p = collections.OrderedDict()
+        p['code'] = int(code)
+        p['ref'] = r.get('ref')          # Darak's own reference, as staff use it
+        p['purpose'] = purpose
+        p['type'] = ptype
+        p['city'] = city
+        if area_id:
+            p['phase'] = area_id
+        if sub:
+            p['sub'] = sub
+        p['area'] = r.get('size')
+        if r.get('beds'):
+            p['beds'] = r['beds']
+        if r.get('baths'):
+            p['baths'] = r['baths']
+
+        if purpose.startswith('rent_'):
+            p['rent'] = {'monthly': price}
+        elif purpose == 'sale_installment':
+            p['installment'] = {'total': price}
+        else:
+            p['price'] = price
+            if 'installments' in (r.get('pay') or []):
+                p['installment_available'] = True
+
+        if r.get('comp', '').startswith('completed'):
+            p['availability'] = 'now'
+        if r.get('feat') or r.get('prem'):
+            p['featured'] = True
+        if r.get('date'):
+            p['added'] = r['date'][:10]
+        if r.get('agent'):
+            p['agent'] = r['agent']
+
+        ams = [PF_AMENITY[a] for a in (r.get('amn') or []) if a in PF_AMENITY]
+        if ams:
+            p['amenities'] = sorted(set(ams))
+
+        p['title_ar'] = (r.get('title_ar') or '').strip()
+        p['title_en'] = (r.get('title_en') or '').strip()
+
+        uuids, pref = [], None
+        for u in (r.get('imgs') or []):
+            m = re.search(r'/listing/([^/]+)/([0-9a-f-]{36})/', u)
+            if m:
+                pref = pref or m.group(1)
+                uuids.append(m.group(2))
+        if pref:
+            p['pref'] = pref
+        if uuids:
+            p['imgs'] = uuids
+        p['nimg'] = r.get('nimg') or len(uuids)
+
+        props.append(p)
+        descs[str(p['code'])] = {
+            'ar': (r.get('desc_ar') or '').strip(),
+            'en': (r.get('desc_en') or '').strip(),
+        }
+
+    # newest first, featured floated up -- the order the grid shows by default
+    props.sort(key=lambda x: (not x.get('featured'), x.get('added') or ''),
+               reverse=False)
+    props.sort(key=lambda x: x.get('added') or '', reverse=True)
+
+    write_js(props)
+
+    # One file per listing. The whole set is 3.6 MB -- far too much to fetch to
+    # show one page -- but a single listing's text is ~4 KB, so the detail page
+    # pulls exactly the one it needs.
+    os.makedirs(OUT_DESC, exist_ok=True)
+    for old in os.listdir(OUT_DESC):
+        if old.endswith('.json'):
+            os.remove(os.path.join(OUT_DESC, old))
+    for code, d in descs.items():
+        io.open(os.path.join(OUT_DESC, code + '.json'), 'w',
+                encoding='utf-8', newline='\n').write(
+            json.dumps(d, ensure_ascii=False, separators=(',', ':')))
+
+    report(props, skipped, descs)
+
+
+def jsval(v):
+    return json.dumps(v, ensure_ascii=False, separators=(',', ':'))
+
+
+def write_js(props):
+    L = []
+    A = L.append
+    A("/* ==========================================================================")
+    A("   DARAK -- PROPERTY DATA")
+    A("")
+    A("   GENERATED FILE. Do not hand-edit: run  python tools/build-data.py")
+    A("   Source: Darak's own listings exported from their Property Finder")
+    A("   broker profile (#4316), both languages.")
+    A("")
+    A("   To add a listing of your own, or to put an offer on one of these, use")
+    A("   admin.html -- it writes assets/js/extras.js, which loads after this")
+    A("   file and is merged on top of it. That file is never overwritten here.")
+    A("")
+    A("   Photos are stored as bare uuids; DARAK.photoUrl() in ui.js turns them")
+    A("   into CDN URLs. Long descriptions live one-per-listing in")
+    A("   assets/data/desc/<code>.json and are fetched only by the property")
+    A("   page -- the full set is 3.6 MB, and a page only ever needs one.")
+    A("   ======================================================================== */")
+    A("window.DARAK_DATA = {")
+    A("")
+    A("  photo_base: 'https://static.shared.propertyfinder.eg/media/images/listing/',")
+    A("")
+    A("  cities: [")
+    for i, (a, ar, en) in enumerate(CITIES):
+        A("    { id: %-12s ar: %-22s en: %s }%s" % (
+            jsval(a) + ',', jsval(ar) + ',', jsval(en), ',' if i < len(CITIES) - 1 else ''))
+    A("  ],")
+    A("")
+    A("  purposes: [")
+    for i, (a, ar, en, g) in enumerate(PURPOSES):
+        A("    { id: %-20s ar: %-24s en: %-28s group: %s }%s" % (
+            jsval(a) + ',', jsval(ar) + ',', jsval(en) + ',', jsval(g),
+            ',' if i < len(PURPOSES) - 1 else ''))
+    A("  ],")
+    A("")
+    A("  types: [")
+    for i, (a, ar, en, par, pen) in enumerate(TYPES):
+        A("    { id: %-13s ar: %-16s en: %-14s plural_ar: %-18s plural_en: %s }%s" % (
+            jsval(a) + ',', jsval(ar) + ',', jsval(en) + ',', jsval(par) + ',',
+            jsval(pen), ',' if i < len(TYPES) - 1 else ''))
+    A("  ],")
+    A("")
+    A("  // Madinaty's own areas. The zone map in assets/js/zones.js draws one")
+    A("  // tile per entry, so keep that layout in step when you add one.")
+    A("  phases: [")
+    for i, (a, ar, en) in enumerate(PHASES):
+        A("    { id: %-11s ar: %-24s en: %-18s city: 'madinaty' }%s" % (
+            jsval(a) + ',', jsval(ar) + ',', jsval(en) + ',',
+            ',' if i < len(PHASES) - 1 else ''))
+    A("  ],")
+    A("")
+    A("  amenities: [")
+    for i, (a, ar, en) in enumerate(AMENITIES):
+        A("    { id: %-13s ar: %-24s en: %s }%s" % (
+            jsval(a) + ',', jsval(ar) + ',', jsval(en),
+            ',' if i < len(AMENITIES) - 1 else ''))
+    A("  ],")
+    A("")
+    A("  finishings: [")
+    for i, (a, ar, en) in enumerate([
+            ('red_brick', 'طوب أحمر', 'Core & shell'),
+            ('semi', 'نصف تشطيب', 'Semi-finished'),
+            ('company', 'تشطيب الشركة', 'Developer finish'),
+            ('standard', 'تشطيب عادي', 'Standard'),
+            ('super_lux', 'سوبر لوكس', 'Super lux'),
+            ('ultra', 'ألترا سوبر لوكس', 'Ultra super lux'),
+            ('smart', 'سمارت هوم متكامل', 'Full smart home')]):
+        A("    { id: %-13s ar: %-22s en: %s }%s" % (
+            jsval(a) + ',', jsval(ar) + ',', jsval(en), ',' if i < 6 else ''))
+    A("  ],")
+    A("")
+    A("  floors: [")
+    fl = [('0', 'أرضي', 'Ground'), ('1', 'الأول', '1st'), ('2', 'الثاني', '2nd'),
+          ('3', 'الثالث', '3rd'), ('4', 'الرابع', '4th'), ('5', 'الخامس', '5th'),
+          ('6', 'السادس', '6th'), ('7', 'السابع', '7th')]
+    for i, (a, ar, en) in enumerate(fl):
+        A("    { id: %-5s ar: %-12s en: %s }%s" % (
+            jsval(a) + ',', jsval(ar) + ',', jsval(en), ',' if i < len(fl) - 1 else ''))
+    A("  ],")
+    A("")
+    A("  /* ---- %d listings, generated ---- */" % len(props))
+    A("  properties: [")
+    for i, p in enumerate(props):
+        body = ','.join('%s:%s' % (k, jsval(v)) for k, v in p.items())
+        A("    {%s}%s" % (body, ',' if i < len(props) - 1 else ''))
+    A("  ]")
+    A("};")
+    A("")
+    io.open(OUT_JS, 'w', encoding='utf-8', newline='\n').write('\n'.join(L))
+
+
+def report(props, skipped, descs):
+    sys.stdout.reconfigure(encoding='utf-8')
+    print("wrote %s  (%.0f KB)" % (os.path.relpath(OUT_JS, HERE),
+                                   os.path.getsize(OUT_JS) / 1024))
+    tot = sum(os.path.getsize(os.path.join(OUT_DESC, f))
+              for f in os.listdir(OUT_DESC))
+    print("wrote %s/  %d files, %.1f MB total, %.1f KB each on average"
+          % (os.path.relpath(OUT_DESC, HERE), len(descs), tot / 1048576,
+             tot / 1024 / max(1, len(descs))))
+    print("\n%d listings in, %d written" % (len(props) + sum(skipped.values()), len(props)))
+    if skipped:
+        print("skipped:")
+        for k, v in skipped.most_common():
+            print("   %-34s %d" % (k, v))
+    print("\nby purpose: ", dict(collections.Counter(p['purpose'] for p in props)))
+    print("by type:    ", dict(collections.Counter(p['type'] for p in props).most_common(8)))
+    print("by city:    ", dict(collections.Counter(p['city'] for p in props)))
+    print("by area:    ", dict(collections.Counter(p.get('phase') for p in props).most_common(10)))
+    ph = sum(len(p.get('imgs') or []) for p in props)
+    print("\nphotos:      %d urls across %d listings (%d with none)"
+          % (ph, len(props), sum(1 for p in props if not p.get('imgs'))))
+    print("more on PF:  %d listings report more photos than we captured"
+          % sum(1 for p in props if (p.get('nimg') or 0) > len(p.get('imgs') or [])))
+
+
+if __name__ == '__main__':
+    main()

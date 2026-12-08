@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>إدارة العروض | دارك</title>
+
+<!-- Internal tool. Never indexed, never linked from the public navigation. -->
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="assets/img/favicon.ico" sizes="any">
+<link rel="icon" href="assets/img/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-08.6">
+</head>
+<body class="admin-body">
+
+<header class="admin-top">
+  <a class="brand" href="index.html">
+    <img src="assets/img/logo-mark.png" alt="" width="40" height="40">
+    <span class="brand__text">
+      <span class="brand__name">دارك</span>
+      <span class="brand__tag">إدارة العروض</span>
+    </span>
+  </a>
+  <div class="admin-top__right">
+    <span class="admin-count" data-stock></span>
+    <button class="btn btn--sm btn--ghost" type="button" data-lang-toggle>EN</button>
+  </div>
+</header>
+
+<main class="admin-wrap">
+
+  <!-- ===================== how this works ===================== -->
+  <details class="admin-help" open>
+    <summary data-en="How this page works">كيف تعمل هذه الصفحة</summary>
+    <ol class="admin-help__list">
+      <li data-en="Fill in the unit below. The card on the right shows exactly how it will look on the site.">
+        املأ بيانات الوحدة بالأسفل. البطاقة على الجانب تعرض شكلها النهائي على الموقع بالضبط.</li>
+      <li data-en="Add photos — pick files from this computer, or paste a photo link. Picked files are shrunk here so pages stay fast.">
+        أضف الصور — اختر ملفات من هذا الجهاز أو الصق رابط صورة. الملفات المختارة تُصغَّر هنا حتى تظل الصفحات سريعة.</li>
+      <li data-en="Press Save. You get two things: the photo files, and a file called extras.js.">
+        اضغط حفظ. ستحصل على شيئين: ملفات الصور، وملف اسمه extras.js.</li>
+      <li data-en="Put the photos in assets/img/uploads/ and put extras.js over assets/js/extras.js. That is the whole job.">
+        ضع الصور في مجلد assets/img/uploads/ وضع extras.js مكان assets/js/extras.js. هذا كل المطلوب.</li>
+    </ol>
+    <p class="admin-note" data-en="Nothing here is published until those two files are committed. This page never changes the live site on its own.">
+      لا شيء هنا يُنشر قبل رفع هذين الملفين. هذه الصفحة لا تغيّر الموقع المنشور من تلقاء نفسها.</p>
+  </details>
+
+  <div class="admin-grid">
+
+    <!-- ===================== the form ===================== -->
+    <div>
+      <section class="admin-card">
+        <h2 data-en="1 · Which unit?">١ · أي وحدة؟</h2>
+
+        <div class="admin-modes" role="tablist">
+          <button type="button" class="admin-mode is-on" data-mode="new" data-en="A new listing">إعلان جديد</button>
+          <button type="button" class="admin-mode" data-mode="edit" data-en="Change one already on the site">تعديل وحدة موجودة</button>
+        </div>
+
+        <div data-when="edit" hidden>
+          <label class="field">
+            <span data-en="Find it by code, or by a word from its title">ابحث بالكود أو بكلمة من العنوان</span>
+            <input type="search" data-find placeholder="83983677 / فيلا بريفادو" autocomplete="off">
+          </label>
+          <div class="admin-hits" data-hits></div>
+          <p class="admin-note" data-editing hidden></p>
+        </div>
+      </section>
+
+      <section class="admin-card">
+        <h2 data-en="2 · The offer (optional)">٢ · العرض الخاص (اختياري)</h2>
+        <p class="admin-note" data-en="One short line, shown in gold on the card and at the top of the unit page. Write only what the office has actually agreed — it is a public promise.">
+          سطر واحد قصير، يظهر بالذهبي على البطاقة وأعلى صفحة الوحدة. اكتب فقط ما وافق عليه المكتب فعلاً — فهذا وعد معلن.</p>
+        <div class="admin-two">
+          <label class="field">
+            <span data-en="Offer — Arabic">العرض — بالعربية</span>
+            <input type="text" data-f="offer_ar" placeholder="خصم 200,000 ج.م للدفع كاش" maxlength="90">
+          </label>
+          <label class="field">
+            <span data-en="Offer — English">العرض — بالإنجليزية</span>
+            <input type="text" data-f="offer_en" placeholder="200,000 EGP off for a cash purchase" maxlength="90" dir="ltr">
+          </label>
+        </div>
+        <div class="admin-chips" data-offer-presets></div>
+      </section>
+
+      <section class="admin-card">
+        <h2 data-en="3 · Photos">٣ · الصور</h2>
+        <div class="admin-drop" data-drop>
+          <input type="file" accept="image/*" multiple data-files hidden>
+          <button class="btn btn--sm" type="button" data-pick data-en="Choose photos">اختر صوراً</button>
+          <span class="admin-note" data-en="or drag them here">أو اسحبها إلى هنا</span>
+        </div>
+        <div class="admin-two admin-two--tight">
+          <label class="field">
+            <span data-en="…or paste a photo link">…أو الصق رابط صورة</span>
+            <input type="url" data-url placeholder="https://…/photo.jpg" dir="ltr">
+          </label>
+          <button class="btn btn--sm btn--ghost" type="button" data-addurl data-en="Add link">أضف الرابط</button>
+        </div>
+        <p class="admin-note" data-shots></p>
+        <ul class="admin-shots" data-shotlist></ul>
+      </section>
+
+      <section class="admin-card">
+        <h2 data-en="4 · The unit">٤ · بيانات الوحدة</h2>
+        <div class="admin-two">
+          <label class="field"><span data-en="Purpose">الغرض</span>
+            <select data-f="purpose" data-opts="purposes"></select></label>
+          <label class="field"><span data-en="Type">النوع</span>
+            <select data-f="type" data-opts="types"></select></label>
+          <label class="field"><span data-en="City / project">المدينة أو المشروع</span>
+            <select data-f="city" data-opts="cities"></select></label>
+          <label class="field"><span data-en="Area in Madinaty">المنطقة داخل مدينتي</span>
+            <select data-f="phase" data-opts="phases" data-blank="1"></select></label>
+        </div>
+
+        <div class="admin-two">
+          <label class="field" data-money="sale"><span data-en="Price (EGP)">السعر (ج.م)</span>
+            <input type="number" data-f="price" min="0" step="50000" inputmode="numeric"></label>
+          <label class="field" data-money="rent"><span data-en="Rent per month (EGP)">الإيجار الشهري (ج.م)</span>
+            <input type="number" data-f="rent_monthly" min="0" step="500" inputmode="numeric"></label>
+          <label class="field" data-money="inst"><span data-en="Total price (EGP)">إجمالي السعر (ج.م)</span>
+            <input type="number" data-f="inst_total" min="0" step="50000" inputmode="numeric"></label>
+          <label class="field" data-money="inst"><span data-en="Down payment">المقدم</span>
+            <input type="number" data-f="inst_down" min="0" step="50000" inputmode="numeric"></label>
+          <label class="field" data-money="inst"><span data-en="Monthly instalment">القسط الشهري</span>
+            <input type="number" data-f="inst_monthly" min="0" step="1000" inputmode="numeric"></label>
+          <label class="field" data-money="inst"><span data-en="Years">عدد السنوات</span>
+            <input type="number" data-f="inst_years" min="0" max="30" step="1" inputmode="numeric"></label>
+          <label class="field" data-money="rent"><span data-en="Deposit">التأمين</span>
+            <input type="number" data-f="rent_deposit" min="0" step="1000" inputmode="numeric"></label>
+        </div>
+
+        <div class="admin-two">
+          <label class="field"><span data-en="Area (m²)">المساحة (م²)</span>
+            <input type="number" data-f="area" min="0" step="1" inputmode="numeric"></label>
+          <label class="field"><span data-en="Bedrooms">غرف النوم</span>
+            <input type="number" data-f="beds" min="0" max="12" step="1" inputmode="numeric"></label>
+          <label class="field"><span data-en="Bathrooms">الحمامات</span>
+            <input type="number" data-f="baths" min="0" max="12" step="1" inputmode="numeric"></label>
+          <label class="field"><span data-en="Floor">الدور</span>
+            <select data-f="floor" data-opts="floors" data-blank="1"></select></label>
+          <label class="field"><span data-en="Finishing">التشطيب</span>
+            <select data-f="finishing" data-opts="finishings" data-blank="1"></select></label>
+          <label class="field"><span data-en="Available">الإتاحة</span>
+            <select data-f="availability">
+              <option value="now" data-en="Now">الآن</option>
+              <option value="" data-en="Not stated">غير محدد</option>
+            </select></label>
+        </div>
+
+        <label class="admin-check">
+          <input type="checkbox" data-f="featured">
+          <span data-en="Show as a featured unit on the home page">اعرضها كوحدة مميزة على الصفحة الرئيسية</span>
+        </label>
+      </section>
+
+      <section class="admin-card">
+        <h2 data-en="5 · Words">٥ · النصوص</h2>
+        <div class="admin-two">
+          <label class="field"><span data-en="Title — Arabic">العنوان — بالعربية</span>
+            <input type="text" data-f="title_ar" maxlength="120"></label>
+          <label class="field"><span data-en="Title — English">العنوان — بالإنجليزية</span>
+            <input type="text" data-f="title_en" maxlength="120" dir="ltr"></label>
+        </div>
+        <label class="field"><span data-en="Description — Arabic">الوصف — بالعربية</span>
+          <textarea data-f="desc_ar" rows="4"></textarea></label>
+        <label class="field"><span data-en="Description — English">الوصف — بالإنجليزية</span>
+          <textarea data-f="desc_en" rows="4" dir="ltr"></textarea></label>
+      </section>
+
+      <section class="admin-card">
+        <h2 data-en="6 · Features">٦ · المميزات</h2>
+        <div class="admin-amen" data-amenities></div>
+      </section>
+    </div>
+
+    <!-- ===================== preview + save ===================== -->
+    <div>
+      <div class="admin-sticky">
+        <section class="admin-card">
+          <h2 data-en="How it will look">شكلها على الموقع</h2>
+          <div class="admin-preview" data-preview></div>
+          <p class="admin-note" data-problems></p>
+        </section>
+
+        <section class="admin-card">
+          <h2 data-en="Save">حفظ</h2>
+          <div class="admin-save">
+            <button class="btn" type="button" data-save data-en="Add this unit to the list">أضف هذه الوحدة للقائمة</button>
+            <button class="btn btn--ghost btn--sm" type="button" data-reset data-en="Clear the form">أفرغ النموذج</button>
+          </div>
+          <ul class="admin-queue" data-queue></ul>
+          <div class="admin-save">
+            <button class="btn btn--gold" type="button" data-export data-en="Download extras.js">نزّل ملف extras.js</button>
+            <button class="btn btn--ghost btn--sm" type="button" data-copy data-en="Copy instead">انسخ بدلاً من ذلك</button>
+          </div>
+          <p class="admin-note" data-en="Your work is kept in this browser as you go, so closing the tab will not lose it.">
+            يُحفظ عملك داخل هذا المتصفح أولاً بأول، فإغلاق الصفحة لن يضيّعه.</p>
+        </section>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="assets/js/config.js?v=2026-12-08.6"></script>
+<script src="assets/js/i18n.js?v=2026-12-08.6"></script>
+<script src="assets/js/content.js?v=2026-12-08.6"></script>
+<script src="assets/js/data.js?v=2026-12-08.6"></script>
+<script src="assets/js/extras.js?v=2026-12-08.6"></script>
+<script src="assets/js/ui.js?v=2026-12-08.6"></script>
+<script src="assets/js/admin.js?v=2026-12-08.6"></script>
+</body>
+</html>

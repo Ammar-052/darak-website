@@ -39,7 +39,7 @@ window.DARAK_ZONES = (function () {
     { id: 'B8',  col: 2, row: 3 },
     { id: 'B9',  col: 3, row: 3 },
     { id: 'GOLF', col: 4, row: 3, span: [2, 2], kind: 'context' },
-    { id: 'VG',  col: 6, row: 3, span: [1, 3], kind: 'landmark' },
+    { id: 'VG',  col: 6, row: 3, span: [1, 4], kind: 'landmark' },
 
     { id: 'B10', col: 1, row: 4 },
     { id: 'B11', col: 2, row: 4 },
@@ -48,7 +48,13 @@ window.DARAK_ZONES = (function () {
     { id: 'B13', col: 1, row: 5 },
     { id: 'B14', col: 2, row: 5 },
     { id: 'B15', col: 3, row: 5 },
-    { id: 'CRAFT', col: 4, row: 5, span: [2, 1], kind: 'landmark' }
+    { id: 'CRAFT', col: 4, row: 5, span: [2, 1], kind: 'landmark' },
+
+    // Privado is a gated compound inside Madinaty, and on the real inventory
+    // it is the single largest area (219 of 901), so it gets a band of its
+    // own rather than being folded into a group tile. Its position here is
+    // schematic like everything else on this plan.
+    { id: 'PRIVADO', col: 1, row: 6, span: [5, 1], kind: 'landmark' }
   ];
 
   /* Scenery tiles are not in data.js (nothing is ever listed in them). */

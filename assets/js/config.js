@@ -38,10 +38,17 @@ window.DARAK_CONFIG = {
     founded_date_ar: '19 مارس 2004',                   // [FB] "Celebration: Founding date"
     madinaty_since: 2010,     // [PF] "In 2010, we expanded our operations to Madinaty"
     license: '207444',        // [PF] licenseNumber
-    // Lifted from Darak's own logo file on their Property Finder profile
-    // (gold artwork on black). logo-square.png is the full black square.
+    // Darak's own logo file, downloaded unmodified from their Property Finder
+    // profile (client_logos/4316): gold artwork on a black ground with faint
+    // diagonal stripes. Because the black ground is part of the artwork it
+    // reads on a white header and a black footer alike -- no light variant.
+    //   logo.png       full stacked lockup  (footer, share card)
+    //   logo-mark.png  monogram only        (header, drawer -- the lockup is
+    //                                        illegible below ~70px)
+    //   logo-square.png / apple-touch-icon.png / favicon.*  derived crops
     logo: 'assets/img/logo.png',
-    logo_light: 'assets/img/logo.png'
+    logo_mark: 'assets/img/logo-mark.png',
+    logo_square: 'assets/img/logo-square.png'
   },
 
   /* --- Contact ----------------------------------------------------------- */

@@ -14,24 +14,121 @@
   const row = (label, value) => value === undefined || value === null || value === '' || value === '—'
     ? '' : '<tr><th>' + esc(label) + '</th><td>' + value + '</td></tr>';
 
-  /* ------------------------------ gallery ------------------------------ */
+  /* ------------------------------ gallery ------------------------------
+     The main shot is the CDN's full-size original; thumbs use the card size.
+     Clicking the main shot opens the lightbox. Where Property Finder holds
+     more photos than we captured we SAY SO rather than quietly showing
+     fewer — the count comes from the export's own nimg field. */
   function gallery(p) {
-    const imgs = (p.images && p.images.length) ? p.images : ['assets/img/properties/p1.svg'];
-    const main = imgs[Math.min(activeImage, imgs.length - 1)];
-    const note = I18N.lang === 'ar'
-      ? 'صورة توضيحية — الصور الفعلية تُرسل عند الاستفسار'
-      : 'Illustrative image — actual photos sent on enquiry';
+    const n = DARAK.photoCount(p);
+    if (!n) {
+      return '<div class="gallery"><div class="gallery__main">' +
+        '<img src="' + DARAK.PLACEHOLDER + '" alt="" width="800" height="500">' +
+        '</div></div>';
+    }
+    const i = Math.min(activeImage, n - 1);
+    const title = esc(I18N.pick(p, 'title') || '');
+    const total = DARAK.photoTotal(p);
+    const more = total > n;
+
     return '<div class="gallery">' +
-      '<div class="gallery__main">' +
-        '<img src="' + esc(main) + '" alt="' + esc(I18N.pick(p, 'title')) + '" width="800" height="500">' +
-        '<span class="gallery__note">' + note + '</span>' +
+      '<div class="gallery__main" data-lightbox="' + i + '" role="button" tabindex="0" ' +
+           'aria-label="' + (I18N.lang === 'ar' ? 'تكبير الصورة' : 'Enlarge photo') + '">' +
+        '<img src="' + esc(DARAK.photoUrl(p, i, 'full')) + '" alt="' + title + '" ' +
+             'width="800" height="500" decoding="async" ' +
+             'onerror="this.onerror=null;this.src=' + "'" + DARAK.PLACEHOLDER + "'" + '">' +
+        '<span class="gallery__zoom">' + DARAK.icon('expand') +
+          (I18N.lang === 'ar' ? 'عرض بالحجم الكامل' : 'View full size') + '</span>' +
+        '<span class="gallery__counter">' + I18N.num(i + 1) + ' / ' + I18N.num(n) + '</span>' +
       '</div>' +
-      (imgs.length > 1
-        ? '<div class="gallery__thumbs">' + imgs.map((src, i) =>
-            '<button type="button" data-thumb="' + i + '" aria-pressed="' + (i === activeImage) + '">' +
-            '<img src="' + esc(src) + '" alt="" loading="lazy"></button>').join('') + '</div>'
+      (n > 1
+        ? '<div class="gallery__thumbs">' + Array.from({ length: n }, (_, k) =>
+            '<button type="button" data-thumb="' + k + '" aria-pressed="' + (k === i) + '" ' +
+              'aria-label="' + (I18N.lang === 'ar' ? 'صورة ' : 'Photo ') + I18N.num(k + 1) + '">' +
+            '<img src="' + esc(DARAK.photoUrl(p, k)) + '" alt="" loading="lazy" decoding="async">' +
+            '</button>').join('') + '</div>'
+        : '') +
+      (more
+        ? '<p class="gallery__more">' + (I18N.lang === 'ar'
+            ? ('هذه ' + I18N.num(n) + ' من ' + I18N.num(total) + ' صورة للوحدة — اطلب باقي الصور على واتساب.')
+            : ('Showing ' + n + ' of ' + total + ' photos of this unit — ask us on WhatsApp for the rest.')) +
+          '</p>'
         : '') +
       '</div>';
+  }
+
+  /* ------------------------------ lightbox -----------------------------
+     Built once, reused. Arrow keys and Escape work; the backdrop closes it.
+     Focus is returned to the gallery when it shuts. */
+  let lbEl = null, lbIndex = 0, lbReturn = null;
+
+  function lightboxEl() {
+    if (lbEl) return lbEl;
+    lbEl = document.createElement('div');
+    lbEl.className = 'lightbox';
+    lbEl.setAttribute('hidden', '');
+    lbEl.innerHTML =
+      '<div class="lightbox__backdrop" data-lb-close></div>' +
+      '<figure class="lightbox__fig">' +
+        '<img alt="">' +
+        '<figcaption class="lightbox__cap"></figcaption>' +
+      '</figure>' +
+      '<button class="lightbox__x" type="button" data-lb-close aria-label="Close">' +
+        DARAK.icon('close') + '</button>' +
+      '<button class="lightbox__nav lightbox__nav--prev" type="button" data-lb-step="-1" aria-label="Previous">' +
+        DARAK.icon('chevron') + '</button>' +
+      '<button class="lightbox__nav lightbox__nav--next" type="button" data-lb-step="1" aria-label="Next">' +
+        DARAK.icon('chevron') + '</button>';
+    document.body.appendChild(lbEl);
+
+    lbEl.addEventListener('click', e => {
+      if (e.target.closest('[data-lb-close]')) return lightboxClose();
+      const step = e.target.closest('[data-lb-step]');
+      if (step) lightboxGo(Number(step.getAttribute('data-lb-step')));
+    });
+    document.addEventListener('keydown', e => {
+      if (lbEl.hasAttribute('hidden')) return;
+      if (e.key === 'Escape') lightboxClose();
+      else if (e.key === 'ArrowRight') lightboxGo(1);
+      else if (e.key === 'ArrowLeft') lightboxGo(-1);
+    });
+    return lbEl;
+  }
+
+  function lightboxPaint() {
+    const n = DARAK.photoCount(unit);
+    const el = lightboxEl();
+    el.querySelector('img').src = DARAK.photoUrl(unit, lbIndex, 'full');
+    el.querySelector('.lightbox__cap').textContent =
+      I18N.num(lbIndex + 1) + ' / ' + I18N.num(n);
+    el.querySelectorAll('[data-lb-step]').forEach(b => { b.hidden = n < 2; });
+    if (n > 1) {   // keep the neighbours warm
+      [1, -1].forEach(d => { const im = new Image(); im.src = DARAK.photoUrl(unit, (lbIndex + d + n) % n, 'full'); });
+    }
+  }
+
+  function lightboxOpen(i) {
+    if (!DARAK.photoCount(unit)) return;
+    lbReturn = document.activeElement;
+    lbIndex = i || 0;
+    lightboxPaint();
+    lightboxEl().removeAttribute('hidden');
+    document.body.style.overflow = 'hidden';
+    lightboxEl().querySelector('.lightbox__x').focus();
+  }
+
+  function lightboxGo(d) {
+    const n = DARAK.photoCount(unit);
+    if (n < 2) return;
+    lbIndex = (lbIndex + d + n) % n;
+    lightboxPaint();
+  }
+
+  function lightboxClose() {
+    if (!lbEl) return;
+    lbEl.setAttribute('hidden', '');
+    document.body.style.overflow = '';
+    if (lbReturn && lbReturn.focus) lbReturn.focus();
   }
 
   /* ----------------------------- spec bar ------------------------------ */
@@ -216,6 +313,10 @@
               (p.featured ? '<span class="badge badge--feat">' + (I18N.lang === 'ar' ? 'مميزة' : 'Featured') + '</span>' : '') +
             '</div>' +
             '<h1>' + esc(title) + '</h1>' +
+            (DARAK.offerText(p)
+              ? '<div class="doffer">' + DARAK.icon('tag') +
+                '<span>' + esc(DARAK.offerText(p)) + '</span></div>'
+              : '') +
             '<div class="dtitle__meta">' +
               '<span>' + DARAK.icon('pin') + ' ' + esc(DARAK.locationLine(p)) + '</span>' +
               '<span>' + I18N.t('code') + ' ' + p.code + '</span>' +
@@ -299,6 +400,15 @@
         renderUnit(p);
       }));
 
+    const main = document.querySelector('[data-lightbox]');
+    if (main) {
+      const open = () => lightboxOpen(Number(main.getAttribute('data-lightbox')) || 0);
+      main.addEventListener('click', open);
+      main.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); }
+      });
+    }
+
     const copyBtn = document.querySelector('[data-copy]');
     if (copyBtn) copyBtn.addEventListener('click', async () => {
       try {
@@ -318,12 +428,29 @@
   }
 
   /* --------------------------------- boot ------------------------------ */
+  /* Descriptions are not in data.js. The full set is 3.6 MB, which every page
+     that merely LISTS properties would otherwise have to download, so each
+     listing's text sits in its own ~4 KB file and only this page fetches it —
+     and only for the one unit being shown. Listings added by hand in
+     extras.js carry their text inline, so those skip the fetch. */
+  function loadDescription(p, done) {
+    if (p.desc_ar || p.desc_en) return done();
+    fetch('assets/data/desc/' + encodeURIComponent(p.code) + '.json')
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => {
+        if (d) { p.desc_ar = d.ar || ''; p.desc_en = d.en || ''; }
+      })
+      .catch(() => { /* the page is complete without it */ })
+      .then(done);
+  }
+
   DARAK.boot(function () {
     const code = DARAK.params().get('code');
     unit = DARAK.data().properties.find(p => String(p.code) === String(code));
 
     const draw = () => (unit ? renderUnit(unit) : notFound());
     draw();
+    if (unit) loadDescription(unit, draw);
     document.addEventListener('darak:lang', draw);
   });
 })();

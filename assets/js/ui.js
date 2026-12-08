@@ -8,7 +8,79 @@
 
 const DARAK = (function () {
   const CFG = () => window.DARAK_CONFIG;
-  const DATA = () => window.DARAK_DATA;
+
+  /* ====================== DATA + THE EXTRAS LAYER =======================
+     data.js is generated from Darak's Property Finder export, so anything
+     hand-written there would be lost on the next rebuild. extras.js is the
+     hand-written half and is never generated:
+
+       window.DARAK_EXTRAS = {
+         properties: [ ...whole listings added here... ],
+         overrides:  { "83983677": { offer_ar: '…', featured: true } }
+       }
+
+     Overrides are merged field-by-field onto the generated listing, so you
+     can put an offer on an imported unit without copying the whole record.
+     Added listings sort ahead of imported ones. admin.html writes this file.
+     Merged once and cached -- the filter engine calls DATA() per listing per
+     keystroke, so it must not rebuild the array each time. */
+  let _merged = null;
+  const DATA = () => {
+    if (_merged) return _merged;
+    const base = window.DARAK_DATA;
+    if (!base) return { properties: [] };
+    // content.js holds the hand-written non-listing content (services, team,
+    // testimonials, guides, unit models) that used to sit in data.js before
+    // data.js became generated.
+    const content = window.DARAK_CONTENT || {};
+    const ex = window.DARAK_EXTRAS;
+    if (!ex || (!ex.properties || !ex.properties.length) &&
+               (!ex.overrides || !Object.keys(ex.overrides).length)) {
+      _merged = Object.assign({}, content, base);
+      return _merged;
+    }
+    const ov = ex.overrides || {};
+    const merged = base.properties.map(p =>
+      ov[p.code] ? Object.assign({}, p, ov[p.code]) : p);
+    _merged = Object.assign({}, content, base, {
+      properties: (ex.properties || []).concat(merged)
+    });
+    return _merged;
+  };
+
+  /* ============================== PHOTOS ================================
+     Listings imported from Property Finder store a bare photo uuid; the CDN
+     path is <photo_base><listing ref>/<uuid>/<size>. Anything containing a
+     slash or a colon is taken as a plain src instead, so a listing you add
+     yourself can point at a local file, another host, or a data: URL.
+
+     Sizes are not free-form -- the CDN 403s on anything it was not asked to
+     render. Checked: 668x452 (.jpg and .webp) and original.jpg serve; every
+     other geometry we tried returns 403. webp is ~30% lighter than jpg. */
+  const PHOTO_SIZE = { card: '668x452.webp', card_jpg: '668x452.jpg', full: 'original.jpg' };
+  const PLACEHOLDER = 'assets/img/no-photo.svg';
+
+  function photos(p) { return (p && p.imgs) || []; }
+  function photoCount(p) { return photos(p).length; }
+
+  /* p.pref, NOT p.ref. For 327 of the 901 imported listings the broker
+     reference is Darak's own code ("MZ-17250") while the CDN path uses a
+     separate media id, so the generator stores the real path segment and we
+     never derive one. */
+  function photoUrl(p, i, size) {
+    const v = photos(p)[i || 0];
+    if (!v) return PLACEHOLDER;
+    if (v.indexOf('/') >= 0 || v.indexOf(':') >= 0) return v;  // already a src
+    if (!p.pref) return PLACEHOLDER;
+    return (DATA().photo_base || '') + p.pref + '/' + v + '/' +
+           (PHOTO_SIZE[size] || PHOTO_SIZE.card);
+  }
+
+  /* How many photos the listing has on Property Finder, which can be more
+     than we hold. Used to label the "+N more" affordance honestly. */
+  function photoTotal(p) {
+    return Math.max(Number(p && p.nimg) || 0, photoCount(p));
+  }
 
   /* ============================== ICONS ================================= */
   const PATHS = {
@@ -31,6 +103,8 @@ const DARAK = (function () {
     share:    '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>',
     copy:     '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
     close:    '<path d="M18 6 6 18M6 6l12 12"/>',
+    camera:   '<path d="M3 8a2 2 0 0 1 2-2h2.2l1.2-2h7.2l1.2 2H19a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><circle cx="12" cy="12.5" r="3.4"/>',
+    expand:   '<path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/>',
     chevron:  '<path d="m6 9 6 6 6-6"/>',
     home:     '<path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V10Z"/><path d="M9 22V12h6v10"/>',
     building: '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2"/>',
@@ -151,11 +225,62 @@ const DARAK = (function () {
     return 'badge';
   }
 
+  /* ======================= CARD PHOTO GALLERY ===========================
+     One <img> whose src is swapped, not a strip of N images: a results page
+     holds dozens of cards and a strip would put hundreds of <img> in the DOM
+     for photos nobody scrolls to. Neighbours are preloaded on first nudge.
+     The arrows only exist when there is more than one photo, and the whole
+     thing degrades to a plain linked photo with JS off. */
+  function galleryMarkup(p, url, title, shots) {
+    const many = shots > 1;
+    const total = photoTotal(p);
+    const nav = key => '<button type="button" class="gal__nav gal__nav--' + key + '" ' +
+      'data-gal-' + key + ' tabindex="-1" aria-hidden="true">' +
+      '<svg viewBox="0 0 24 24"><path d="' +
+      (key === 'prev' ? 'm15 5-7 7 7 7' : 'm9 5 7 7-7 7') +
+      '" fill="none" stroke="currentColor" stroke-width="2.2" ' +
+      'stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
+
+    return '<div class="pcard__media' + (many ? ' is-gal' : '') + '"' +
+        (many ? ' data-gal data-code="' + p.code + '" data-i="0" data-n="' + shots + '"' : '') + '>' +
+        '<a class="pcard__shot" href="' + url + '" aria-label="' + esc(title) + '">' +
+          '<img src="' + photoUrl(p, 0) + '" alt="' + esc(title) + '" ' +
+               'loading="lazy" decoding="async" width="668" height="452" ' +
+               'onerror="this.onerror=null;this.src=\'' + PLACEHOLDER + '\'">' +
+        '</a>' +
+        (many ? nav('prev') + nav('next') : '') +
+        (many ? '<div class="gal__dots" data-gal-dots>' +
+            Array.from({ length: Math.min(shots, 8) }, (_, i) =>
+              '<i' + (i === 0 ? ' class="on"' : '') + '></i>').join('') +
+          '</div>' : '') +
+        '<div class="pcard__badges">' +
+          '<span class="' + purposeBadgeClass(p.purpose) + '">' + label(DATA().purposes, p.purpose) + '</span>' +
+          (p.featured ? '<span class="badge badge--feat">' + (I18N.lang === 'ar' ? 'مميزة' : 'Featured') + '</span>' : '') +
+        '</div>' +
+        (total > 1
+          ? '<span class="pcard__count">' + icon('camera') + I18N.num(total) + '</span>'
+          : '') +
+        '<span class="pcard__code">' + I18N.t('code') + ' ' + p.code + '</span>' +
+      '</div>';
+  }
+
+  /* A deal the office is willing to do on this unit -- "take 200,000 off for
+     cash", "furniture included". Hand-written in extras.js, never imported,
+     so it only ever says what Darak actually offered. */
+  function offerText(p) {
+    const t = I18N.pick(p, 'offer');
+    return (t && String(t).trim()) ? String(t).trim() : '';
+  }
+  function offerMarkup(p) {
+    const t = offerText(p);
+    return t ? '<div class="pcard__offer">' + icon('tag') + '<span>' + esc(t) + '</span></div>' : '';
+  }
+
   /* ========================= PROPERTY CARD ============================== */
   function card(p) {
     const url = propertyUrl(p.code);
-    const img = (p.images && p.images[0]) || 'assets/img/properties/p1.svg';
     const title = I18N.pick(p, 'title') || (typeLabel(p.type) + ' — ' + label(DATA().cities, p.city));
+    const shots = photoCount(p);
 
     // spec chips: beds / baths / area / floor
     const specs = [];
@@ -190,19 +315,10 @@ const DARAK = (function () {
 
     return '' +
       '<article class="pcard">' +
-        '<div class="pcard__media">' +
-          '<a href="' + url + '" aria-label="' + esc(title) + '">' +
-            '<img src="' + img + '" alt="' + esc(title) + '" loading="lazy">' +
-          '</a>' +
-          '<div class="pcard__badges">' +
-            '<span class="' + purposeBadgeClass(p.purpose) + '">' + label(DATA().purposes, p.purpose) + '</span>' +
-            (p.featured ? '<span class="badge badge--feat">' + (I18N.lang === 'ar' ? 'مميزة' : 'Featured') + '</span>' : '') +
-          '</div>' +
-          '<span class="pcard__code">' + I18N.t('code') + ' ' + p.code + '</span>' +
-          '<span class="pcard__imgnote">' + (I18N.lang === 'ar' ? 'صورة توضيحية' : 'Illustrative image') + '</span>' +
-        '</div>' +
+        galleryMarkup(p, url, title, shots) +
         '<div class="pcard__body">' +
           priceMarkup(p) +
+          offerMarkup(p) +
           '<h3 class="pcard__title"><a href="' + url + '">' + esc(title) + '</a></h3>' +
           '<div class="pcard__loc">' + icon('pin') + '<span>' + esc(locationLine(p)) + '</span></div>' +
           (specs.length ? '<ul class="pcard__specs">' + specs.join('') + '</ul>' : '') +
@@ -662,10 +778,75 @@ const DARAK = (function () {
     });
   }
 
+  /* ==================== CARD GALLERY BEHAVIOUR ==========================
+     Delegated from document, so it keeps working every time a grid, a
+     carousel or a "similar units" strip re-renders without re-binding. */
+  function galFind(code) {
+    return DATA().properties.find(x => String(x.code) === String(code));
+  }
+
+  function galStep(box, dir) {
+    const n = Number(box.getAttribute('data-n')) || 1;
+    if (n < 2) return;
+    const p = galFind(box.getAttribute('data-code'));
+    if (!p) return;
+    let i = (Number(box.getAttribute('data-i')) || 0) + dir;
+    if (i < 0) i = n - 1;
+    if (i >= n) i = 0;
+    box.setAttribute('data-i', i);
+
+    const img = box.querySelector('img');
+    if (img) { img.src = photoUrl(p, i); img.loading = 'eager'; }
+
+    const dots = box.querySelectorAll('[data-gal-dots] i');
+    if (dots.length) {
+      // more photos than dots: the last dot stands for "and the rest"
+      const lit = Math.min(i, dots.length - 1);
+      dots.forEach((d, k) => d.className = (k === lit ? 'on' : ''));
+    }
+    // warm the next one so a second tap is instant
+    const nxt = new Image();
+    nxt.src = photoUrl(p, (i + dir + n) % n);
+  }
+
+  document.addEventListener('click', function (e) {
+    const btn = e.target.closest && e.target.closest('[data-gal-prev],[data-gal-next]');
+    if (!btn) return;
+    e.preventDefault();
+    e.stopPropagation();          // never follow the card link
+    const box = btn.closest('[data-gal]');
+    if (box) galStep(box, btn.hasAttribute('data-gal-next') ? 1 : -1);
+  });
+
+  /* Swipe. Most of this site's traffic is a phone, and on a phone the arrows
+     are a 28px target -- dragging the photo is what people actually do. */
+  (function () {
+    let x0 = null, y0 = null, box = null;
+    document.addEventListener('pointerdown', function (e) {
+      box = e.target.closest && e.target.closest('[data-gal]');
+      if (box) { x0 = e.clientX; y0 = e.clientY; }
+    }, { passive: true });
+    document.addEventListener('pointerup', function (e) {
+      if (!box || x0 == null) { box = null; return; }
+      const dx = e.clientX - x0, dy = e.clientY - y0;
+      x0 = null;
+      const b = box; box = null;
+      if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy)) return;  // a tap, or a scroll
+      // a swipe is not a click on the card
+      const kill = ev => { ev.preventDefault(); ev.stopPropagation(); };
+      b.addEventListener('click', kill, { capture: true, once: true });
+      setTimeout(() => b.removeEventListener('click', kill, { capture: true }), 60);
+      // in RTL the photos still run left-to-right, so direction is literal
+      galStep(b, dx < 0 ? 1 : -1);
+    }, { passive: true });
+  })();
+
   return {
     cfg: CFG, data: DATA, icon, hydrateIcons, lk, label, typeLabel, locationLine,
     propertyUrl, telLink, waLink, waAboutProperty, priceMarkup, purposeBadgeClass,
     card, esc, matches, search, effectivePrice, priceOf, priceAxis, countBy,
+    photoUrl, photoCount, photoTotal, photos, offerText, galleryMarkup,
+    PHOTO_SIZE, PLACEHOLDER,
     countIf, priceBounds, areaBounds, BEDS_PLUS, fillSelect, toast,
     params, setParams, boot, initChrome, fillChrome
   };
