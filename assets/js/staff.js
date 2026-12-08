@@ -85,11 +85,125 @@
       '</article>').join('') + '</div>';
   }
 
+  /* ===================== THE APPROVAL STEP =============================
+
+     An owner filling in add-property.html has made an APPLICATION. It is
+     their own account of their own flat: the area, the price they hope for,
+     whether it is really theirs to sell. None of that is checked by
+     anything. It is not a listing and the site must not call it one.
+
+     This is where somebody at Darak looks at it and decides. Approving
+     records that a person took responsibility for the claim; it does not
+     put anything on the site. Publishing is still admin.html followed by a
+     commit, which needs push access to the repository -- a real credential,
+     unlike the passcode that opened this page.
+
+     WHAT THIS QUEUE CAN AND CANNOT SEE
+     Requests reach Darak over WhatsApp, and this page has no inbox. It
+     lists what was submitted IN THIS BROWSER, so it is one person's
+     worklist, not a shared queue. The page says that rather than letting
+     somebody assume an empty list means nothing is waiting.
+     ================================================================== */
+  function queueCard(u) {
+    const stage = A.stageOf(u);
+    const when = u.at && !isNaN(new Date(u.at)) ? I18N.date(u.at) : '';
+    const decided = u.decided_at && !isNaN(new Date(u.decided_at)) ? I18N.date(u.decided_at) : '';
+    const open = stage === 'draft' || stage === 'sent' || stage === 'checking';
+
+    return '' +
+      '<article class="qrow qrow--' + stage + '" data-ref="' + DARAK.esc(u.ref) + '">' +
+        '<div class="qrow__head">' +
+          '<span class="qrow__ref">' + DARAK.esc(u.ref) + '</span>' +
+          '<span class="badge badge--stage badge--' + stage + '">' +
+            DARAK.esc(DARAK.stageLabel(stage)) + '</span>' +
+        '</div>' +
+        '<p class="qrow__sum">' + DARAK.esc(u.summary || (ar() ? 'بلا وصف' : 'no description')) + '</p>' +
+        '<div class="qrow__m">' +
+          (u.name ? '<span>' + DARAK.icon('user') + DARAK.esc(u.name) + '</span>' : '') +
+          (when ? '<span>' + DARAK.icon('calendar') + when + '</span>' : '') +
+          '<span>' + DARAK.icon('camera') + I18N.num(u.photos || 0) + '</span>' +
+        '</div>' +
+        (u.note ? '<p class="qrow__note">' + DARAK.esc(u.note) + '</p>' : '') +
+        (decided ? '<p class="qrow__by u-small u-muted">' +
+            (ar() ? 'روجع ' : 'reviewed ') + decided + '</p>' : '') +
+        (open
+          ? '<div class="qrow__acts">' +
+              (stage !== 'checking'
+                ? '<button class="btn btn--sm btn--ghost" type="button" data-stage="checking">' +
+                    (ar() ? 'بدأت المراجعة' : 'Start checking') + '</button>'
+                : '') +
+              '<button class="btn btn--sm" type="button" data-stage="listed">' +
+                (ar() ? 'وافقت — معروضة' : 'Approve — it is live') + '</button>' +
+              '<button class="btn btn--sm btn--bad" type="button" data-stage="declined">' +
+                (ar() ? 'ارفض' : 'Decline') + '</button>' +
+            '</div>' +
+            '<label class="field qrow__why">' +
+              '<span>' + (ar() ? 'سبب أو ملاحظة للمالك' : 'Reason or note for the owner') + '</span>' +
+              '<input class="input" type="text" data-note value="' + DARAK.esc(u.note || '') + '" ' +
+                'placeholder="' + (ar() ? 'مثلاً: السعر أعلى من السوق بكثير' : 'e.g. the price is far above the market') + '">' +
+            '</label>'
+          : '<div class="qrow__acts">' +
+              '<button class="btn btn--sm btn--ghost" type="button" data-stage="checking">' +
+                (ar() ? 'أعد فتح المراجعة' : 'Reopen') + '</button>' +
+            '</div>') +
+      '</article>';
+  }
+
+  function queueList() {
+    const all = A.allUnits();
+    const note = '<p class="u-muted u-small qnote">' + (ar()
+      ? 'هذه القائمة تقرأ من هذا المتصفّح فقط. الطلبات تصل على واتساب، ولا يوجد صندوق مشترك حتى يُوصَل خادم. قائمة فارغة لا تعني أن لا أحد ينتظر.'
+      : 'This list reads from this browser only. Requests arrive over WhatsApp and there is no shared inbox until a backend is connected — an empty list does not mean nobody is waiting.') + '</p>';
+
+    if (!all.length) {
+      return note + '<p class="u-muted">' + (ar()
+        ? 'لا توجد طلبات محفوظة على هذا الجهاز.'
+        : 'No requests are stored on this device.') + '</p>';
+    }
+    /* Waiting first: a decided request is history, an undecided one is work. */
+    const order = { sent: 0, checking: 1, draft: 2, listed: 3, declined: 4 };
+    const sorted = all.slice().sort((a, b) =>
+      (order[A.stageOf(a)] - order[A.stageOf(b)]) || (b.at || '').localeCompare(a.at || ''));
+    return note + '<div class="qgrid">' + sorted.map(queueCard).join('') + '</div>';
+  }
+
+  /* One listener for the whole queue: the cards are redrawn constantly and
+     per-button listeners would leak with them. */
+  function wireQueue() {
+    const host = $('#staff-queue');
+    if (!host || host.__wired) return;
+    host.__wired = true;
+    host.addEventListener('click', function (e) {
+      const btn = e.target.closest('[data-stage]');
+      if (!btn) return;
+      const card = btn.closest('[data-ref]');
+      if (!card) return;
+      const input = card.querySelector('[data-note]');
+      const stage = btn.getAttribute('data-stage');
+      const note = input ? input.value.trim() : '';
+      if (stage === 'declined' && !note) {
+        if (input) { input.focus(); input.classList.add('is-bad'); }
+        DARAK.toast(ar() ? 'اكتب السبب قبل الرفض.'
+                         : 'Write the reason before declining.');
+        return;
+      }
+      const rec = A.setStage(card.getAttribute('data-ref'), stage, note);
+      if (!rec) {
+        DARAK.toast(ar() ? 'تعذّر تسجيل القرار.' : 'That decision could not be recorded.');
+        return;
+      }
+      DARAK.toast(DARAK.stageLabel(stage) + ' · ' + rec.ref);
+      draw();
+    });
+  }
+
   function draw() {
     const signedIn = A.require(A.STAFF, gate, page);
     if (signedIn) {
       $('#staff-stats').innerHTML = stats();
       $('#staff-ask').innerHTML = askList();
+      $('#staff-queue').innerHTML = queueList();
+      wireQueue();
     }
     DARAK.hydrateIcons();
   }

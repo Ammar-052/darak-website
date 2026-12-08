@@ -256,10 +256,26 @@ const DARAK_LEADS = (function () {
     });
   }
 
+  /* The owner has just described their own flat and pressed a button. The
+     danger in this exact moment is that they walk away believing it is now
+     on the site -- and tell a buyer so. It is not: it is a request, and a
+     consultant has to check the unit before anything is published. Say it
+     here, in the panel they are already reading, not only on a page they
+     may never open. owners.html and staff.html use the same wording. */
+  function notAListing() {
+    return '<p class="form-ok__stage">' + (I18N.lang === 'ar'
+      ? '<b>هذا طلب إدراج، وليس إعلاناً بعد.</b> سيتصل بك مستشار ليؤكّد الوحدة '
+        + 'والسعر والأوراق، ولا تظهر على الموقع قبل ذلك.'
+      : '<b>This is a request to list, not a listing yet.</b> A consultant will '
+        + 'call to confirm the unit, the price and the papers. Nothing appears '
+        + 'on the site before that.') + '</p>';
+  }
+
   function showSuccess(form, lead, state, mine) {
     const box = form.parentNode.querySelector('.form-ok') ||
                 document.querySelector('[data-lead-ok]');
     const waHref = DARAK.waLink(whatsappText(lead));
+    const isUnit = form.getAttribute('data-lead-form') === 'list-unit';
 
     if (box) {
       box.innerHTML =
@@ -267,6 +283,7 @@ const DARAK_LEADS = (function () {
         '<p>' + I18N.t('lead_ok_body') +
           (state === 'local' ? ' <span class="u-small u-muted">(' + I18N.t('saved_offline') + ')</span>' : '') +
         '</p>' +
+        (isUnit ? notAListing() : '') +
         /* The reference is what lets an owner ask about this unit later
            without describing it all over again. */
         (mine ? '<p class="form-ok__ref">' + (I18N.lang === 'ar'

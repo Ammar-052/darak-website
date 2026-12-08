@@ -145,6 +145,9 @@ small { font-size: .82rem; }
 
 .field { display: block; margin-bottom: 1rem; }
 .field > label,
+.field > span,            /* <label class="field"><span>…</span><input> — the
+                             label wraps its own input, so the caption is a
+                             span rather than a second <label for>. */
 .label {
   display: block; margin-bottom: .35rem;
   font-size: .82rem; font-weight: 600; color: var(--ink);
@@ -781,14 +784,24 @@ input[type="range"] { width: 100%; accent-color: var(--brand-600); }
   color: var(--gold-400); border-bottom-color: var(--gold-400);
 }
 
-/* The drawer's own quiet row, under the call-to-action buttons. On a phone
-   this is where someone goes looking for anything that is not a listing. */
+/* The drawer's doors, under the call-to-action buttons. On a phone this is
+   where someone goes looking for anything that is not a listing, so they are
+   read at full strength: grey 13px under a hairline rule was indistinguish-
+   able from the copyright line, and the first person to look for the owner
+   area could not find it. Set apart by the rule, not by being faint. */
 .drawer__doors {
-  display: flex; flex-direction: column; gap: .55rem;
-  margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line);
+  display: flex; flex-direction: column; gap: .2rem;
+  margin-top: 1rem; padding-top: .9rem; border-top: 1px solid var(--line);
 }
-.drawer__doors a { font-size: .86rem; color: var(--muted); }
-.drawer__doors a:hover, .drawer__doors a:focus-visible { color: var(--gold-600); }
+.drawer__doors a {
+  display: flex; align-items: center; gap: .6rem;
+  padding: .62rem .2rem; border-radius: var(--radius-s);
+  font-size: .95rem; font-weight: 600; color: var(--ink);
+}
+.drawer__doors svg { width: 17px; height: 17px; color: var(--gold-600); flex: 0 0 auto; }
+.drawer__doors a:hover, .drawer__doors a:focus-visible {
+  color: var(--gold-700); background: var(--sand);
+}
 
 /* The homepage's three doors. The first one is the site; the other two are
    for people who already know why they are here, so they are visibly
@@ -1689,6 +1702,67 @@ input[type="range"] { width: 100%; accent-color: var(--brand-600); }
 .myunit__meta span { display: inline-flex; align-items: center; gap: .3rem; }
 .myunit__meta svg { width: 15px; height: 15px; }
 
+/* ---------------- Where a request has got to -----------------------------
+   A request is not a listing, and the badge is the one place an owner looks
+   to tell the difference. The four colours are the four answers: still with
+   you, with us, published, refused. account.js decides which, and only Darak
+   can set the last three.
+   --------------------------------------------------------------------- */
+.badge--stage { box-shadow: none; }
+.badge--draft    { background: var(--sand-2);  color: var(--muted); }
+.badge--sent     { background: var(--gold-050); color: var(--gold-700); border: 1px solid var(--gold-400); }
+.badge--checking { background: #1D5B7A; color: #fff; }
+.badge--listed   { background: var(--ok); color: #fff; }
+.badge--declined { background: var(--bad); color: #fff; }
+
+.myunit__stage { font-size: .82rem; line-height: 1.6; color: var(--muted); margin: 0 0 .55rem; }
+.myunit__why {
+  font-size: .83rem; line-height: 1.65; margin: 0 0 .6rem;
+  padding: .5rem .7rem; border-radius: var(--radius-s);
+  background: var(--sand-2); color: var(--ink);
+}
+.myunit__why b { font-weight: 700; }
+/* The one an owner is waiting on, and the one they need to read. */
+.myunit--listed   { border-color: var(--ok); }
+.myunit--declined { border-color: var(--bad); }
+
+/* ---------------- The staff review queue -------------------------------
+   Deciding is the work, so the buttons are the loudest thing on the card.
+   The decline button is the only destructive-looking control on the site
+   and it is deliberately not a plain btn: refusing somebody's flat should
+   not be the easy click.
+   --------------------------------------------------------------------- */
+.qnote { margin: 0 0 .9rem; }
+.qgrid { display: grid; gap: .9rem; grid-template-columns: repeat(2, 1fr); }
+.qrow {
+  padding: 1rem 1.1rem; border: 1px solid var(--line);
+  border-radius: var(--radius); background: var(--paper);
+}
+.qrow--sent     { border-color: var(--gold-400); }
+.qrow--listed   { border-color: var(--ok); }
+.qrow--declined { border-color: var(--bad); opacity: .72; }
+.qrow__head { display: flex; align-items: center; justify-content: space-between; gap: .6rem; margin-bottom: .5rem; }
+.qrow__ref { font-size: .82rem; font-weight: 700; letter-spacing: .06em; font-variant-numeric: tabular-nums; color: var(--ink); }
+.qrow__sum { font-size: .89rem; line-height: 1.7; color: var(--body); margin: 0 0 .5rem; }
+.qrow__m { display: flex; gap: .9rem; flex-wrap: wrap; font-size: .78rem; color: var(--muted); margin-bottom: .6rem; }
+.qrow__m span { display: inline-flex; align-items: center; gap: .3rem; }
+.qrow__m svg { width: 15px; height: 15px; }
+.qrow__note {
+  font-size: .83rem; line-height: 1.65; margin: 0 0 .6rem;
+  padding: .45rem .65rem; border-radius: var(--radius-s); background: var(--sand-2);
+}
+.qrow__by { margin: 0 0 .6rem; }
+.qrow__acts { display: flex; gap: .45rem; flex-wrap: wrap; margin-bottom: .6rem; }
+.qrow__why { margin-bottom: 0; }
+.qrow__why > span { font-size: .78rem; }
+.btn--bad {
+  background: var(--paper); color: var(--bad);
+  border: 1px solid var(--bad);
+}
+.btn--bad:hover, .btn--bad:focus-visible { background: var(--bad); color: #fff; }
+
+@media (max-width: 760px) { .qgrid { grid-template-columns: 1fr; } }
+
 /* Numbered publishing steps. */
 .steps { padding-inline-start: 1.3rem; }
 .steps li { margin-bottom: .55rem; line-height: 1.8; color: var(--body); }
@@ -1757,3 +1831,25 @@ input[type="range"] { width: 100%; accent-color: var(--brand-600); }
     background: linear-gradient(180deg, rgba(0,0,0,.55), rgba(0,0,0,.8));
   }
 }
+
+/* The quiet second door on the owner gate: somebody who works at Darak
+   should not have to know a filename to get to the tools. */
+.gate__other {
+  margin: 1rem 0 0; padding-top: .9rem; border-top: 1px solid var(--line);
+  font-size: .83rem; color: var(--muted);
+}
+.gate__other a { color: var(--gold-600); font-weight: 600; }
+
+/* The header sign-in sits next to Call now and must not crowd it. */
+#signin-link svg { width: 16px; height: 16px; }
+
+/* The line that stops an owner walking away from the form believing their
+   flat is already on the site. Loud enough to be read, not an error. */
+.form-ok__stage {
+  margin: .7rem 0 0; padding: .6rem .8rem;
+  border-inline-start: 3px solid var(--gold-500);
+  border-radius: var(--radius-s);
+  background: var(--gold-050); color: #5A4512;
+  font-size: .86rem; line-height: 1.65;
+}
+.form-ok__stage b { color: var(--gold-700); }

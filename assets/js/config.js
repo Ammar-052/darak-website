@@ -113,12 +113,48 @@ window.DARAK_CONFIG = {
     linkedin:  ''                                               // none published
   },
 
+  /* --- Your own photographs ----------------------------------------------
+     Every photograph on the site is one of Darak's own listing photographs,
+     picked automatically by tools/build-data.py from the catalogue. That is
+     fine for most slots, but some of them want a specific picture: the first
+     gate of Madinaty, the office, the team.
+
+     To use your own, put the file in assets/img/ and name it here. Nothing
+     else changes -- no code to edit, no build to re-run. If the file is not
+     there, or the name is misspelt, the automatic photograph stays, so a
+     mistake here can never leave a broken image on the site.
+
+     The slots, and where each one appears:
+       hero      the big photograph at the top of the homepage
+       why       the band beside "لماذا دارك" / "Why Darak" on the homepage
+       about     the top of about.html
+       contact   the top of contact.html
+       sell      the band on the "list your unit" page
+       browse    the top of properties.html
+       owners    the top of owners.html
+       services  the services band
+       lost      the 404 page
+
+     Give both languages. The alt text is what a blind visitor hears and what
+     Google reads, so describe the picture, do not advertise in it.
+  ----------------------------------------------------------------------- */
+  own_photos: {
+    // why: {
+    //   src: 'assets/img/madinaty-gate.jpg',
+    //   alt_ar: 'البوابة الأولى لمدينتي',
+    //   alt_en: 'The first gate of Madinaty'
+    // }
+  },
+
   /* --- Stats shown on the homepage ---------------------------------------
      Four numbers that each mean exactly one thing. Do not add a second
      "22" or a second count of years — overlapping figures read as padding.
   ----------------------------------------------------------------------- */
   stats: [
-    { value: '900+', label_ar: 'وحدة معروضة الآن',  label_en: 'Live listings' },          // [PF] 902 active listings
+    // 'auto_listings' is a sentinel: home.js replaces it with the number of
+    // units actually in the catalogue. Everything else here is a fact with a
+    // source, and this one is a fact the site can check for itself.
+    { value: 'auto_listings', label_ar: 'وحدة معروضة الآن', label_en: 'Live listings' },
     { value: '2004', label_ar: 'بداية الشركة',       label_en: 'Established' },            // [FB] 19 March 2004
     { value: '22',   label_ar: 'مستشار عقاري',       label_en: 'Property consultants' },   // [PF] "our dedicated team of 22 real estate professionals"
     { value: '5',    label_ar: 'مجتمعات نغطيها',     label_en: 'Communities covered' }     // [IG] Madinaty, Rehab, Noor, South Med, Celia

@@ -105,6 +105,11 @@ const DARAK = (function () {
      An img whose key has no photograph is HIDDEN rather than left with an
      empty src. A broken-image icon in the middle of a page says "this site
      is unfinished" far louder than a missing photograph does.
+
+     config.own_photos overrides any slot with a file of Darak's own, so a
+     particular picture -- the first gate, the office -- can be dropped into
+     assets/img/ and named there without touching this file. If that file is
+     missing the automatic photograph takes over again.
      ================================================================== */
   const PHOTO_ALT = {
     browse:   { ar: 'منظر من أعلى للمساحات الخضراء في مدينتي والعمارات حولها',
@@ -128,14 +133,91 @@ const DARAK = (function () {
   };
 
   function renderPhotos() {
+    const own = (CFG() && CFG().own_photos) || {};
     document.querySelectorAll('[data-photo]').forEach(function (el) {
-      const key = el.getAttribute('data-photo');
-      const src = DARAK.cdn(DARAK.data()[key + '_img'], 'full');
+      const key  = el.getAttribute('data-photo');
+      const auto = DARAK.cdn(DARAK.data()[key + '_img'], 'full');
+      const mine = own[key];
+      const src  = (mine && mine.src) || auto;
       if (!src) { el.hidden = true; return; }   // no photo beats a broken one
       el.hidden = false;
+
+      /* A photograph named in config.js that is not actually in assets/img/
+         would otherwise leave a broken image on the homepage. Fall back to
+         the automatic one the first time the browser fails to load it --
+         once only, so a missing fallback cannot loop. */
+      if (mine && mine.src && auto && !el.dataset.photoFallback) {
+        el.dataset.photoFallback = '1';
+        el.addEventListener('error', function () {
+          if (el.getAttribute('src') !== auto) {
+            el.setAttribute('src', auto);
+            el.alt = PHOTO_ALT[key] ? I18N.pick(PHOTO_ALT[key]) : '';
+          }
+        });
+      }
+
       if (el.getAttribute('src') !== src) el.setAttribute('src', src);
-      el.alt = PHOTO_ALT[key] ? I18N.pick(PHOTO_ALT[key]) : '';
+      el.alt = (mine && I18N.pick({ ar: mine.alt_ar, en: mine.alt_en }))
+            || (PHOTO_ALT[key] ? I18N.pick(PHOTO_ALT[key]) : '');
     });
+  }
+
+  /* ================= WHERE A REQUEST HAS GOT TO ========================
+
+     One wording for the five stages, used by both the owner area and the
+     staff queue so the two can never describe the same unit differently.
+     account.js defines the stages and decides who may set them; this is
+     only how they read.
+
+     The note matters as much as the label. "Being checked" on its own
+     tells an owner nothing; "a consultant is confirming the unit, the
+     price and the papers with you" tells them what is actually happening
+     and why it is not on the site yet.
+     ================================================================== */
+  const STAGE_TEXT = {
+    draft: {
+      label: { ar: 'محفوظ على هذا الجهاز', en: 'Saved on this device' },
+      note:  { ar: 'لم يصلنا بعد. أرسله على واتساب ليصل إلينا.',
+               en: 'It has not reached us yet. Send it on WhatsApp so it does.' },
+      tone: 'wait'
+    },
+    sent: {
+      label: { ar: 'طلب وصل إلينا', en: 'Request received' },
+      note:  { ar: 'طلب إدراج — وليس إعلاناً بعد. لم يراجعه أحد من دارك حتى الآن.',
+               en: 'A request to list — not a listing yet. Nobody at Darak has reviewed it.' },
+      tone: 'wait'
+    },
+    checking: {
+      label: { ar: 'قيد المراجعة', en: 'Being checked' },
+      note:  { ar: 'مستشار يؤكّد الوحدة والسعر والأوراق معك.',
+               en: 'A consultant is confirming the unit, the price and the papers with you.' },
+      tone: 'work'
+    },
+    listed: {
+      label: { ar: 'معروضة على الموقع', en: 'Live on the site' },
+      note:  { ar: 'راجعتها دارك ونشرتها.',
+               en: 'Darak has checked it and published it.' },
+      tone: 'good'
+    },
+    declined: {
+      label: { ar: 'لم يُقبَل', en: 'Not accepted' },
+      note:  { ar: 'لم تُنشَر. السبب مكتوب أدناه.',
+               en: 'It was not published. The reason is below.' },
+      tone: 'bad'
+    }
+  };
+
+  function stageLabel(stage) {
+    const e = STAGE_TEXT[stage] || STAGE_TEXT.draft;
+    return I18N.pick(e.label);
+  }
+  function stageNote(stage) {
+    const e = STAGE_TEXT[stage] || STAGE_TEXT.draft;
+    return I18N.pick(e.note);
+  }
+  function stageTone(stage) {
+    const e = STAGE_TEXT[stage] || STAGE_TEXT.draft;
+    return e.tone;
   }
 
   /* ============================== ICONS ================================= */
@@ -150,6 +232,7 @@ const DARAK = (function () {
     calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 11h18"/>',
     check:    '<path d="M20 6 9 17l-5-5"/>',
     plus:     '<path d="M12 5v14M5 12h14"/>',
+    user:     '<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/>',
     checkcircle: '<circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/>',
     arrow:    '<path d="M5 12h14M13 6l6 6-6 6"/>',
     search:   '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
@@ -878,6 +961,7 @@ const DARAK = (function () {
 
     fillChrome();
     document.addEventListener('darak:lang', fillChrome);
+    document.addEventListener('darak:account', fillChrome);   // sign in / out
   }
 
   /* Inject config-driven bits (phones, address, socials, year, links). */
@@ -909,6 +993,53 @@ const DARAK = (function () {
     });
     document.querySelectorAll('[data-cfg-year]').forEach(el => {
       el.textContent = new Date().getFullYear();
+    });
+
+    /* HOW LONG DARAK HAS BEEN TRADING -- counted, never typed.
+
+       The headline used to read "twenty years in New Cairo, fifteen inside
+       Madinaty". It was true when it was written and wrong by two years and
+       one year by the time anybody read it back, because 2004 and 2010 move
+       further away every January and a number typed into a page does not.
+       A visitor who spots a company getting its own age wrong does not then
+       trust its prices.
+
+       config.js holds the two founding years; the durations come from those
+       and from today. I18N.years() gets the Arabic agreement right for any
+       number, so this keeps reading properly as it climbs. */
+    /* The header's sign-in control. Signed out it offers the way in;
+       signed in it says who you are and goes to the right place, because a
+       button that still says "Sign in" after you have signed in is the
+       quickest way to make somebody think a site is broken. */
+    const signin = document.getElementById('signin-link');
+    if (signin && window.DARAK_ACCOUNT) {
+      const role = DARAK_ACCOUNT.role();
+      const ar = I18N.lang === 'ar';
+      const label = signin.querySelector('span');
+      if (role === 'owner') {
+        signin.href = 'owners.html';
+        if (label) label.textContent = ar ? 'منطقة المُلّاك' : 'My units';
+      } else if (role === 'staff') {
+        signin.href = 'staff.html';
+        if (label) label.textContent = ar ? 'أدوات الفريق' : 'Staff tools';
+      } else {
+        signin.href = 'owners.html';
+        if (label) label.textContent = ar ? 'تسجيل الدخول' : 'Sign in';
+      }
+      /* data-en would fight with what we just wrote the next time the
+         language is switched. */
+      if (label) label.removeAttribute('data-en');
+    }
+
+    document.querySelectorAll('[data-cfg-tenure]').forEach(el => {
+      const now = new Date().getFullYear();
+      const inCairo = now - Number(c.brand.founded);
+      const inMadinaty = now - Number(c.brand.madinaty_since);
+      el.textContent = I18N.lang === 'ar'
+        ? (I18N.years(inCairo) + ' في القاهرة الجديدة، منها ' +
+           I18N.num(inMadinaty) + ' داخل مدينتي')
+        : (I18N.years(inCairo) + ' in New Cairo, ' +
+           inMadinaty + ' of them inside Madinaty');
     });
 
     // Offices
@@ -1086,6 +1217,7 @@ const DARAK = (function () {
     card, esc, plain, prose, matches, search, effectivePrice, priceOf, priceAxis, countBy,
     photoUrl, photoCount, photoTotal, photos, cdn, offerText, galleryMarkup,
     renderPhotos,
+    stageLabel, stageNote, stageTone,
     unitTitle, builtTitle,
     PHOTO_SIZE, PLACEHOLDER,
     countIf, priceBounds, areaBounds, BEDS_PLUS, fillSelect, toast,

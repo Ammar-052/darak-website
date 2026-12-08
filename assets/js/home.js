@@ -113,9 +113,16 @@
   function renderStats() {
     const box = $('[data-stats]');
     if (!box) return;
-    box.innerHTML = DARAK.cfg().stats.map(s =>
-      '<div class="stat"><b>' + DARAK.esc(s.value) + '</b><span>' +
-      DARAK.esc(I18N.lang === 'ar' ? s.label_ar : s.label_en) + '</span></div>').join('');
+    box.innerHTML = DARAK.cfg().stats.map(s => {
+      /* A value of 'auto_listings' is filled from the catalogue rather than
+         from config, so the number on the homepage is the number of units
+         actually published -- today and after every import. */
+      const value = s.value === 'auto_listings'
+        ? I18N.num((DARAK.data().properties || []).length)
+        : s.value;
+      return '<div class="stat"><b>' + DARAK.esc(value) + '</b><span>' +
+        DARAK.esc(I18N.lang === 'ar' ? s.label_ar : s.label_en) + '</span></div>';
+    }).join('');
   }
 
   /* ---------------------------- services ------------------------------- */

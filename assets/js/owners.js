@@ -32,39 +32,51 @@
               : (u.photos + ' photo' + (u.photos === 1 ? '' : 's') + ' attached'))
       : (ar() ? 'بدون صور' : 'no photographs');
 
-    /* "sent" means the owner reached the WhatsApp hand-off, not that we have
-       replied. Claiming more than that would be a lie the page cannot back
-       up — nothing here can see our inbox. */
-    const state = u.sent
-      ? '<span class="badge badge--light">' + (ar() ? 'وصلت إلينا' : 'Received by us') + '</span>'
-      : '<span class="badge badge--light" title="' +
-          (ar() ? 'لم يُوصَّل بعد مستقبِل للطلبات، فالنسخة محفوظة هنا. أرسلها على واتساب لتصل إلينا.'
-                : 'No lead destination is connected yet, so the copy is here. Send it on WhatsApp to reach us.') + '">' +
-          (ar() ? 'محفوظة على هذا الجهاز' : 'Saved on this device') + '</span>';
+    /* The stage, not the delivery. An owner needs to know whether their flat
+       is actually on the site, and "we got your message" is not that.
+       account.js keeps the stage; only Darak can move it past 'sent'. */
+    const stage = A.stageOf(u);
+    const badge =
+      '<span class="badge badge--stage badge--' + stage + '">' +
+        DARAK.esc(DARAK.stageLabel(stage)) + '</span>';
+
+    const decided = u.decided_at && !isNaN(new Date(u.decided_at))
+      ? I18N.date(u.decided_at) : '';
 
     return '' +
-      '<article class="myunit">' +
+      '<article class="myunit myunit--' + stage + '">' +
         '<div class="myunit__head">' +
           '<span class="myunit__ref">' + DARAK.esc(u.ref) + '</span>' +
-          state +
+          badge +
         '</div>' +
         (u.summary ? '<p class="myunit__sum">' + DARAK.esc(u.summary) + '</p>' : '') +
+        '<p class="myunit__stage">' + DARAK.esc(DARAK.stageNote(stage)) + '</p>' +
+        /* Whatever Darak wrote when they decided. For a declined request this
+           is the whole point of the card. */
+        (u.note
+          ? '<p class="myunit__why"><b>' +
+              (ar() ? 'من دارك' : 'From Darak') + ':</b> ' +
+              DARAK.esc(u.note) + '</p>'
+          : '') +
         '<div class="myunit__meta">' +
-          (dateText ? '<span>' + DARAK.icon('calendar') + dateText + '</span>' : '') +
+          (dateText ? '<span>' + DARAK.icon('calendar') +
+            (ar() ? 'أُرسِل ' : 'sent ') + dateText + '</span>' : '') +
+          (decided ? '<span>' + DARAK.icon('check') +
+            (ar() ? 'تمّت المراجعة ' : 'reviewed ') + decided + '</span>' : '') +
           '<span>' + DARAK.icon('camera') + photos + '</span>' +
         '</div>' +
         '<div class="myunit__acts">' +
           '<a class="btn btn--sm btn--wa" target="_blank" rel="noopener" href="' +
             DARAK.waLink(waText(u)) + '">' + DARAK.icon('whatsapp') +
-            (ar() ? 'اسأل عن هذه الوحدة' : 'Ask about this one') + '</a>' +
+            (ar() ? 'اسأل عن هذا الطلب' : 'Ask about this one') + '</a>' +
         '</div>' +
       '</article>';
   }
 
   function waText(u) {
     return ar()
-      ? ('مرحباً، بخصوص وحدتي المدرجة لديكم، الكود ' + u.ref + '.')
-      : ('Hello, about the unit I listed with you, reference ' + u.ref + '.');
+      ? ('مرحباً، بخصوص طلب إدراج وحدتي، الكود ' + u.ref + '.')
+      : ('Hello, about my request to list a unit, reference ' + u.ref + '.');
   }
 
   function empty() {
@@ -212,7 +224,7 @@
 
     $('#owner-forget').addEventListener('click', function () {
       const sure = window.confirm(ar()
-        ? 'سيُمسح سجل وحداتك من هذا الجهاز. وحداتك تبقى لدينا. متابعة؟'
+        ? 'سيُمسح سجل طلباتك من هذا الجهاز. الطلبات التي وصلتنا تبقى لدينا. متابعة؟'
         : 'This erases your record of these units from this device. We still have them. Continue?');
       if (!sure) return;
       A.forgetUnits();

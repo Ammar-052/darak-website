@@ -23,13 +23,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-08.26">
+<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-08.32">
 <title data-en="Owner area | Darak">منطقة المُلّاك | دارك</title>
-<meta name="description" content="منطقة المُلّاك في دارك: تابع وحداتك المدرجة، أضف وحدة جديدة، وأرسل صوراً إضافية لمستشارك.">
+<meta name="description" content="منطقة المُلّاك في دارك: تابع طلبات الإدراج التي أرسلتها وأين وصل كل طلب، أرسل طلباً جديداً، وأضف صوراً لمستشارك.">
 <link rel="canonical" href="https://ammar-052.github.io/darak-website/owners.html">
 <meta name="robots" content="noindex, follow">
 <meta property="og:title" content="منطقة المُلّاك | دارك">
-<meta property="og:description" content="منطقة المُلّاك في دارك: تابع وحداتك المدرجة، أضف وحدة جديدة، وأرسل صوراً إضافية لمستشارك.">
+<meta property="og:description" content="منطقة المُلّاك في دارك: تابع طلبات الإدراج التي أرسلتها وأين وصل كل طلب، أرسل طلباً جديداً، وأضف صوراً لمستشارك.">
 <meta property="og:url" content="https://ammar-052.github.io/darak-website/owners.html">
 </head>
 <body>
@@ -106,6 +106,13 @@
     </nav>
     <div class="header__cta">
       <a class="btn btn--ghost btn--sm btn--hideable" href="add-property.html" data-en="List your unit">أضف عقارك</a>
+      <!-- The way in to the owner area and the staff tools. It used to be
+           in the footer and in a strip at the bottom of the homepage, which
+           is the same as not being there -- somebody who knew the pages
+           existed still could not find them. A door nobody can see is not a
+           door. ui.js keeps the label in step with who is signed in. -->
+      <a class="btn btn--ghost btn--sm btn--hideable" id="signin-link" href="owners.html">
+        <i data-icon="user"></i><span data-en="Sign in">تسجيل الدخول</span></a>
       <a class="btn btn--sm" data-cfg-tel href="tel:"><i data-icon="phone"></i><span data-en="Call now">اتصل الآن</span></a>
       <button class="burger" type="button" data-drawer-open aria-label="القائمة"><span></span></button>
     </div>
@@ -142,8 +149,8 @@
       <a class="btn btn--wa btn--block" data-cfg-wa="" href="#" target="_blank" rel="noopener"><i data-icon="whatsapp"></i><span data-en="WhatsApp">واتساب</span></a>
     </div>
     <div class="drawer__doors">
-      <a href="owners.html" data-en="Owner area — your units">منطقة المُلّاك — وحداتك</a>
-      <a href="staff.html" data-en="Darak team">فريق دارك</a>
+      <a href="owners.html"><i data-icon="user"></i><span data-en="Owner area — your requests">منطقة المُلّاك — طلباتك</span></a>
+      <a href="staff.html"><i data-icon="keys"></i><span data-en="Darak team">فريق دارك</span></a>
     </div>
 
   </div>
@@ -157,7 +164,7 @@
         <span data-en="Owners">منطقة المُلّاك</span>
       </nav>
       <h1 data-en="The owner area">منطقة المُلّاك</h1>
-      <p data-en="Your units with us, and everything needed to add another.">وحداتك المدرجة معنا، وكل ما يلزم لإضافة وحدة أخرى.</p>
+      <p data-en="Your requests to list, where each one has got to, and everything needed to send another.">طلبات الإدراج التي أرسلتها، وأين وصل كل طلب، وكل ما يلزم لإرسال طلب آخر.</p>
     </div>
   </div>
 
@@ -169,12 +176,21 @@
         <div class="gate__grid">
           <div class="gate__intro">
             <h2 data-en="What this area is for">ما هذه المنطقة</h2>
-            <p data-en="If you have sent us a unit, this is where you find it again: what you sent, when, the reference to quote, and the consultant handling it. You can add another unit or send more photographs from here.">إن كنت قد أرسلت إلينا وحدة، فهنا تجدها مرة أخرى: ما أرسلته، ومتى، والكود الذي تذكره عند التواصل، والمستشار المسؤول. ومن هنا أيضاً تضيف وحدة أخرى أو ترسل صوراً إضافية.</p>
+            <p data-en="If you have sent us a unit, this is where you find it again: what you sent, when, the reference to quote, and — the part that matters — whether Darak has checked it yet. You can send another or add photographs from here.">إن كنت قد أرسلت إلينا وحدة، فهنا تجدها مرة أخرى: ما أرسلته، ومتى، والكود الذي تذكره عند التواصل، والمستشار المسؤول. ومن هنا أيضاً تضيف وحدة أخرى أو ترسل صوراً إضافية.</p>
             <ul class="ticks">
-              <li><i data-icon="checkcircle"></i><span data-en="See every unit you have listed with us">تابع كل وحدة أدرجتها معنا</span></li>
-              <li><i data-icon="checkcircle"></i><span data-en="Send more photographs to a unit already with us">أرسل صوراً إضافية لوحدة سبق إدراجها</span></li>
+              <li><i data-icon="checkcircle"></i><span data-en="See where each request has got to">تابع أين وصل كل طلب أرسلته</span></li>
+              <li><i data-icon="checkcircle"></i><span data-en="Send more photographs for a unit already with us">أرسل صوراً إضافية لوحدة سبق إرسالها</span></li>
               <li><i data-icon="checkcircle"></i><span data-en="Reach the consultant handling your unit directly">تواصل مباشرة مع المستشار المسؤول عن وحدتك</span></li>
             </ul>
+            <h2 class="u-mt2" id="owner-howitworks" data-en="A request is not a listing">طلب الإدراج ليس إعلاناً</h2>
+            <p data-en="Filling in the form tells us about your unit. It does not put it on the site, and we would not want it to — everything published here carries Darak’s name, so a person has to stand behind it first.">ملء النموذج يُعرّفنا بوحدتك، ولا يضعها على الموقع، ولا نريد له أن يفعل — كل ما يُنشَر هنا يحمل اسم دارك، فلا بدّ أن يقف خلفه إنسان.</p>
+            <ol class="steps">
+              <li data-en="You send the request. We have your description, your photographs and your number.">تُرسِل الطلب. يصلنا وصفك وصورك ورقمك.</li>
+              <li data-en="A consultant calls you, and usually visits: that the unit is yours to sell or let, the area, the finishing, the papers, and a price that will actually sell.">يتصل بك مستشار، وغالباً يزور الوحدة: أنها ملكك للبيع أو الإيجار، والمساحة، والتشطيب، والأوراق، وسعر يبيع فعلاً.</li>
+              <li data-en="Darak approves it — or tells you why not, which happens and is not an insult.">توافق دارك — أو تقول لك لماذا لا، وهذا يحدث وليس إهانة.</li>
+              <li data-en="Only then does it appear on the site, and the card above says so.">عندئذ فقط تظهر على الموقع، وتقول لك البطاقة أعلاه ذلك.</li>
+            </ol>
+
             <div class="note note--plain">
               <strong data-en="Read this first">اقرأ هذا أولاً</strong>
               <p data-en="Your units are kept in this browser, on this device — not in an account on our servers, because this site has none. Open the site on another phone and this area starts empty. Nothing here is private to us, and nothing is sent anywhere when you sign in.">وحداتك محفوظة داخل هذا المتصفّح على هذا الجهاز — وليست في حساب على خوادمنا، لأن هذا الموقع بلا خادم. إن فتحت الموقع من هاتف آخر ستجد هذه المنطقة فارغة. لا شيء هنا محفوظ لدينا، ولا يُرسل شيء عند تسجيل الدخول.</p>
@@ -192,20 +208,25 @@
 
             <label class="field">
               <span data-en="Your name (optional)">اسمك (اختياري)</span>
-              <input type="text" name="name" autocomplete="name" placeholder="محمد عبد الله">
+              <input class="input" type="text" name="name" autocomplete="name" placeholder="محمد عبد الله">
             </label>
 
             <label class="field">
               <span data-en="Mobile number">رقم الموبايل</span>
-              <input type="tel" name="phone" inputmode="tel" autocomplete="tel"
-                     placeholder="01xxxxxxxxx" required>
-              <small class="field__err" data-err hidden></small>
+              <input class="input" type="tel" name="phone" inputmode="tel" autocomplete="tel"
+                     dir="ltr" placeholder="01xxxxxxxxx" required>
+              <small class="err" data-err hidden></small>
             </label>
 
             <button class="btn btn--lg btn--block" type="submit" data-en="Open my area">ادخل إلى منطقتي</button>
 
             <p class="u-small u-muted u-mb0" data-en="Haven't listed a unit yet?">لم تُدرج وحدة بعد؟</p>
             <a class="arrowlink" href="add-property.html"><span data-en="List your first unit">أدرج وحدتك الأولى</span><i data-icon="arrow"></i></a>
+
+            <p class="gate__other">
+              <span data-en="Work at Darak?">تعمل في دارك؟</span>
+              <a href="staff.html" data-en="Staff tools">أدوات الفريق</a>
+            </p>
           </form>
         </div>
       </div>
@@ -224,7 +245,7 @@
           </div>
         </div>
 
-        <h2 class="section__title" data-en="Your units">وحداتك</h2>
+        <h2 class="section__title" data-en="Your requests">طلباتك</h2>
         <div id="owner-units"></div>
 
         <div class="split split--tight u-mt3">
@@ -313,15 +334,15 @@
   <i data-icon="whatsapp"></i><span data-en="Chat with us">تحدّث معنا</span>
 </a>
 
-<script src="assets/js/config.js?v=2026-12-08.26"></script>
-<script src="assets/js/i18n.js?v=2026-12-08.26"></script>
-<script src="assets/js/content.js?v=2026-12-08.26"></script>
-<script src="assets/js/data.js?v=2026-12-08.26"></script>
-<script src="assets/js/extras.js?v=2026-12-08.26"></script>
-<script src="assets/js/ui.js?v=2026-12-08.26"></script>
-<script src="assets/js/photos.js?v=2026-12-08.26"></script>
-<script src="assets/js/leads.js?v=2026-12-08.26"></script>
-<script src="assets/js/account.js?v=2026-12-08.26"></script>
-<script src="assets/js/owners.js?v=2026-12-08.26"></script>
+<script src="assets/js/config.js?v=2026-12-08.32"></script>
+<script src="assets/js/i18n.js?v=2026-12-08.32"></script>
+<script src="assets/js/content.js?v=2026-12-08.32"></script>
+<script src="assets/js/data.js?v=2026-12-08.32"></script>
+<script src="assets/js/extras.js?v=2026-12-08.32"></script>
+<script src="assets/js/ui.js?v=2026-12-08.32"></script>
+<script src="assets/js/photos.js?v=2026-12-08.32"></script>
+<script src="assets/js/leads.js?v=2026-12-08.32"></script>
+<script src="assets/js/account.js?v=2026-12-08.32"></script>
+<script src="assets/js/owners.js?v=2026-12-08.32"></script>
 </body>
 </html>

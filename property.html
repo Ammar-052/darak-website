@@ -30,7 +30,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-08.26">
+<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-08.32">
 </head>
 <body class="has-mobilebar">
 <a class="skip-link" href="#main" data-en="Skip to content">تجاوز إلى المحتوى</a>
@@ -106,6 +106,13 @@
     </nav>
     <div class="header__cta">
       <a class="btn btn--ghost btn--sm btn--hideable" href="add-property.html" data-en="List your unit">أضف عقارك</a>
+      <!-- The way in to the owner area and the staff tools. It used to be
+           in the footer and in a strip at the bottom of the homepage, which
+           is the same as not being there -- somebody who knew the pages
+           existed still could not find them. A door nobody can see is not a
+           door. ui.js keeps the label in step with who is signed in. -->
+      <a class="btn btn--ghost btn--sm btn--hideable" id="signin-link" href="owners.html">
+        <i data-icon="user"></i><span data-en="Sign in">تسجيل الدخول</span></a>
       <a class="btn btn--sm" data-cfg-tel href="tel:"><i data-icon="phone"></i><span data-en="Call now">اتصل الآن</span></a>
       <button class="burger" type="button" data-drawer-open aria-label="القائمة"><span></span></button>
     </div>
@@ -142,8 +149,8 @@
       <a class="btn btn--wa btn--block" data-cfg-wa="" href="#" target="_blank" rel="noopener"><i data-icon="whatsapp"></i><span data-en="WhatsApp">واتساب</span></a>
     </div>
     <div class="drawer__doors">
-      <a href="owners.html" data-en="Owner area — your units">منطقة المُلّاك — وحداتك</a>
-      <a href="staff.html" data-en="Darak team">فريق دارك</a>
+      <a href="owners.html"><i data-icon="user"></i><span data-en="Owner area — your requests">منطقة المُلّاك — طلباتك</span></a>
+      <a href="staff.html"><i data-icon="keys"></i><span data-en="Darak team">فريق دارك</span></a>
     </div>
 
   </div>
@@ -238,14 +245,14 @@
   <i data-icon="whatsapp"></i><span data-en="Chat with us">تحدّث معنا</span>
 </a>
 
-<script src="assets/js/config.js?v=2026-12-08.26"></script>
-<script src="assets/js/i18n.js?v=2026-12-08.26"></script>
-<script src="assets/js/content.js?v=2026-12-08.26"></script>
-<script src="assets/js/data.js?v=2026-12-08.26"></script>
-<script src="assets/js/extras.js?v=2026-12-08.26"></script>
-<script src="assets/js/account.js?v=2026-12-08.26"></script>
-<script src="assets/js/ui.js?v=2026-12-08.26"></script>
-<script src="assets/js/leads.js?v=2026-12-08.26"></script>
-<script src="assets/js/property.js?v=2026-12-08.26"></script>
+<script src="assets/js/config.js?v=2026-12-08.32"></script>
+<script src="assets/js/i18n.js?v=2026-12-08.32"></script>
+<script src="assets/js/content.js?v=2026-12-08.32"></script>
+<script src="assets/js/data.js?v=2026-12-08.32"></script>
+<script src="assets/js/extras.js?v=2026-12-08.32"></script>
+<script src="assets/js/account.js?v=2026-12-08.32"></script>
+<script src="assets/js/ui.js?v=2026-12-08.32"></script>
+<script src="assets/js/leads.js?v=2026-12-08.32"></script>
+<script src="assets/js/property.js?v=2026-12-08.32"></script>
 </body>
 </html>

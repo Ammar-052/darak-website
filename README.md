@@ -217,6 +217,38 @@ Descriptions live one per listing in `assets/data/desc/`. The whole set is
 3.6 MB and only the unit page ever needs one, so pages that merely list
 properties do not download text they will not show.
 
+### Using your own photograph for a page
+
+Every picture on the site is one of Darak's own listing photographs, chosen
+automatically by `tools/build-data.py`. That is right for most of them, but a
+few slots want a particular picture — the first gate of Madinaty, the office,
+the team — and no listing in the catalogue contains one.
+
+To use your own, put the file in `assets/img/` and name it in the
+`own_photos` block of `assets/js/config.js`:
+
+```js
+own_photos: {
+  why: {
+    src: 'assets/img/madinaty-gate.jpg',
+    alt_ar: 'البوابة الأولى لمدينتي',
+    alt_en: 'The first gate of Madinaty'
+  }
+},
+```
+
+Nothing else changes — no code to edit and no build to re-run. The slots are
+`hero`, `why`, `about`, `contact`, `sell`, `browse`, `owners`, `services` and
+`lost`; `config.js` says where each one appears.
+
+If the file is missing or the name is misspelt the automatic photograph takes
+over again, so a mistake here can never leave a broken image on the site.
+
+**Use photographs Darak actually owns.** A picture lifted off a developer's
+site, a portal or someone's blog is their copyright, and this is a commercial
+site trading under a real company name. Darak photographs Madinaty every day;
+those are the ones to use.
+
 ### Checking the photos still work
 
 `python tools/check-photos.py` asks Property Finder's CDN for a spread of
@@ -377,6 +409,60 @@ When the build reports a new one:
 4. Re-run `python tools/build-data.py`.
 
 ---
+
+## 4e. A request is not a listing
+
+An owner filling in `add-property.html` has made an **application**. It is
+their own account of their own flat: the area, the price they hope for,
+whether it is even theirs to sell. Nothing checks any of it.
+
+A **listing** is what appears on the site under Darak's name after somebody
+at Darak has called the owner, usually visited the unit, confirmed the price
+and the papers, and published it.
+
+Those are two different things, and blurring them is the expensive kind of
+mistake. An owner who reads "your units listed with us" over something nobody
+has looked at will tell a buyer their flat is on Darak's site. It is not, and
+the claim has Darak's name on it.
+
+### The five stages
+
+Every request carries a stage. `assets/js/account.js` defines them and
+`assets/js/ui.js` holds the one wording the owner area and the staff queue
+both use, so the two can never describe the same unit differently.
+
+| stage | what it means | who can set it |
+|---|---|---|
+| `draft` | filled in, nothing left the device | the form |
+| `sent` | the request reached Darak | the form |
+| `checking` | a consultant is verifying it | **staff only** |
+| `listed` | checked, confirmed, published | **staff only** |
+| `declined` | not accepted, with the reason | **staff only** |
+
+`setStage()` returns `null` for the bottom three unless `role()` is `'staff'`.
+That is not security — nothing in a static site can be — but it does mean no
+code path an owner can reach marks their own unit verified, and that is the
+distinction that actually matters. The real approval is still a person at
+Darak publishing the listing, and publishing needs push access to the
+repository.
+
+### Where the approval happens
+
+`staff.html` → **Requests waiting on you**. Each one gets *Start checking*,
+*Approve* or *Decline*; declining will not go through without a reason, which
+is shown to the owner on their own card. Approving records the decision — it
+does not publish. Publishing is still `admin.html`, then a commit.
+
+The queue reads from `localStorage` in the browser it is opened in, so it is
+one person's worklist, not a shared inbox. The page says so, because an empty
+list must not be mistaken for "nobody is waiting".
+
+### If this moves to a real backend
+
+The stage belongs on the server, set by an authenticated staff account, and
+the owner's area should fetch it rather than read it locally. Section 5C has
+the note on Supabase. Until then, the honest limit is the one the pages state:
+these records live in the browser that made them.
 
 ## 5. Where enquiries go
 

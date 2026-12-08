@@ -146,6 +146,70 @@ window.DARAK_ACCOUNT = (function () {
   }
 
   /** Record a submission. Called from leads.js; safe to call twice. */
+  /* ===================== A REQUEST IS NOT A LISTING ====================
+
+     Filling in the form is an APPLICATION. It is the owner's account of
+     their own unit and nobody at Darak has seen it yet. It becomes a
+     LISTING only after one of Darak's consultants has checked the unit,
+     confirmed the price and the papers with the owner, and published it.
+
+     Those are two different things and the site must never blur them. An
+     owner who reads "your units listed with us" over something nobody has
+     looked at will believe their flat is on the site when it is not, and
+     will say so to a buyer. That is Darak's name on a claim Darak never
+     made.
+
+     So every record carries a stage, and only two of them can be reached
+     without Darak:
+
+       draft     the form was filled in but nothing left this device
+       sent      the request reached Darak
+       ----------------------------------------------------------------
+       checking  a consultant is verifying the unit          (staff only)
+       listed    checked, confirmed, and published           (staff only)
+       declined  not accepted, with the reason               (staff only)
+
+     setStage() refuses anything below the line unless role() is 'staff'.
+     That is not security -- nothing in a static site can be -- but it does
+     mean no code path reachable by an owner can mark their own unit
+     verified, which is the distinction that actually matters here. The
+     real approval is still a person at Darak publishing the listing, and
+     publishing needs push access to the repository.
+     ================================================================== */
+  const STAGES = ['draft', 'sent', 'checking', 'listed', 'declined'];
+  const STAFF_STAGES = ['checking', 'listed', 'declined'];
+
+  /** The stage of a record, migrating anything stored before stages existed. */
+  function stageOf(u) {
+    if (!u) return 'draft';
+    if (u.stage && STAGES.indexOf(u.stage) >= 0) return u.stage;
+    return u.sent ? 'sent' : 'draft';     // records written by older versions
+  }
+
+  /**
+   * Move a request to a new stage. Returns the updated record, or null if
+   * the ref is unknown or the stage is one only Darak may set.
+   *
+   * @param {string} ref    the D-XXXXXX reference
+   * @param {string} stage  one of STAGES
+   * @param {string} [note] why -- required in spirit for 'declined'
+   */
+  function setStage(ref, stage, note) {
+    if (STAGES.indexOf(stage) < 0) return null;
+    if (STAFF_STAGES.indexOf(stage) >= 0 && role() !== 'staff') return null;
+    const list = allUnits();
+    const rec = list.filter(u => u.ref === ref)[0];
+    if (!rec) return null;
+    rec.stage = stage;
+    rec.note = note || '';
+    rec.decided_at = new Date().toISOString();
+    rec.decided_by = (who() && who().name) || 'Darak';
+    if (stage === 'sent' || stage === 'listed') rec.sent = true;
+    set(KEY_UNITS, JSON.stringify(list));
+    announce();
+    return rec;
+  }
+
   function rememberUnit(entry) {
     if (!entry || !entry.phone) return null;
     const list = allUnits();
@@ -156,7 +220,9 @@ window.DARAK_ACCOUNT = (function () {
       at: new Date().toISOString(),
       summary: entry.summary || '',
       photos: Number(entry.photos) || 0,
-      sent: !!entry.sent
+      sent: !!entry.sent,
+      /* Never higher than 'sent'. Only Darak moves it past that. */
+      stage: entry.sent ? 'sent' : 'draft'
     };
     list.unshift(rec);
     // A browser is not a filing cabinet. Fifty is far more than any owner
@@ -273,6 +339,8 @@ window.DARAK_ACCOUNT = (function () {
     role: role, who: who, available: available,
     signInOwner: signInOwner, signInStaff: signInStaff, signOut: signOut,
     rememberUnit: rememberUnit, unitsFor: unitsFor, allUnits: allUnits,
+    stageOf: stageOf, setStage: setStage,
+    STAGES: STAGES, STAFF_STAGES: STAFF_STAGES,
     forgetUnits: forgetUnits, makeRef: makeRef,
     phoneKey: phoneKey, digits: digits, validPhone: validPhone,
     require: require, sha256: sha256
