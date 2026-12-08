@@ -8,3 +8,4 @@ desktop.ini
 # Never commit real credentials. If you add a secrets file, keep it here.
 *.local
 .env
+harvest/
