@@ -1,5 +1,10 @@
 # -*- coding: utf-8 -*-
-"""Generate assets/js/data.js from Darak's own Property Finder export.
+"""Generate assets/js/data.js from Darak's own Property Finder adverts.
+
+The input is not an export Darak gave us. It was read off their public
+broker profile at propertyfinder.eg/en/broker/darak-madinaty-4316 on
+8 December 2026 -- their own adverts, in both languages, as any visitor
+to that profile sees them. See README section 3a.
 
     python tools/build-data.py
 

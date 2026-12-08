@@ -60,8 +60,10 @@ darak-website/
 │   ├── filter-check.html  Open this in a browser to check the search
 │   └── filter-check.js    The filter rules, implemented a second time
 ├── tools/
-│   ├── build-data.py      Rebuilds data.js from the Property Finder export
+│   ├── build-data.py      Rebuilds data.js from the harvested PF adverts
 │   ├── check-photos.py    Asks the CDN whether the photos still serve
+│   ├── listing-sources.py Rewrites the source list below (§ 3a)
+│   ├── listing-sources.tsv Every listing, with the advert it came from
 │   └── set-passcode.py    Sets the staff passcode (§ 4c)
 └── bump-version.py        Re-stamps every ?v= so nobody gets a stale script
 ```
@@ -135,8 +137,9 @@ Giza. None of them is this company.
 - **Working hours are still unconfirmed** — the one value on the site that no
   profile backs up.
 - The Madinaty background text on `about.html` is written from public
-  information and carries a reminder note on the page — review it, then delete
-  the note (search for `dev-note`).
+  information, not from Darak. The note that used to say so **on the page**
+  is gone (it was addressed to you and customers were reading it); this
+  line and § 9 are now the only reminder. Still unconfirmed.
 - Client testimonials are **empty on purpose** (`data.js` → `testimonials: []`).
   Paste in real Google or Facebook reviews and the section appears by itself.
   No fake reviews were written.
@@ -155,6 +158,67 @@ point `brand.logo` at it in `config.js`. A vector file will always beat a
 
 The site palette is sampled from that same artwork: black `#0B0B0D`, gold
 `#C9992F`, with the gradient's highlight `#F2DC86` and bronze `#6F5416`.
+
+---
+
+## 3a. Where the listings came from, and how to check one
+
+Not a Google search, and nothing written by us. All 901 are **Darak's own
+adverts**, read on 8 December 2026 off Darak's own public broker profile, in
+both languages:
+
+> **https://www.propertyfinder.eg/en/broker/darak-madinaty-4316**
+
+That profile is headed "Darak Madinaty", counts 909 active listings and 14
+agents, gives the Craft Zone office, and answers on +20 114 000 9810 — the
+number on this site. Every advert names a Darak agent, which is why the cards
+here do. Darak did not export a file and hand it over; this is their own
+shop window, read as any visitor sees it.
+
+**What Property Finder is.** A property *portal* — a website and a phone app
+where estate agencies pay to advertise and buyers search, in the same business
+as OLX, Aqarmap, Bayut and Nawy. It is **not** an agency, **not** a government
+register, and it does **not** check prices: an agency's own staff type each
+advert in. So every figure imported here is *Darak's claim on that date*, not
+a verified fact — which is the whole reason § 4d exists.
+
+### Every one of the 901, with its link
+
+`tools/listing-sources.tsv` has one row per listing: the Property Finder id,
+the reference Darak's staff typed, the agent who placed it, what it asks, and
+the URL. Open it in Excel and sort by price to see what the import contained.
+Regenerate it with `python tools/listing-sources.py` after any re-harvest.
+
+A listing's `code` in `data.js` **is** its Property Finder id, so the row for
+anything on this site is one search in that file.
+
+### The 700,000-a-month flat, worked through
+
+| | |
+|---|---|
+| Listing id (`code`) | `98007558` |
+| Darak's own reference | `00YAS70000` |
+| Agent on the advert | Yasser Abdelhameed |
+| The advert | [apartment-for-rent-cairo-madinaty-madinaty-b10-98007558](https://www.propertyfinder.eg/en/plp/rent/apartment-for-rent-cairo-madinaty-madinaty-b10-98007558.html) |
+| What it asks | **700,000 EGP/month** — 140 m², 3 beds, 2 baths, furnished, B10 |
+
+Property Finder prints its own warning beside that price: **"This property
+costs 1500% more than the average"**, and **"Average Rent is 43,750 EGP"**.
+The advert is still live there. On this site it reads **price on request** —
+§ 4d withheld it, and the unit page says why.
+
+So the number is real in the sense that Darak published it, and wrong in the
+sense that nobody can let that flat for it. Both facts matter: the import was
+faithful, and faithful was not good enough.
+
+### The photographs
+
+The 10,285 photographs are the ones attached to those same adverts. They are
+**not copied into this repository** — every `<img>` points at Property
+Finder's CDN (`static.shared.propertyfinder.eg`), so Darak's own pictures are
+served from where Darak already put them. Nothing came from Google Images. The
+one photograph that is ours is `assets/img/madinaty-gate.webp`, which you
+supplied, and uploads made through `admin.html`.
 
 ---
 
@@ -211,7 +275,8 @@ office has actually agreed — they are a public promise.
 
 ### Why there are two catalogue files
 
-`assets/js/data.js` is **generated** from Darak's Property Finder export by
+`assets/js/data.js` is **generated** from the harvested Property Finder
+adverts (§ 3a) by
 `python tools/build-data.py`. Anything you type into it is lost the next time
 that runs. `assets/js/extras.js` is the hand-written half and is never
 generated — new listings, plus `overrides` that change one field of an
@@ -457,7 +522,8 @@ Darak's pricing. The thresholds are `OUTLIER_HIGH` and `OUTLIER_LOW` in
 
 When the build reports a new one:
 
-1. Open the listing on Property Finder and read what the advert says.
+1. Open the listing on Property Finder and read what the advert says. Its
+   URL is in `tools/listing-sources.tsv`, keyed by the listing code (§ 3a).
 2. If the price is real, note it and raise the threshold, or record the
    listing so the guard stops flagging it.
 3. If it is a typo, ask the agent for the real figure and put it in

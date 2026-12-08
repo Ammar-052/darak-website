@@ -2,8 +2,12 @@
    DARAK -- PROPERTY DATA
 
    GENERATED FILE. Do not hand-edit: run  python tools/build-data.py
-   Source: Darak's own listings exported from their Property Finder
-   broker profile (#4316), both languages.
+   Source: Darak's own adverts, read off their public Property Finder
+   broker profile -- "Darak Madinaty", #4316 -- in both languages on
+   8 December 2026. Darak did not hand over a file and nothing here was
+   written by us: every listing on this site is an advert Darak had
+   already published under their own name. README section 3a has the
+   links and says how to re-check any single one of them.
 
    To add a listing of your own, or to put an offer on one of these, use
    admin.html -- it writes assets/js/extras.js, which loads after this
