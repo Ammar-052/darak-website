@@ -180,7 +180,9 @@ const DARAK = (function () {
   }
 
   function waAboutProperty(p) {
-    const title = I18N.pick(p, 'title') || '';
+    // the same title the customer is looking at, so the office knows which
+    // card they tapped (hoisted: unitTitle is declared further down)
+    const title = unitTitle(p);
     // Absolute link, resolved against the current page so it also works from
     // a sub-folder (e.g. a GitHub Pages project site).
     let href;
@@ -264,6 +266,52 @@ const DARAK = (function () {
       '</div>';
   }
 
+  /* ============================ UNIT TITLE ==============================
+     Property Finder stores a title in both languages, but the agents only
+     ever typed one: 806 of the 901 imported listings carry the SAME Arabic
+     sentence in title_en, and 37 carry a Latin one in title_ar. Printing
+     the field blindly means the English site is mostly Arabic.
+
+     So: use the stored title when it is actually in the language being
+     shown, try the other field when it happens to be, and otherwise build
+     one from the unit's own verified numbers. A built title states only
+     what the record already says -- type, size, bedrooms, area, city -- so
+     nothing is invented and nothing is machine-translated. */
+  function scriptOf(s) {
+    const ar = (String(s).match(/[؀-ۿ]/g) || []).length;
+    const la = (String(s).match(/[A-Za-z]/g) || []).length;
+    return ar > la ? 'ar' : (la > ar ? 'en' : null);
+  }
+
+  function builtTitle(p) {
+    const ar = I18N.lang === 'ar';
+    const bits = [];
+    const where = locationLine(p);
+    if (p.area) {
+      bits.push(ar ? (typeLabel(p.type) + ' ' + I18N.num(p.area) + ' م²')
+                   : (I18N.num(p.area) + ' m² ' + String(typeLabel(p.type)).toLowerCase()));
+    } else {
+      bits.push(typeLabel(p.type));
+    }
+    if (p.beds) {
+      bits.push(ar
+        ? (I18N.num(p.beds) + ' غرف')
+        : (p.beds + (p.beds === 1 ? ' bedroom' : ' bedrooms')));
+    }
+    if (where) bits.push(where);
+    return bits.join(ar ? ' — ' : ' — ');
+  }
+
+  function unitTitle(p) {
+    if (!p) return '';
+    const want = I18N.lang;
+    const mine = I18N.pick(p, 'title');
+    if (mine && scriptOf(mine) === want) return mine;
+    const other = want === 'ar' ? p.title_en : p.title_ar;
+    if (other && scriptOf(other) === want) return other;
+    return builtTitle(p);
+  }
+
   /* A deal the office is willing to do on this unit -- "take 200,000 off for
      cash", "furniture included". Hand-written in extras.js, never imported,
      so it only ever says what Darak actually offered. */
@@ -279,7 +327,7 @@ const DARAK = (function () {
   /* ========================= PROPERTY CARD ============================== */
   function card(p) {
     const url = propertyUrl(p.code);
-    const title = I18N.pick(p, 'title') || (typeLabel(p.type) + ' — ' + label(DATA().cities, p.city));
+    const title = unitTitle(p);
     const shots = photoCount(p);
 
     // spec chips: beds / baths / area / floor
@@ -846,6 +894,7 @@ const DARAK = (function () {
     propertyUrl, telLink, waLink, waAboutProperty, priceMarkup, purposeBadgeClass,
     card, esc, matches, search, effectivePrice, priceOf, priceAxis, countBy,
     photoUrl, photoCount, photoTotal, photos, offerText, galleryMarkup,
+    unitTitle, builtTitle,
     PHOTO_SIZE, PLACEHOLDER,
     countIf, priceBounds, areaBounds, BEDS_PLUS, fillSelect, toast,
     params, setParams, boot, initChrome, fillChrome

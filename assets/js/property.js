@@ -27,7 +27,7 @@
         '</div></div>';
     }
     const i = Math.min(activeImage, n - 1);
-    const title = esc(I18N.pick(p, 'title') || '');
+    const title = esc(DARAK.unitTitle(p));
     const total = DARAK.photoTotal(p);
     const more = total > n;
 
@@ -281,7 +281,7 @@
   /* -------------------------------- render ----------------------------- */
   function renderUnit(p) {
     const D = DARAK.data();
-    const title = I18N.pick(p, 'title');
+    const title = DARAK.unitTitle(p);
     const desc  = I18N.pick(p, 'desc');
 
     document.title = title + ' | ' + (I18N.lang === 'ar' ? 'دارك' : 'Darak');
@@ -421,7 +421,8 @@
 
     const shareBtn = document.querySelector('[data-share]');
     if (shareBtn) shareBtn.addEventListener('click', async () => {
-      const payload = { title: I18N.pick(p, 'title'), text: I18N.pick(p, 'title'), url: location.href };
+      const t = DARAK.unitTitle(p);
+      const payload = { title: t, text: t, url: location.href };
       if (navigator.share) { try { await navigator.share(payload); } catch (e) { /* cancelled */ } }
       else window.open(DARAK.waLink(payload.text + '\n' + location.href), '_blank', 'noopener');
     });

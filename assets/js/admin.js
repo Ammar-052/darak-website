@@ -271,12 +271,12 @@
       return;
     }
     const rows = queue.properties.map((p, i) =>
-      '<li><b>' + DARAK.esc(I18N.pick(p, 'title') || p.code) + '</b>' +
+      '<li><b>' + DARAK.esc(DARAK.unitTitle(p) || p.code) + '</b>' +
       '<span class="admin-note">' + t('إعلان جديد', 'new listing') + ' · ' + p.code + '</span>' +
       '<button type="button" data-q-x="p:' + i + '">&times;</button></li>').join('');
     const ovs = Object.keys(queue.overrides).map(code => {
       const base = DARAK.data().properties.find(p => String(p.code) === code);
-      return '<li><b>' + DARAK.esc((base && I18N.pick(base, 'title')) || code) + '</b>' +
+      return '<li><b>' + DARAK.esc((base && DARAK.unitTitle(base)) || code) + '</b>' +
         '<span class="admin-note">' + t('تعديل', 'change') + ' · ' + code + '</span>' +
         '<button type="button" data-q-x="o:' + code + '">&times;</button></li>';
     }).join('');
@@ -462,7 +462,7 @@
     const note = $('[data-editing]');
     note.hidden = false;
     note.textContent = t('تعدّل الآن: ', 'Now editing: ') +
-      (I18N.pick(p, 'title') || p.code) + ' · ' + p.code;
+      (DARAK.unitTitle(p) || p.code) + ' · ' + p.code;
     fillForm(); buildSelects(); buildAmenities(); render(); save();
   }
 
@@ -515,7 +515,7 @@
       host.innerHTML = hits.map((p, i) =>
         '<button type="button" class="admin-hit" data-hit="' + i + '">' +
         '<img src="' + DARAK.photoUrl(p, 0) + '" alt="">' +
-        '<span><b>' + DARAK.esc(I18N.pick(p, 'title') || '') + '</b>' +
+        '<span><b>' + DARAK.esc(DARAK.unitTitle(p) || '') + '</b>' +
         '<small>' + p.code + ' · ' + DARAK.esc(DARAK.locationLine(p)) + '</small></span>' +
         '</button>').join('');
       $$('[data-hit]', host).forEach(b => b.addEventListener('click',
