@@ -226,6 +226,10 @@
       label = I18N.t('total_price');
       big = I18N.money(p.price);
       if (p.price && p.area) sub = I18N.t('price_per_m') + ': ' + I18N.money(Math.round(p.price / p.area));
+      /* p.ask is set by the price guard in tools/build-data.py when the
+         imported figure cannot be right -- a slipped zero, or a down
+         payment in the price field. Publishing nothing is correct; leaving
+         the visitor to guess why is not. */
       rows = '<div><span>' + I18N.t('finishing') + '</span><b>' +
         esc(DARAK.label(DARAK.data().finishings, p.finishing) || '—') + '</b></div>';
     }
@@ -238,6 +242,10 @@
       '<div class="pricebox__label">' + label + '</div>' +
       '<div class="pricebox__big">' + big + '</div>' +
       '<div class="pricebox__sub">' + esc(sub) + '</div>' +
+      (p.ask ? '<p class="pricebox__ask">' + (I18N.lang === 'ar'
+        ? '\u0627\u0644\u0633\u0639\u0631 \u0627\u0644\u0645\u0646\u0634\u0648\u0631 \u0639\u0644\u0649 \u0627\u0644\u0645\u0646\u0635\u0627\u062a \u063a\u064a\u0631 \u0645\u0624\u0643\u0651\u062f \u0644\u0647\u0630\u0647 \u0627\u0644\u0648\u062d\u062f\u0629\u060c \u0648\u0644\u0627 \u0646\u0646\u0634\u0631 \u0631\u0642\u0645\u064b\u0627 \u0644\u0645 \u0646\u062a\u0623\u0643\u0651\u062f \u0645\u0646\u0647. \u062a\u0648\u0627\u0635\u0644 \u0645\u0639\u0646\u0627 \u0648\u0633\u0646\u0624\u0643\u0651\u062f \u0644\u0643 \u0627\u0644\u0633\u0639\u0631 \u0627\u0644\u062d\u0627\u0644\u064a.'
+        : 'The figure published for this unit elsewhere does not hold up, and we will not print a number we have not confirmed. Ask us and we will give you the current price.') +
+        '</p>' : '') +
       '<div class="pricebox__rows">' + rows +
         '<div><span>' + (I18N.lang === 'ar' ? 'التوافر' : 'Availability') + '</span><b>' + availability + '</b></div>' +
       '</div>' +

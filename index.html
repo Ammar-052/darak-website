@@ -27,7 +27,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-08.21">
+<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-08.24">
 
 <!-- Structured data. Every value below is taken from Darak's own public
      profiles (Property Finder #4316, Facebook /VillamadinatyDarak,
@@ -234,6 +234,11 @@
       <a class="btn btn--block" href="add-property.html" data-en="List your unit">أضف عقارك</a>
       <a class="btn btn--wa btn--block" data-cfg-wa="" href="#" target="_blank" rel="noopener"><i data-icon="whatsapp"></i><span data-en="WhatsApp">واتساب</span></a>
     </div>
+    <div class="drawer__doors">
+      <a href="owners.html" data-en="Owner area — your units">منطقة المُلّاك — وحداتك</a>
+      <a href="staff.html" data-en="Darak team">فريق دارك</a>
+    </div>
+
   </div>
 </div>
 
@@ -593,6 +598,34 @@
 </main>
 
 <!-- ============================== FOOTER =============================== -->
+<!-- Who this site is for. Most visitors want the first one and
+     should never have to think about the other two; the people who do
+     want them should not have to ask where they are. -->
+<section class="section section--tight doorstrip-wrap">
+  <div class="container">
+    <div class="doorstrip">
+      <a class="doorstrip__card doorstrip__card--main" href="properties.html">
+        <i data-icon="search"></i>
+        <h3 data-en="I am looking for a unit">أبحث عن وحدة</h3>
+        <p data-en="901 units in Madinaty and nearby, with the full numbers on every one. No sign-in, nothing in the way.">901 وحدة في مدينتي وما حولها، بكل الأرقام لكل وحدة. بلا تسجيل دخول ولا عوائق.</p>
+        <span class="doorstrip__go" data-en="Browse the units">تصفّح الوحدات</span>
+      </a>
+      <a class="doorstrip__card" href="owners.html">
+        <i data-icon="keys"></i>
+        <h3 data-en="I own a unit">أملك وحدة</h3>
+        <p data-en="List it, send photographs, and follow what you have with us.">أدرجها، أرسل الصور، وتابع ما لديك معنا.</p>
+        <span class="doorstrip__go" data-en="Owner area">منطقة المُلّاك</span>
+      </a>
+      <a class="doorstrip__card" href="staff.html">
+        <i data-icon="users"></i>
+        <h3 data-en="I work at Darak">أعمل في دارك</h3>
+        <p data-en="Add a listing, check the catalogue, run the tests.">أضف إعلاناً، راجع الكتالوج، شغّل الاختبارات.</p>
+        <span class="doorstrip__go" data-en="Staff tools">أدوات الفريق</span>
+      </a>
+    </div>
+  </div>
+</section>
+
 <footer class="site-footer">
   <div class="container">
     <div class="footer__grid">
@@ -643,11 +676,16 @@
     <div class="footer__bottom">
       <span>© <span data-cfg-year></span> <span data-cfg-legal></span>. <span data-en="All rights reserved.">جميع الحقوق محفوظة.</span></span>
       <span class="u-small" data-en="Prices and availability change daily — please confirm with a consultant.">الأسعار والتوافر تتغير يومياً — يُرجى التأكيد مع المستشار.</span>
-      <!-- The office's own tool for adding a unit, its photos and its
-           offer. Marked nofollow and noindex so it stays out of search
-           results; it writes a file, it does not expose anything. -->
-      <a class="footer__admin" href="admin.html" rel="nofollow"
-         data-en="Darak team — add or edit a unit">فريق دارك — إضافة أو تعديل وحدة</a>
+      <!-- The two doors that are not the public site. Both noindex: a
+           passcode box and an empty owner area have no business in search
+           results. admin.html is no longer linked directly — staff.html is
+           the way in, so there is one door to find rather than two. -->
+      <span class="footer__doors">
+        <a class="footer__door" href="owners.html" rel="nofollow"
+           data-en="Owner area">منطقة المُلّاك</a>
+        <a class="footer__door" href="staff.html" rel="nofollow"
+           data-en="Darak team">فريق دارك</a>
+      </span>
     </div>
   </div>
 </footer>
@@ -656,13 +694,14 @@
   <i data-icon="whatsapp"></i><span data-en="Chat with us">تحدّث معنا</span>
 </a>
 
-<script src="assets/js/config.js?v=2026-12-08.21"></script>
-<script src="assets/js/i18n.js?v=2026-12-08.21"></script>
-<script src="assets/js/content.js?v=2026-12-08.21"></script>
-<script src="assets/js/data.js?v=2026-12-08.21"></script>
-<script src="assets/js/extras.js?v=2026-12-08.21"></script>
-<script src="assets/js/ui.js?v=2026-12-08.21"></script>
-<script src="assets/js/leads.js?v=2026-12-08.21"></script>
-<script src="assets/js/home.js?v=2026-12-08.21"></script>
+<script src="assets/js/config.js?v=2026-12-08.24"></script>
+<script src="assets/js/i18n.js?v=2026-12-08.24"></script>
+<script src="assets/js/content.js?v=2026-12-08.24"></script>
+<script src="assets/js/data.js?v=2026-12-08.24"></script>
+<script src="assets/js/extras.js?v=2026-12-08.24"></script>
+<script src="assets/js/account.js?v=2026-12-08.24"></script>
+<script src="assets/js/ui.js?v=2026-12-08.24"></script>
+<script src="assets/js/leads.js?v=2026-12-08.24"></script>
+<script src="assets/js/home.js?v=2026-12-08.24"></script>
 </body>
 </html>

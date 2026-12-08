@@ -1,0 +1,141 @@
+/* =============================================================================
+   STAFF.HTML — the door to the listing tool
+   =============================================================================
+   Read the header of account.js. The passcode keeps a passer-by out of a form
+   that would only confuse them. It is not security: this is a static site, so
+   every line of its code reaches every visitor. What actually stops an
+   outsider publishing a listing is push access to the repository.
+
+   The page is worth more than the gate. It shows the catalogue as it stands
+   and, in particular, the listings whose price the build refused to publish —
+   because those are a job for a person, and a number nobody chases stays
+   wrong for ever.
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  const $ = (sel, root) => (root || document).querySelector(sel);
+  const A = window.DARAK_ACCOUNT;
+
+  const gate = $('#staff-gate');
+  const page = $('#staff-page');
+
+  function ar() { return I18N.lang === 'ar'; }
+
+  /* ----------------------------------------------------------------------
+     What is in the catalogue right now, counted from the data the page has
+     loaded rather than from a number typed into the HTML — a number typed
+     into the HTML is wrong the day after it is typed.
+     ------------------------------------------------------------------- */
+  function stats() {
+    const D = DARAK.data();
+    const props = D.properties || [];
+    const byPurpose = {};
+    let photos = 0, withPrice = 0, added = 0;
+
+    props.forEach(p => {
+      byPurpose[p.purpose] = (byPurpose[p.purpose] || 0) + 1;
+      photos += DARAK.photoTotal(p);
+      if (DARAK.priceOf(p) !== null) withPrice++;
+      if (p.added_by_hand || p._extra) added++;
+    });
+
+    const tiles = [
+      [ar() ? 'وحدة منشورة' : 'Units published', I18N.num(props.length)],
+      [ar() ? 'صورة' : 'Photographs', I18N.num(photos)],
+      [ar() ? 'بسعر معلن' : 'With a published price', I18N.num(withPrice)],
+      /* Not the same as the guard's queue below. A unit can be missing a
+         headline price without the guard touching it -- an instalment
+         listing whose advert gives a down payment and no total is one. */
+      [ar() ? 'بلا سعر رئيسي' : 'Without a headline price', I18N.num(props.length - withPrice)]
+    ];
+
+    (D.purposes || []).forEach(pr => {
+      tiles.push([DARAK.label(D.purposes, pr.id), I18N.num(byPurpose[pr.id] || 0)]);
+    });
+
+    return tiles.map(t =>
+      '<div class="stat"><b>' + t[1] + '</b><span>' + DARAK.esc(t[0]) + '</span></div>').join('');
+  }
+
+  /* ----------------------------------------------------------------------
+     The listings the price guard silenced. tools/build-data.py sets ask:true
+     on anything it could not believe; this is the queue of them.
+     ------------------------------------------------------------------- */
+  function askList() {
+    const held = (DARAK.data().properties || []).filter(p => p.ask);
+    if (!held.length) {
+      return '<p class="u-muted">' +
+        (ar() ? 'لا شيء محجوب الآن — كل سعر منشور اجتاز الفحص.'
+              : 'Nothing is being withheld — every published price passed the check.') +
+        '</p>';
+    }
+    return '<div class="askgrid">' + held.map(p =>
+      '<article class="askrow">' +
+        '<a class="askrow__t" href="' + DARAK.propertyUrl(p.code) + '">' +
+          DARAK.esc(DARAK.unitTitle(p)) + '</a>' +
+        '<div class="askrow__m">' +
+          '<span>' + I18N.t('code') + ' ' + p.code + '</span>' +
+          '<span>' + DARAK.esc(DARAK.label(DARAK.data().purposes, p.purpose)) + '</span>' +
+          (p.agent ? '<span>' + DARAK.esc(p.agent) + '</span>' : '') +
+        '</div>' +
+        '<p class="askrow__w">' + (ar()
+          ? 'السعر المستورد لهذه الوحدة لم يجتز فحص السعر في tools/build-data.py. راجعه مع المسؤول، ثم صحّحه في PRICE_FIXES أو PRICE_UNKNOWN وأعد تشغيل المولّد.'
+          : 'The imported price for this unit did not pass the check in tools/build-data.py. Confirm it with the agent, then record it in PRICE_FIXES or PRICE_UNKNOWN and re-run the generator.') + '</p>' +
+      '</article>').join('') + '</div>';
+  }
+
+  function draw() {
+    const signedIn = A.require(A.STAFF, gate, page);
+    if (signedIn) {
+      $('#staff-stats').innerHTML = stats();
+      $('#staff-ask').innerHTML = askList();
+    }
+    DARAK.hydrateIcons();
+  }
+
+  function fail(form, message) {
+    const err = form.querySelector('[data-err]');
+    if (!err) return;
+    err.textContent = message;
+    err.hidden = false;
+  }
+
+  DARAK.boot(function () {
+    const form = $('#staff-signin');
+
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      const res = await A.signInStaff(form.pass.value);
+      if (res.ok) {
+        form.reset();
+        const err = form.querySelector('[data-err]');
+        if (err) err.hidden = true;
+        draw();
+        return;
+      }
+      if (res.why === 'unset') {
+        fail(form, ar()
+          ? 'لم يُضبط رمز الفريق بعد — اضبط staff_passcode_sha256 في assets/js/config.js.'
+          : 'No staff passcode is set — set staff_passcode_sha256 in assets/js/config.js.');
+      } else if (res.why === 'nocrypto') {
+        /* crypto.subtle is only available over https (and on localhost).
+           Opening the file with file:// gives no SubtleCrypto at all, and
+           "wrong passcode" would be a misleading thing to say. */
+        fail(form, ar()
+          ? 'المتصفّح لا يتيح التحقق هنا. افتح الصفحة عبر https أو من خادم محلي، لا بفتح الملف مباشرة.'
+          : 'The browser will not do the check here. Open the page over https or from a local server, not by opening the file directly.');
+      } else {
+        fail(form, ar() ? 'رمز غير صحيح.' : 'That passcode is not right.');
+      }
+    });
+
+    $('#staff-out').addEventListener('click', function () {
+      A.signOut();
+      draw();
+    });
+
+    draw();
+    document.addEventListener('darak:lang', draw);
+  });
+})();

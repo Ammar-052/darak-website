@@ -222,7 +222,41 @@ const DARAK_LEADS = (function () {
   }
 
   /* ------------------------------ success UI ---------------------------- */
-  function showSuccess(form, lead, state) {
+  /* An owner's submission, kept so owners.html can show it back to them.
+     This is the ONLY place that writes those records. It is device-local
+     and holds nothing that was not typed into this browser; the long note
+     at the top of account.js explains why it cannot be otherwise on a
+     static site. */
+  function rememberForOwner(form, lead, state) {
+    if (!window.DARAK_ACCOUNT) return null;
+    /* Only the "list your unit" form. A buyer's enquiry is not a unit and
+       has no business in the owner area. */
+    if (form.getAttribute('data-lead-form') !== 'list-unit') return null;
+    const pick = pickerOf(form);
+    const D = DARAK.data();
+    /* Labels, not the ids they are stored under. An owner reading their own
+       record should see "Apartment \u00b7 Madinaty \u00b7 Group B8", not
+       "apartment \u00b7 madinaty \u00b7 B8". */
+    const bits = [
+      lead.type && DARAK.typeLabel(lead.type),
+      lead.area && (I18N.num(lead.area) + ' m\u00b2'),
+      lead.city && DARAK.label(D.cities, lead.city),
+      lead.phase && DARAK.label(D.phases, lead.phase)
+    ].filter(Boolean).join(' \u00b7 ');
+    return DARAK_ACCOUNT.rememberUnit({
+      phone: lead.phone,
+      name: lead.name,
+      summary: bits || (lead.message || '').slice(0, 120),
+      photos: pick ? pick.count() : 0,
+      /* Whether it actually reached us, not whether the form was filled in.
+         With no lead endpoint configured every submission is 'local', and
+         telling an owner it was "sent" would be the one lie this whole
+         area is built to avoid. */
+      sent: state === 'sent'
+    });
+  }
+
+  function showSuccess(form, lead, state, mine) {
     const box = form.parentNode.querySelector('.form-ok') ||
                 document.querySelector('[data-lead-ok]');
     const waHref = DARAK.waLink(whatsappText(lead));
@@ -233,6 +267,12 @@ const DARAK_LEADS = (function () {
         '<p>' + I18N.t('lead_ok_body') +
           (state === 'local' ? ' <span class="u-small u-muted">(' + I18N.t('saved_offline') + ')</span>' : '') +
         '</p>' +
+        /* The reference is what lets an owner ask about this unit later
+           without describing it all over again. */
+        (mine ? '<p class="form-ok__ref">' + (I18N.lang === 'ar'
+            ? ('كود وحدتك: <b>' + DARAK.esc(mine.ref) + '</b> — اذكره عند التواصل، أو تابعها في ')
+            : ('Your reference: <b>' + DARAK.esc(mine.ref) + '</b> — quote it when you contact us, or follow it in ')) +
+          '<a href="owners.html">' + (I18N.lang === 'ar' ? 'منطقة المُلّاك' : 'the owner area') + '</a>.</p>' : '') +
         (window.DARAK_CONFIG.leads.also_whatsapp
           ? '<a class="btn btn--wa btn--sm" href="' + waHref + '" target="_blank" rel="noopener">' +
             DARAK.icon('whatsapp') + I18N.t('lead_wa') + '</a>'
@@ -272,7 +312,12 @@ const DARAK_LEADS = (function () {
     }
 
     if (btn) { btn.disabled = false; btn.innerHTML = original; }
-    showSuccess(form, lead, state);
+
+    /* Record an owner's unit before the success panel is drawn, so the
+       reference the panel shows is the one owners.html will show too. */
+    const mine = rememberForOwner(form, lead, state);
+
+    showSuccess(form, lead, state, mine);
     return true;
   }
 

@@ -1,0 +1,280 @@
+/* =============================================================================
+   DARAK — THE THREE DOORS
+   دارك — الأبواب الثلاثة
+   =============================================================================
+
+   The site serves three different people and they want opposite things:
+
+     1. SOMEONE LOOKING TO BUY OR RENT.  The whole public site. No sign-in,
+        no friction, nothing in the way. This is the default and always will
+        be: every other door is reached deliberately.
+
+     2. AN OWNER WITH A UNIT TO LIST.  owners.html. They send a unit in, and
+        afterwards they want to see what they sent, add another, send more
+        photographs, and reach the consultant handling it.
+
+     3. WHOEVER PUBLISHES THE LISTINGS.  staff.html, which is the door to
+        admin.html. Darak's own people.
+
+   -----------------------------------------------------------------------
+   WHAT THIS FILE IS NOT
+   -----------------------------------------------------------------------
+
+   It is not authentication, and nothing here pretends otherwise.
+
+   This site is a set of static files on GitHub Pages. There is no server,
+   no session, no database — so there is nothing that can check a password
+   in a place a visitor cannot reach. Every line of this file is downloaded
+   by every browser that opens the site. Anyone who opens the developer
+   console can set the same flags this file sets.
+
+   That is survivable because of what sits behind each door:
+
+     * The OWNER door holds what that browser itself submitted, kept in its
+       own localStorage. There is no account and no server copy. Signing in
+       with a phone number filters the records this device already has; it
+       reveals nothing that was not typed into this browser in the first
+       place. An owner on a different phone starts empty — which is the
+       honest consequence, and the page says so.
+
+     * The STAFF door opens admin.html, and admin.html cannot publish. It
+       is a form that produces the text of assets/js/extras.js for a human
+       to commit and push. Someone who walks past the passcode gets a form
+       that writes a file to their own downloads folder. The gate keeps the
+       curious out of a tool that would only confuse them; the actual
+       protection is that publishing requires push access to the repository,
+       which is a real credential held by GitHub.
+
+   Nothing private is stored anywhere in here. Do not put anything private
+   here later — client lists, prices not yet public, contracts — without
+   moving the site onto a real backend first. Section 5C of README.md has
+   the note on Supabase, which is where that begins.
+
+   -----------------------------------------------------------------------
+   WHEN THERE IS A REAL BACKEND
+   -----------------------------------------------------------------------
+
+   Replace exactly three functions: signInOwner, signInStaff, signOut. Every
+   other part of the site asks this module who is here and gets an answer;
+   none of them cares how the answer was reached.
+   ========================================================================== */
+
+window.DARAK_ACCOUNT = (function () {
+  'use strict';
+
+  const KEY_ROLE = 'darak.role';
+  const KEY_WHO = 'darak.who';
+  const KEY_UNITS = 'darak.myunits';
+
+  const VISITOR = 'visitor';
+  const OWNER = 'owner';
+  const STAFF = 'staff';
+
+  /* ----------------------------------------------------------------------
+     localStorage can throw: Safari in private mode, a browser with storage
+     switched off, an iframe with third-party storage blocked. None of those
+     should take the page down, so every access goes through these.
+     ------------------------------------------------------------------- */
+  function get(key) {
+    try { return window.localStorage.getItem(key); } catch (e) { return null; }
+  }
+  function set(key, value) {
+    try { window.localStorage.setItem(key, value); return true; } catch (e) { return false; }
+  }
+  function drop(key) {
+    try { window.localStorage.removeItem(key); } catch (e) { /* nothing to do */ }
+  }
+  function available() {
+    try {
+      window.localStorage.setItem('darak.probe', '1');
+      window.localStorage.removeItem('darak.probe');
+      return true;
+    } catch (e) { return false; }
+  }
+
+  function role() {
+    const r = get(KEY_ROLE);
+    return (r === OWNER || r === STAFF) ? r : VISITOR;
+  }
+
+  function who() {
+    try { return JSON.parse(get(KEY_WHO) || 'null'); } catch (e) { return null; }
+  }
+
+  /* ----------------------------------------------------------------------
+     PHONE NUMBERS
+
+     Egyptian mobiles are written half a dozen ways — 01140009810,
+     +201140009810, 0114 000 9810, ٠١١٤... in Arabic-Indic digits. An owner
+     who lists a unit typing one form and comes back typing another must
+     still find their own record, so every number is reduced to the same
+     shape before it is stored or compared.
+     ------------------------------------------------------------------- */
+  const ARABIC_DIGITS = /[٠-٩۰-۹]/g;
+
+  function digits(s) {
+    return String(s == null ? '' : s)
+      .replace(ARABIC_DIGITS, d => String(d.charCodeAt(0) & 0x0f))
+      .replace(/[^\d]/g, '');
+  }
+
+  /** The last nine digits, which is the part that identifies an Egyptian
+      mobile whatever the prefix in front of it. */
+  function phoneKey(s) {
+    const d = digits(s);
+    return d.length >= 9 ? d.slice(-9) : d;
+  }
+
+  function validPhone(s) {
+    const d = digits(s);
+    // 01X XXXX XXXX locally, or the same with 20 / 0020 in front, or a
+    // foreign number — owners abroad are a real part of this market.
+    return d.length >= 9 && d.length <= 15;
+  }
+
+  /* ----------------------------------------------------------------------
+     THE OWNER'S OWN RECORDS
+
+     Written by leads.js when an owner submits a unit, read back by
+     owners.html. Device-local, by design and by necessity.
+     ------------------------------------------------------------------- */
+  function allUnits() {
+    try {
+      const v = JSON.parse(get(KEY_UNITS) || '[]');
+      return Array.isArray(v) ? v : [];
+    } catch (e) { return []; }
+  }
+
+  /** Record a submission. Called from leads.js; safe to call twice. */
+  function rememberUnit(entry) {
+    if (!entry || !entry.phone) return null;
+    const list = allUnits();
+    const rec = {
+      ref: entry.ref || makeRef(),
+      phone: phoneKey(entry.phone),
+      name: entry.name || '',
+      at: new Date().toISOString(),
+      summary: entry.summary || '',
+      photos: Number(entry.photos) || 0,
+      sent: !!entry.sent
+    };
+    list.unshift(rec);
+    // A browser is not a filing cabinet. Fifty is far more than any owner
+    // will ever have and keeps the entry well clear of the storage quota.
+    set(KEY_UNITS, JSON.stringify(list.slice(0, 50)));
+    return rec;
+  }
+
+  /** The records belonging to one phone number. */
+  function unitsFor(phone) {
+    const k = phoneKey(phone);
+    return allUnits().filter(u => u.phone === k);
+  }
+
+  /* A short reference an owner can quote back over WhatsApp. Six characters
+     from a 32-letter alphabet with the ambiguous ones removed, so it can be
+     read down a phone line without "was that a B or a D". */
+  const ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+  function makeRef() {
+    let out = 'D-';
+    const buf = new Uint8Array(6);
+    (window.crypto || window.msCrypto).getRandomValues(buf);
+    for (let i = 0; i < 6; i++) out += ALPHABET[buf[i] % ALPHABET.length];
+    return out;
+  }
+
+  /* ----------------------------------------------------------------------
+     SIGNING IN
+     ------------------------------------------------------------------- */
+
+  /** An owner identifies themselves. There is no secret because there is
+      nothing here that a secret would protect — see the header. */
+  function signInOwner(phone, name) {
+    if (!validPhone(phone)) return { ok: false, why: 'phone' };
+    set(KEY_ROLE, OWNER);
+    set(KEY_WHO, JSON.stringify({
+      phone: phoneKey(phone),
+      display: String(phone).trim(),
+      name: (name || '').trim(),
+      since: new Date().toISOString()
+    }));
+    announce();
+    return { ok: true, units: unitsFor(phone) };
+  }
+
+  /* SHA-256, so the passcode is not sitting in the repository in plain
+     sight. This is obfuscation and not security: a six-character code is
+     brute-forced from the hash in seconds by anyone who wants to. It is
+     here so that a passer-by who views source does not simply read it.
+     What actually stops an outsider publishing a listing is push access to
+     the repository. */
+  async function sha256(text) {
+    const bytes = new TextEncoder().encode(text);
+    const hash = await window.crypto.subtle.digest('SHA-256', bytes);
+    return Array.from(new Uint8Array(hash))
+      .map(b => b.toString(16).padStart(2, '0')).join('');
+  }
+
+  async function signInStaff(passcode) {
+    const want = (window.DARAK_CONFIG &&
+                  window.DARAK_CONFIG.options &&
+                  window.DARAK_CONFIG.options.staff_passcode_sha256) || '';
+    if (!want) return { ok: false, why: 'unset' };
+    if (!window.crypto || !window.crypto.subtle) return { ok: false, why: 'nocrypto' };
+    let got;
+    try {
+      got = await sha256(String(passcode || '').trim());
+    } catch (e) {
+      return { ok: false, why: 'nocrypto' };
+    }
+    if (got !== want) return { ok: false, why: 'wrong' };
+    set(KEY_ROLE, STAFF);
+    set(KEY_WHO, JSON.stringify({ display: 'Darak', since: new Date().toISOString() }));
+    announce();
+    return { ok: true };
+  }
+
+  function signOut() {
+    drop(KEY_ROLE);
+    drop(KEY_WHO);
+    announce();
+  }
+
+  /** Forget the submissions too. Offered separately because signing out of
+      a shared phone and erasing your own records are different intentions. */
+  function forgetUnits() {
+    drop(KEY_UNITS);
+    announce();
+  }
+
+  function announce() {
+    document.dispatchEvent(new CustomEvent('darak:account', {
+      detail: { role: role(), who: who() }
+    }));
+  }
+
+  /* ----------------------------------------------------------------------
+     THE GUARD ON A PAGE
+
+     A page behind a door calls require(). It returns true when the page may
+     draw itself and false when the gate is showing instead. Nothing here is
+     a redirect: a redirect would make the back button useless and would
+     imply a security property this does not have.
+     ------------------------------------------------------------------- */
+  function require(want, gateEl, pageEl) {
+    const ok = role() === want;
+    if (gateEl) gateEl.hidden = ok;
+    if (pageEl) pageEl.hidden = !ok;
+    return ok;
+  }
+
+  return {
+    VISITOR: VISITOR, OWNER: OWNER, STAFF: STAFF,
+    role: role, who: who, available: available,
+    signInOwner: signInOwner, signInStaff: signInStaff, signOut: signOut,
+    rememberUnit: rememberUnit, unitsFor: unitsFor, allUnits: allUnits,
+    forgetUnits: forgetUnits, makeRef: makeRef,
+    phoneKey: phoneKey, digits: digits, validPhone: validPhone,
+    require: require, sha256: sha256
+  };
+})();

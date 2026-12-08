@@ -105,6 +105,7 @@ const DARAK = (function () {
     stairs:   '<path d="M3 20h4v-4h4v-4h4V8h4V4"/>',
     calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 11h18"/>',
     check:    '<path d="M20 6 9 17l-5-5"/>',
+    plus:     '<path d="M12 5v14M5 12h14"/>',
     checkcircle: '<circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/>',
     arrow:    '<path d="M5 12h14M13 6l6 6-6 6"/>',
     search:   '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
@@ -379,6 +380,15 @@ const DARAK = (function () {
       ? '<span class="badge badge--light">' + I18N.t('available_now') + '</span>'
       : '<span class="badge badge--light">' + I18N.t('available_from') + ' ' + I18N.date(p.availability) + '</span>';
 
+    /* Madinaty repeats a handful of floor plans, so several genuinely
+       different units share a size, a bedroom count and a group -- and on
+       the English side, where the Arabic advert titles are not shown, they
+       end up with the same generated headline. Without a reference on the
+       card they read as one advert posted several times at several prices.
+       It is also the thing clients quote back to us. */
+    const ref = '<span class="pcard__ref" title="' + esc(I18N.t('code')) + '">' +
+      esc(I18N.t('code')) + ' ' + esc(p.code) + '</span>';
+
     return '' +
       '<article class="pcard">' +
         galleryMarkup(p, url, title, shots) +
@@ -389,7 +399,7 @@ const DARAK = (function () {
           '<div class="pcard__loc">' + icon('pin') + '<span>' + esc(locationLine(p)) + '</span></div>' +
           (specs.length ? '<ul class="pcard__specs">' + specs.join('') + '</ul>' : '') +
           fin +
-          '<div class="u-flex u-mb2" style="gap:.4rem">' + avail + '</div>' +
+          '<div class="pcard__meta">' + avail + ref + '</div>' +
           '<div class="pcard__foot">' +
             '<a class="btn btn--sm" href="' + url + '">' + I18N.t('view_details') + '</a>' +
             '<a class="btn btn--sm btn--wa btn--icon" href="' + waAboutProperty(p) + '" target="_blank" rel="noopener" ' +

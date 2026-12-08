@@ -36,6 +36,7 @@ import io
 import json
 import os
 import re
+import statistics
 import sys
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -68,6 +69,8 @@ PURPOSES = [
     ('rent_newlaw',      'للإيجار قانون جديد', 'For rent — new law',     'rent'),
     ('rent_furnished',   'للإيجار مفروش',      'For rent — furnished',   'rent'),
 ]
+
+PURPOSE_GROUP = {p[0]: p[3] for p in PURPOSES}
 
 TYPES = [
     ('apartment',  'شقة',          'Apartment',   'شقق',          'Apartments'),
@@ -317,6 +320,8 @@ def main():
     # newest first, featured floated up -- the order the grid shows by default
     props.sort(key=lambda x: (not x.get('featured'), x.get('added') or ''),
                reverse=False)
+    audit_prices(props)
+
     props.sort(key=lambda x: x.get('added') or '', reverse=True)
 
     write_js(props)
@@ -387,6 +392,181 @@ PAGE_PHOTOS = {
 # How many of a unit's photos data.js carries. Cards swipe through these;
 # the property page fetches the full set with the description.
 CARD_PHOTOS = 5
+
+
+# ---------------------------------------------------------------------------
+# PRICE CORRECTIONS AND THE OUTLIER GUARD
+#
+# Property Finder listings are typed by people in a hurry, and a slipped zero
+# makes it onto a public page looking exactly like a real number. One of them
+# was live on this site: a 140 m2 furnished flat in B10 advertised at 700,000
+# EGP A MONTH, when the two comparable flats in the same group let for 45,000
+# and 50,000.
+#
+# So prices are not trusted blindly any more. Two mechanisms:
+#
+#   PRICE_FIXES      corrections where the listing's OWN description proves
+#                    the right figures. Each one quotes the evidence. These
+#                    are applied silently because they are not judgement
+#                    calls -- the advert itself says so.
+#
+#   PRICE_UNKNOWN    listings whose price is clearly impossible but where
+#                    nothing establishes the real one. The listing stays;
+#                    the number does not. The page says "price on request",
+#                    which is the truth.
+#
+# And then a guard that runs on EVERY build: price per square metre is
+# compared against the median for its purpose group and property type, and
+# anything four times over or a quarter under is suppressed the same way and
+# reported loudly. A new import with a new slipped zero cannot quietly reach
+# the site. Being wrong about a price is worse than being quiet about one:
+# a buyer who drives to Madinaty on a number that was never real does not
+# come back.
+# ---------------------------------------------------------------------------
+
+PRICE_FIXES = {
+    # "إجمالي العقد : 4,135,000 / مطلوب : 1,750,000 فقط والباقي ممتدة حتى 2036"
+    # -- the advert states the contract total, the down payment and the end of
+    # the plan. It was imported as a CASH sale priced at the down payment,
+    # which made a 4.1M flat look like a 1.75M one. It is an instalment sale.
+    122438739: {
+        'purpose': 'sale_installment',
+        'drop': ['price'],
+        'installment': {'total': 4135000, 'down': 1750000, 'years': 10},
+        'why': 'advert states total 4,135,000 and down 1,750,000 until 2036; '
+               'imported as a cash sale priced at the down payment',
+    },
+    # "المطلوب مقدم: 2,150,000 جنيه فقط والباقي أقساط مريحة حتى عام 2034"
+    # -- the stated down payment (2,150,000) is LARGER than the price it was
+    # imported with (1,800,000), which settles it: 1,800,000 was never the
+    # price of the flat. The total is not stated, so none is invented.
+    97718753: {
+        'purpose': 'sale_installment',
+        'drop': ['price'],
+        'installment': {'down': 2150000, 'years': 8},
+        'why': 'advert asks 2,150,000 down until 2034, more than the 1,800,000 '
+               'it was imported at; no total stated, so none is claimed',
+    },
+}
+
+PRICE_UNKNOWN = {
+    98007558: 'listed at 700,000 EGP/month for a 140 m2 furnished flat in B10. '
+              'The two comparable B10 flats let for 45,000 and 50,000 and the '
+              'description promises nothing that could justify fifteen times '
+              'the going rate. Almost certainly 70,000 with a slipped zero, '
+              'but "almost certainly" is not good enough to publish.',
+    106858357: 'listed at 1,700,000 for an 82 m2 flat in Noor, where the four '
+               'comparable 82 m2 flats run 4.1M-4.5M. Reads like a down '
+               'payment, but unlike the two corrected listings this advert '
+               'never states its own figures, so there is nothing to correct '
+               'it to.',
+}
+
+# A listing is suppressed when its price per m2 is this many times the median
+# for its bucket, or this fraction of it. Four times is deliberately loose:
+# a top-floor villa with a pool really can be twice the median, and the job
+# here is to catch slipped zeros, not to second-guess Darak's pricing.
+OUTLIER_HIGH = 4.0
+OUTLIER_LOW = 0.25
+OUTLIER_MIN_BUCKET = 8      # below this there is no median worth trusting
+
+
+def _headline(p):
+    """The figure a unit is advertised at, on its own axis."""
+    grp = PURPOSE_GROUP.get(p.get('purpose'))
+    if grp == 'rent':
+        return (p.get('rent') or {}).get('monthly')
+    if p.get('purpose') == 'sale_installment':
+        return (p.get('installment') or {}).get('total')
+    return p.get('price')
+
+
+def _suppress(p, why, log):
+    """Keep the listing, drop the number."""
+    p.pop('price', None)
+    if 'installment' in p:
+        p['installment'].pop('total', None)
+        p['installment'].pop('monthly', None)
+        if not p['installment']:
+            p.pop('installment')
+    if 'rent' in p:
+        p['rent'].pop('monthly', None)
+        if not p['rent']:
+            p.pop('rent')
+    p['ask'] = True
+    log.append((p['code'], why))
+
+
+def audit_prices(props):
+    """Apply the audited corrections, then catch anything new."""
+    fixed, hidden, caught = [], [], []
+
+    by_code = {p['code']: p for p in props}
+
+    for code, fix in PRICE_FIXES.items():
+        p = by_code.get(code)
+        if p is None:
+            print('  ! PRICE_FIXES has %s, which is no longer in the export '
+                  '-- drop the entry' % code)
+            continue
+        if 'purpose' in fix:
+            p['purpose'] = fix['purpose']
+        for key in fix.get('drop', []):
+            p.pop(key, None)
+        if 'installment' in fix:
+            p['installment'] = dict(fix['installment'])
+        if 'rent' in fix:
+            p['rent'] = dict(fix['rent'])
+        fixed.append((code, fix['why']))
+
+    for code, why in PRICE_UNKNOWN.items():
+        p = by_code.get(code)
+        if p is None:
+            print('  ! PRICE_UNKNOWN has %s, which is no longer in the export '
+                  '-- drop the entry' % code)
+            continue
+        _suppress(p, why, hidden)
+
+    # --- the guard -----------------------------------------------------
+    buckets = collections.defaultdict(list)
+    for p in props:
+        if p.get('ask'):
+            continue
+        v, a = _headline(p), p.get('area')
+        if v and a and a > 0:
+            buckets[(PURPOSE_GROUP.get(p.get('purpose')), p.get('type'))].append((v / a, p))
+
+    for key, group in sorted(buckets.items()):
+        if len(group) < OUTLIER_MIN_BUCKET:
+            continue
+        med = statistics.median([ppm for ppm, _ in group])
+        if not med:
+            continue
+        for ppm, p in group:
+            ratio = ppm / med
+            if ratio >= OUTLIER_HIGH or ratio <= OUTLIER_LOW:
+                _suppress(p, 'automatic: %.1fx the median %s %s price per m2 '
+                               '(%.0f against %.0f)'
+                          % (ratio, key[0], key[1], ppm, med), caught)
+
+    print()
+    print('  price audit')
+    print('    corrected from the advert text : %d' % len(fixed))
+    for code, why in fixed:
+        print('      %s  %s' % (code, why))
+    print('    price withheld, known bad      : %d' % len(hidden))
+    for code, why in hidden:
+        print('      %s  %s' % (code, why.split('.')[0]))
+    print('    price withheld by the guard    : %d' % len(caught))
+    for code, why in caught:
+        print('      %s  %s' % (code, why))
+    if caught:
+        print()
+        print('    ^ NEW outliers. Check each against its advert. If the price')
+        print('      is real, raise OUTLIER_HIGH or record it; if it is a typo,')
+        print('      ask Darak and add it to PRICE_FIXES.')
+    print()
+    return len(fixed), len(hidden), len(caught)
 
 
 def write_sitemap(props):
