@@ -22,10 +22,29 @@
 <meta property="og:url" content="https://ammar-052.github.io/darak-website/properties.html">
 <meta property="og:locale" content="ar_EG">
 <meta name="twitter:card" content="summary_large_image">
+<!-- Every listing photograph comes from this host. Starting the DNS
+     lookup and the TLS handshake here, rather than when the browser
+     first meets an <img>, is worth a few hundred ms on mobile data. -->
+<link rel="preconnect" href="https://static.shared.propertyfinder.eg" crossorigin>
+<link rel="dns-prefetch" href="https://static.shared.propertyfinder.eg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-08.18">
+<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-08.21">
+<!-- The trail the visible breadcrumb draws, in the form a crawler reads.
+     Arabic, because that is what this page serves before any script runs
+     and therefore what Google indexes as the default. -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "@id": "https://ammar-052.github.io/darak-website/properties.html#breadcrumb",
+  "itemListElement": [
+    { "@type": "ListItem", "position": 1, "name": "الرئيسية", "item": "https://ammar-052.github.io/darak-website/" },
+    { "@type": "ListItem", "position": 2, "name": "العقارات", "item": "https://ammar-052.github.io/darak-website/properties.html" }
+  ]
+}
+</script>
 </head>
 <body>
 <a class="skip-link" href="#main" data-en="Skip to content">تجاوز إلى المحتوى</a>
@@ -368,14 +387,14 @@
   <i data-icon="whatsapp"></i><span data-en="Chat with us">تحدّث معنا</span>
 </a>
 
-<script src="assets/js/config.js?v=2026-12-08.18"></script>
-<script src="assets/js/i18n.js?v=2026-12-08.18"></script>
-<script src="assets/js/content.js?v=2026-12-08.18"></script>
-<script src="assets/js/data.js?v=2026-12-08.18"></script>
-<script src="assets/js/extras.js?v=2026-12-08.18"></script>
-<script src="assets/js/ui.js?v=2026-12-08.18"></script>
-<script src="assets/js/leads.js?v=2026-12-08.18"></script>
-<script src="assets/js/zones.js?v=2026-12-08.18"></script>
-<script src="assets/js/properties.js?v=2026-12-08.18"></script>
+<script src="assets/js/config.js?v=2026-12-08.21"></script>
+<script src="assets/js/i18n.js?v=2026-12-08.21"></script>
+<script src="assets/js/content.js?v=2026-12-08.21"></script>
+<script src="assets/js/data.js?v=2026-12-08.21"></script>
+<script src="assets/js/extras.js?v=2026-12-08.21"></script>
+<script src="assets/js/ui.js?v=2026-12-08.21"></script>
+<script src="assets/js/leads.js?v=2026-12-08.21"></script>
+<script src="assets/js/zones.js?v=2026-12-08.21"></script>
+<script src="assets/js/properties.js?v=2026-12-08.21"></script>
 </body>
 </html>

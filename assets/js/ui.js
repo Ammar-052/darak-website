@@ -407,6 +407,123 @@ const DARAK = (function () {
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
 
+  /* ===================== LISTING PROSE =================================
+
+     Darak write their listing descriptions in Property Finder's editor,
+     which stores Markdown. 341 of the 901 imported listings use it -- 421
+     bold runs, 568 bullets, 220 headings -- and until now the page printed
+     the characters raw:
+
+         # شقة للبيع في مدينة نور TMG | 209م²
+         **إطلالة مفتوحة على الـ Wide Garden**
+         * المساحة: **82م²**
+
+     On top of that the whole description went into a single <p>, so HTML
+     collapsed every blank line and a 2,000-character sales pitch arrived
+     as one unbroken wall. Both of those made the best-written listings on
+     the site look like the worst.
+
+     prose() renders the subset that actually appears: headings, bold,
+     bullets, horizontal rules, paragraphs. plain() throws all of it away,
+     for the places that want characters rather than markup -- the meta
+     description, og:description, JSON-LD.
+
+     SAFETY: the text is escaped FIRST and the tags are added afterwards,
+     so the only tags that can reach the DOM are the ones written here. A
+     description containing <script> comes out as visible text. Never
+     reorder those two steps.
+     ==================================================================== */
+
+  const MD_BULLET  = /^\s{0,3}[-*+]\s+(.*)$/;
+  const MD_HEADING = /^\s{0,3}(#{1,6})\s+(.*)$/;
+  const MD_RULE    = /^\s{0,3}([-*_])\s*(?:\1\s*){2,}$/;
+
+  /* Markdown stripped down to characters. Used wherever markup would show
+     up as literal punctuation: <meta> tags, og:, JSON-LD. */
+  function plain(text, max) {
+    let t = String(text == null ? '' : text)
+      .replace(/```[\s\S]*?```/g, ' ')
+      .replace(/`([^`]*)`/g, '$1')
+      .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')   // links and images -> their label
+      .split('\n')
+      .map(ln => {
+        if (MD_RULE.test(ln)) return '';
+        const h = ln.match(MD_HEADING);
+        if (h) return h[2];
+        const b = ln.match(MD_BULLET);
+        if (b) return b[1];
+        return ln;
+      })
+      .join('\n')
+      .replace(/\*\*([^*]+)\*\*/g, '$1')
+      .replace(/__([^_]+)__/g, '$1')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (max && t.length > max) {
+      const cut = t.slice(0, max);
+      const stop = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('، '), cut.lastIndexOf(' '));
+      t = (stop > max * 0.5 ? cut.slice(0, stop) : cut).trim() + '…';
+    }
+    return t;
+  }
+
+  /* Inline markup, applied to text that is ALREADY escaped. */
+  function inlineMd(safe) {
+    return safe
+      .replace(/```/g, '')
+      .replace(/`([^`]*)`/g, '$1')
+      .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
+      .replace(/__([^_\n]+)__/g, '<strong>$1</strong>');
+  }
+
+  function prose(text) {
+    const src = String(text == null ? '' : text).replace(/\r\n?/g, '\n');
+    const lines = src.split('\n');
+    const out = [];
+    let para = [];     // consecutive text lines
+    let list = [];     // consecutive bullet lines
+
+    const flushPara = () => {
+      if (!para.length) return;
+      out.push('<p>' + inlineMd(esc(para.join('\n'))).replace(/\n/g, '<br>') + '</p>');
+      para = [];
+    };
+    const flushList = () => {
+      if (!list.length) return;
+      out.push('<ul class="prose__list">' +
+        list.map(li => '<li>' + inlineMd(esc(li)) + '</li>').join('') + '</ul>');
+      list = [];
+    };
+    const flush = () => { flushPara(); flushList(); };
+
+    lines.forEach(raw => {
+      const ln = raw.replace(/\s+$/, '');
+      if (!ln.trim()) { flush(); return; }
+
+      if (MD_RULE.test(ln)) { flush(); out.push('<hr class="prose__rule">'); return; }
+
+      const h = ln.match(MD_HEADING);
+      if (h) {
+        flush();
+        /* Always h3. The section already owns the h2 ("About this unit"),
+           and a listing description must never introduce an h1. */
+        out.push('<h3 class="prose__h">' + inlineMd(esc(h[2])) + '</h3>');
+        return;
+      }
+
+      const b = ln.match(MD_BULLET);
+      if (b) { flushPara(); list.push(b[1]); return; }
+
+      flushList();
+      para.push(ln);
+    });
+    flush();
+
+    /* A description with nothing in it at all should not leave an empty
+       section behind; the caller checks for '' . */
+    return out.join('');
+  }
+
   /* ====================== FILTER / SORT ENGINE ==========================
      Read this before changing anything here. The rules below are the whole
      reason the result list can be trusted.
@@ -910,7 +1027,7 @@ const DARAK = (function () {
   return {
     cfg: CFG, data: DATA, icon, hydrateIcons, lk, label, typeLabel, locationLine,
     propertyUrl, telLink, waLink, waAboutProperty, priceMarkup, purposeBadgeClass,
-    card, esc, matches, search, effectivePrice, priceOf, priceAxis, countBy,
+    card, esc, plain, prose, matches, search, effectivePrice, priceOf, priceAxis, countBy,
     photoUrl, photoCount, photoTotal, photos, cdn, offerText, galleryMarkup,
     unitTitle, builtTitle,
     PHOTO_SIZE, PLACEHOLDER,

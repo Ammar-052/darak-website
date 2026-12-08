@@ -298,10 +298,218 @@
     meta('link[rel="canonical"]', 'href', url);
     meta('meta[property="og:url"]', 'content', url);
     meta('meta[property="og:title"]', 'content', title);
-    if (desc) meta('meta[property="og:description"]', 'content', desc.slice(0, 200));
+    if (desc) meta('meta[property="og:description"]', 'content', DARAK.plain(desc, 200));
     const shot = DARAK.photoUrl(p, 0, 'card_jpg');
     if (shot && shot !== DARAK.PLACEHOLDER) meta('meta[property="og:image"]', 'content', shot);
     meta('meta[property="og:locale"]', 'content', I18N.lang === 'ar' ? 'ar_EG' : 'en_GB');
+  }
+
+  /* ======================================================================
+     STRUCTURED DATA  (schema.org, as JSON-LD)
+
+     What this actually buys, without overselling it:
+
+       * BreadcrumbList is the one node here with a documented Google rich
+           result -- the "Home > Properties > Madinaty" trail under the
+           search result instead of a bare URL.
+       * Everything else describes the unit properly: flat or villa, floor
+           area, rooms, which compound and phase, the price, and whether
+           it is a sale or a let. Google has NO rich result for property
+           listings, so none of it earns a badge. It earns being
+           understood, which is what decides whether the right search ever
+           reaches the unit at all.
+
+     Deliberately NOT marked up as a schema.org Product. Product is for
+     goods in a shop; property is not eligible for its rich results, and
+     claiming it collects warnings in the Rich Results Test and nothing
+     else. An Offer whose itemOffered is an Accommodation is the correct
+     shape, and it validates clean.
+
+     Injected from script, like the rest of this page. Google renders a
+     page before indexing it, so JSON-LD added here is read. What does NOT
+     read it is WhatsApp and Facebook, which run no scripts at all -- see
+     "Known limits" in README.
+     =================================================================== */
+
+  /* schema.org has no type for a shop or an office UNIT -- its commercial
+     types describe businesses, not the premises. Place is the honest
+     neutral parent for those. Accommodation subtypes are used only where
+     the unit really is somewhere to live, because that is what carries
+     numberOfRooms and floorSize. */
+  const SCHEMA_TYPE = {
+    apartment: 'Apartment', duplex: 'Apartment', penthouse: 'Apartment',
+    chalet:    'Apartment',
+    villa:     'House',     townhouse:  'House', twinhouse: 'House',
+    ivilla:    'House',
+    shop:      'Place',     office:     'Place', clinic:    'Place',
+    restaurant:'Place',     cafe:       'Place', land:      'Place'
+  };
+
+  const LD_HOME  = 'https://ammar-052.github.io/darak-website/';
+  const LD_AGENT = LD_HOME + '#agent';   // the node index.html publishes
+
+  function ldAddress(p) {
+    const D = DARAK.data();
+    const a = {
+      '@type': 'PostalAddress',
+      addressLocality: DARAK.label(D.cities, p.city) || 'Madinaty',
+      addressRegion: 'Cairo',
+      addressCountry: 'EG'
+    };
+    /* The phase is as precise as a published listing ever gets. The exact
+       address is given when a viewing is arranged, which is also what the
+       Location block on this page says -- so saying more here would
+       contradict the page. */
+    if (p.phase) a.streetAddress = DARAK.label(D.phases, p.phase);
+    return a;
+  }
+
+  function ldUnit(p, url, title) {
+    const D = DARAK.data();
+    const node = {
+      '@type': SCHEMA_TYPE[p.type] || 'Place',
+      '@id': url + '#unit',
+      name: title,
+      url: url,
+      address: ldAddress(p)
+    };
+
+    if (Number(p.area) > 0) {
+      node.floorSize = {
+        '@type': 'QuantitativeValue',
+        value: Number(p.area),
+        unitCode: 'MTK'        // UN/CEFACT for square metre
+      };
+    }
+    /* numberOfRooms and numberOfBathroomsTotal belong to Accommodation, so
+       they go on a flat or a villa and never on a shop. */
+    if (node['@type'] !== 'Place') {
+      if (Number(p.beds)  > 0) node.numberOfRooms = Number(p.beds);
+      if (Number(p.baths) > 0) node.numberOfBathroomsTotal = Number(p.baths);
+    }
+    const feats = (p.amenities || [])
+      .map(a => DARAK.label(D.amenities, a))
+      .filter(Boolean)
+      .map(nm => ({ '@type': 'LocationFeatureSpecification', name: nm, value: true }));
+    if (feats.length) node.amenityFeature = feats;
+
+    const shots = [];
+    for (let i = 0; i < Math.min(DARAK.photoCount(p), 8); i++) {
+      const u = DARAK.photoUrl(p, i, 'card_jpg');
+      if (u && u !== DARAK.PLACEHOLDER) shots.push(u);
+    }
+    if (shots.length) node.photo = shots;
+
+    return node;
+  }
+
+  function ldOffer(p, url) {
+    const price = DARAK.priceOf(p);
+    if (price === null) return null;      // never publish a price we do not have
+
+    const grp = DARAK.lk.purpose(p.purpose) && DARAK.lk.purpose(p.purpose).group;
+    const offer = {
+      '@type': 'Offer',
+      '@id': url + '#offer',
+      url: url,
+      price: price,
+      priceCurrency: 'EGP',
+      itemOffered: { '@id': url + '#unit' },
+      seller: { '@id': LD_AGENT },
+      /* GoodRelations business functions. Without this a 25,000 and a
+         7,100,000 look like the same kind of number. */
+      businessFunction: grp === 'rent'
+        ? 'http://purl.org/goodrelations/v1#LeaseOut'
+        : 'http://purl.org/goodrelations/v1#Sell'
+    };
+
+    /* A rent figure is per month. Saying "price: 25000" and stopping there
+       describes a villa that costs less than a phone, so the period is
+       spelled out as a unit price specification. */
+    if (grp === 'rent') {
+      offer.priceSpecification = {
+        '@type': 'UnitPriceSpecification',
+        price: price,
+        priceCurrency: 'EGP',
+        unitCode: 'MON',               // UN/CEFACT for month
+        billingDuration: 1,
+        billingIncrement: 1
+      };
+    }
+
+    /* "now" or nothing means available; anything else is a date. */
+    if (!p.availability || p.availability === 'now') {
+      offer.availability = 'https://schema.org/InStock';
+    } else {
+      offer.availability = 'https://schema.org/PreOrder';
+      offer.availabilityStarts = p.availability;
+    }
+
+    if (p.purpose === 'sale_installment' && p.installment) {
+      const parts = [];
+      if (p.installment.down    != null) parts.push('Down payment ' + p.installment.down + ' EGP');
+      if (p.installment.monthly != null) parts.push('Monthly ' + p.installment.monthly + ' EGP');
+      if (p.installment.years   != null) parts.push('Over ' + p.installment.years + ' years');
+      if (parts.length) offer.description = parts.join(' | ');
+    }
+    return offer;
+  }
+
+  function ldBreadcrumb(p, url) {
+    const D = DARAK.data();
+    const ar = I18N.lang === 'ar';
+    const items = [
+      [ar ? 'الرئيسية' : 'Home',       LD_HOME],
+      [ar ? 'العقارات' : 'Properties', LD_HOME + 'properties.html'],
+      [DARAK.label(D.cities, p.city),  LD_HOME + 'properties.html?city=' + p.city],
+      [DARAK.unitTitle(p),             url]
+    ].filter(it => it[0]);
+    return {
+      '@type': 'BreadcrumbList',
+      '@id': url + '#breadcrumb',
+      itemListElement: items.map((it, i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name: it[0],
+        item: it[1]
+      }))
+    };
+  }
+
+  function structuredData(p, title, desc) {
+    const url = LD_HOME + 'property.html?code=' + encodeURIComponent(p.code);
+    const graph = [ldBreadcrumb(p, url)];
+
+    const listing = {
+      '@type': 'RealEstateListing',
+      '@id': url + '#listing',
+      url: url,
+      name: title,
+      inLanguage: I18N.lang === 'ar' ? 'ar-EG' : 'en-GB',
+      isPartOf: { '@id': LD_HOME + '#website' },
+      breadcrumb: { '@id': url + '#breadcrumb' },
+      about: { '@id': url + '#unit' },
+      provider: { '@id': LD_AGENT }
+    };
+    if (desc)    listing.description = DARAK.plain(desc, 320);
+    if (p.added) listing.datePosted  = p.added;
+    graph.push(listing);
+
+    graph.push(ldUnit(p, url, title));
+    const offer = ldOffer(p, url);
+    if (offer) graph.push(offer);
+
+    /* One node, replaced in place. renderUnit() runs again on every
+       language switch, so appending would leave a stale Arabic graph
+       behind the English one. */
+    let el = document.getElementById('ld-unit');
+    if (!el) {
+      el = document.createElement('script');
+      el.type = 'application/ld+json';
+      el.id = 'ld-unit';
+      document.head.appendChild(el);
+    }
+    el.textContent = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }, null, 2);
   }
 
   function renderUnit(p) {
@@ -311,8 +519,9 @@
 
     document.title = title + ' | ' + (I18N.lang === 'ar' ? 'دارك' : 'Darak');
     const metaDesc = document.querySelector('meta[name="description"]');
-    if (metaDesc && desc) metaDesc.setAttribute('content', desc);
+    if (metaDesc && desc) metaDesc.setAttribute('content', DARAK.plain(desc, 165));
     pageMeta(p, title, desc);
+    structuredData(p, title, desc);
 
     // breadcrumbs
     $('#crumbs').innerHTML =
@@ -351,7 +560,7 @@
           '</div>' +
           specbar(p) +
           (desc ? '<section class="dblock"><h2>' + (I18N.lang === 'ar' ? 'عن الوحدة' : 'About this unit') +
-                  '</h2><p>' + esc(desc) + '</p></section>' : '') +
+                  '</h2><div class="prose">' + DARAK.prose(desc) + '</div></section>' : '') +
           financialBlock(p) +
           (amenities ? '<section class="dblock"><h2>' + (I18N.lang === 'ar' ? 'المميزات' : 'Features') +
                        '</h2><div class="amenity-grid">' + amenities + '</div></section>' : '') +
@@ -402,6 +611,8 @@
   }
 
   function notFound() {
+    const stale = document.getElementById('ld-unit');
+    if (stale) stale.textContent = '';
     $('#crumbs').innerHTML = '<a href="index.html">' + (I18N.lang === 'ar' ? 'الرئيسية' : 'Home') +
       '</a><span class="sep">/</span><span>' + I18N.t('not_found') + '</span>';
     $('#detail-root').innerHTML =

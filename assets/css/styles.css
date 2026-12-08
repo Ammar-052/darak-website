@@ -960,6 +960,23 @@ input[type="range"] { width: 100%; accent-color: var(--brand-600); }
 .dblock > h2 { font-size: 1.22rem; margin-bottom: .8rem; padding-bottom: .55rem; border-bottom: 1px solid var(--line); }
 .dblock p { color: var(--body); line-height: 1.85; }
 
+/* Rendered listing prose. Darak write their descriptions in Markdown and
+   some of them run to two thousand characters, so the blocks need real
+   spacing or the page becomes a wall. See prose() in ui.js. */
+.prose { color: var(--body); line-height: 1.85; overflow-wrap: anywhere; }
+.prose > * + * { margin-top: .85rem; }
+.prose p { color: inherit; line-height: inherit; }
+.prose__h {
+  font-size: 1.02rem; font-weight: 600; color: var(--ink);
+  line-height: 1.6; margin-top: 1.4rem;
+}
+.prose > .prose__h:first-child { margin-top: 0; }
+.prose__list { padding-inline-start: 1.25rem; }
+.prose__list li { margin-bottom: .3rem; }
+.prose__list li::marker { color: var(--gold-500); }
+.prose__rule { border: 0; border-top: 1px solid var(--line); margin: 1.3rem 0; }
+.prose strong { font-weight: 600; color: var(--ink); }
+
 .table { width: 100%; border-collapse: collapse; font-size: .92rem; }
 .table th, .table td { padding: .7rem .85rem; text-align: start; border-bottom: 1px solid var(--line-2); }
 .table th { width: 48%; font-weight: 600; color: var(--muted); }
