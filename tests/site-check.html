@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Darak — whole-site check</title>
+<style>
+  body { font: 15px/1.6 ui-monospace, "Cascadia Mono", Consolas, monospace;
+         margin: 0; padding: 2rem; background: #0B0B0D; color: #E7E7EA; }
+  h1 { font-size: 1.1rem; margin: 0 0 .25rem; color: #E0B94E; }
+  .sub { color: #8A8A94; margin: 0 0 1.5rem; max-width: 80ch; }
+  .verdict { padding: 1rem 1.25rem; border-radius: 10px; margin-bottom: 1.25rem; font-size: 1.05rem; font-weight: 700; }
+  .verdict.ok   { background: #0E2E1C; color: #7BE3A6; border: 1px solid #1E7D45; }
+  .verdict.bad  { background: #35140F; color: #FF9A8F; border: 1px solid #B23A33; }
+  .verdict.busy { background: #1C1C20; color: #C9C9D2; border: 1px solid #2A2A31; }
+  table { border-collapse: collapse; width: 100%; }
+  td { padding: .3rem .6rem; border-bottom: 1px solid #1C1C20; vertical-align: top; }
+  td.s { width: 2.2rem; text-align: center; }
+  td.w { width: 24rem; }
+  .pass { color: #4ED18A; }
+  .fail { color: #FF7A6B; font-weight: 700; }
+  tr.failrow { background: #26100D; }
+  .d { color: #70707A; font-size: .86em; display: block; word-break: break-word; }
+  button { font: inherit; background: #E0B94E; color: #0B0B0D; border: 0;
+           padding: .5rem 1rem; border-radius: 8px; cursor: pointer; font-weight: 700; }
+  button[disabled] { opacity: .45; cursor: default; }
+  code { color: #E0B94E; }
+</style>
+</head>
+<body>
+<h1>Darak — whole-site check</h1>
+<p class="sub">
+  <code>filter-check.html</code> proves the search returns the right units. This proves
+  everything around it: that no page scrolls sideways on a phone, that no photograph is
+  broken, that no link points at a file that is not there, that nothing shows
+  <code>undefined</code> to a visitor, and that the English is really English.
+  Nine pages × two widths × two languages, plus every local link. About a minute.
+</p>
+
+<div id="verdict" class="verdict busy">Not run yet.</div>
+<p><button id="go" type="button">Run the check</button></p>
+<table><tbody id="rows"></tbody></table>
+
+<script src="site-check.js"></script>
+<script>
+(function () {
+  'use strict';
+  var rows = document.getElementById('rows');
+  var verdict = document.getElementById('verdict');
+  var go = document.getElementById('go');
+  var passes = 0, fails = 0;
+
+  function row(mark, cls, label, detail) {
+    var tr = document.createElement('tr');
+    if (cls === 'fail') tr.className = 'failrow';
+    tr.innerHTML = '<td class="s ' + cls + '">' + mark + '</td>' +
+                   '<td class="w">' + esc(label) + '</td>' +
+                   '<td>' + (detail || '') + '</td>';
+    rows.appendChild(tr);
+    tr.scrollIntoView({ block: 'nearest' });
+  }
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c];
+    });
+  }
+
+  var report = {
+    start: function () {
+      rows.innerHTML = ''; passes = 0; fails = 0;
+      verdict.className = 'verdict busy';
+      verdict.textContent = 'Running…';
+    },
+    note: function (text) { row('·', 'd', text, ''); },
+    pass: function (label, detail) {
+      passes++;
+      row('✔', 'pass', label, '<span class="d">' + esc(detail || '') + '</span>');
+    },
+    fail: function (label, problem) {
+      fails++;
+      row('✖', 'fail', label,
+          esc(problem.what) + '<span class="d">' + esc(problem.where) + '</span>');
+      verdict.className = 'verdict bad';
+      verdict.textContent = fails + (fails === 1 ? ' problem' : ' problems') + ' so far…';
+    },
+    done: function () {
+      verdict.className = 'verdict ' + (fails ? 'bad' : 'ok');
+      verdict.textContent = fails
+        ? fails + (fails === 1 ? ' problem found' : ' problems found') + ' — ' + passes + ' checks passed'
+        : 'all clear — ' + passes + ' checks passed';
+      go.disabled = false;
+      go.textContent = 'Run again';
+    }
+  };
+
+  go.addEventListener('click', function () {
+    go.disabled = true;
+    go.textContent = 'Running…';
+    /* The pages sit one level up from tests/. */
+    DARAK_SITE_CHECK.run('../', report).catch(function (e) {
+      report.fail('the check itself', { what: e.message, where: 'tests/site-check.js' });
+      report.done();
+    });
+  });
+})();
+</script>
+</body>
+</html>

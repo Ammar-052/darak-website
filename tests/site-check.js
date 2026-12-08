@@ -1,0 +1,332 @@
+/* =============================================================================
+   DARAK — THE WHOLE-SITE CHECK
+   =============================================================================
+   tests/filter-check.html proves the search returns the right units. This
+   proves everything around it: that no page scrolls sideways on a phone, that
+   no photograph is broken, that no link points at a file that is not there,
+   that nothing shows "undefined" to a visitor, and that the English really is
+   English.
+
+   It opens every page in an iframe at two widths, in both languages, and runs
+   the checks below inside each one. Open tests/site-check.html and press the
+   button; it takes about a minute.
+
+   WHY THIS EXISTS
+   Because otherwise the first person to find a broken page is a customer, or
+   Ammar. Neither should be the test suite.
+
+   ADDING A CHECK
+   Push a function into CHECKS. It gets the iframe's window and returns an
+   array of problems, each { what, where }. Keep each one cheap: it runs
+   eighteen times.
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  /* Every page a visitor can reach, plus the two behind the gates. Anything
+     added to the site goes here, or it is never checked. */
+  const PAGES = [
+    'index.html',
+    'properties.html',
+    'property.html?code=131612737',
+    'about.html',
+    'contact.html',
+    'add-property.html',
+    'owners.html',
+    'staff.html',
+    '404.html'
+  ];
+
+  const WIDTHS = [
+    { w: 375, h: 760, name: 'phone' },
+    { w: 1280, h: 900, name: 'desktop' }
+  ];
+
+  /* Text that means a value never arrived. If a visitor can read any of
+     these, something upstream returned nothing and nobody noticed. */
+  const LEAKS = [
+    'undefined', 'NaN', '[object Object]', 'null,', 'Infinity',
+    '%s', '%n', '{{', 'NaN%'
+  ];
+
+  /* ----------------------------------------------------------------------
+     THE CHECKS
+     ------------------------------------------------------------------- */
+  const CHECKS = [];
+
+  CHECKS.push(function sidewaysScroll(win) {
+    const de = win.document.documentElement;
+    if (de.scrollWidth <= de.clientWidth + 1) return [];
+    /* Name the widest thing, otherwise the report says "something" and the
+       next person has to find it again. */
+    let worst = null, worstRight = de.clientWidth + 1;
+    win.document.querySelectorAll('body *').forEach(function (el) {
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && r.right > worstRight) { worstRight = r.right; worst = el; }
+    });
+    return [{
+      what: 'the page scrolls sideways (' + de.scrollWidth + 'px of content in ' +
+            de.clientWidth + 'px)',
+      where: worst ? describe(worst) + ' reaches ' + Math.round(worstRight) + 'px' : 'unknown element'
+    }];
+  });
+
+  CHECKS.push(function brokenPhotos(win) {
+    const out = [];
+    win.document.querySelectorAll('img').forEach(function (img) {
+      if (img.hidden || !img.getAttribute('src')) return;
+      if (img.complete && img.naturalWidth === 0) {
+        out.push({ what: 'a photograph did not load', where: img.getAttribute('src') });
+      }
+    });
+    return out;
+  });
+
+  CHECKS.push(function emptyAlt(win) {
+    const out = [];
+    win.document.querySelectorAll('img').forEach(function (img) {
+      if (img.hidden || !img.getAttribute('src')) return;
+      /* alt="" is correct for decoration. A missing alt attribute is not:
+         a screen reader then reads the file name aloud. */
+      if (img.getAttribute('alt') === null) {
+        out.push({ what: 'an image has no alt attribute at all', where: img.getAttribute('src') });
+      }
+    });
+    return out;
+  });
+
+  CHECKS.push(function valuesThatNeverArrived(win) {
+    const out = [];
+    const text = win.document.body.innerText;
+    LEAKS.forEach(function (bad) {
+      let i = text.indexOf(bad);
+      /* "undefined" inside a longer word is somebody's prose, not a bug. */
+      while (i >= 0) {
+        const before = text[i - 1] || ' ', after = text[i + bad.length] || ' ';
+        if (!/[a-zA-Z؀-ۿ]/.test(before) && !/[a-zA-Z؀-ۿ]/.test(after)) {
+          out.push({
+            what: 'a value never arrived: "' + bad + '" is on the page',
+            where: '…' + text.slice(Math.max(0, i - 40), i + bad.length + 25).replace(/\s+/g, ' ') + '…'
+          });
+          break;
+        }
+        i = text.indexOf(bad, i + 1);
+      }
+    });
+    return out;
+  });
+
+  CHECKS.push(function repeatedIds(win) {
+    const seen = {}, out = [];
+    win.document.querySelectorAll('[id]').forEach(function (el) {
+      const id = el.id;
+      if (seen[id]) {
+        out.push({ what: 'two elements share the id "' + id + '"', where: describe(el) });
+      }
+      seen[id] = true;
+    });
+    return out;
+  });
+
+  CHECKS.push(function unnamedControls(win) {
+    const out = [];
+    win.document.querySelectorAll('a[href], button').forEach(function (el) {
+      if (el.offsetParent === null && el.tagName === 'A') return;   // in a closed menu
+      /* aria-hidden with tabindex="-1" is a deliberate "this is decoration,
+         there is another way to do it" -- the card gallery's arrows, where
+         the whole card is already a link. Not having a name is the point. */
+      if (el.closest('[aria-hidden="true"]')) return;
+      const name = (el.textContent || '').trim() ||
+                   el.getAttribute('aria-label') ||
+                   el.getAttribute('title') ||
+                   (el.querySelector('img') && el.querySelector('img').alt);
+      if (!name) {
+        out.push({
+          what: 'a ' + el.tagName.toLowerCase() + ' has nothing to read out',
+          where: describe(el) + (el.getAttribute('href') ? ' → ' + el.getAttribute('href') : '')
+        });
+      }
+    });
+    return out;
+  });
+
+  CHECKS.push(function unlabelledFields(win) {
+    const out = [];
+    win.document.querySelectorAll('input, select, textarea').forEach(function (el) {
+      if (el.type === 'hidden' || el.offsetParent === null) return;
+      const byFor = el.id && win.document.querySelector('label[for="' + CSS.escape(el.id) + '"]');
+      const wrapping = el.closest('label');
+      if (!byFor && !wrapping && !el.getAttribute('aria-label')) {
+        out.push({
+          what: 'a form field has no label',
+          where: describe(el) + (el.name ? ' name="' + el.name + '"' : '')
+        });
+      }
+    });
+    return out;
+  });
+
+  /* Only meaningful in English: an element carrying data-en whose text is
+     still the Arabic it started as means the switch missed it. */
+  CHECKS.push(function stillArabicInEnglish(win) {
+    if (win.I18N && win.I18N.lang !== 'en') return [];
+    const out = [];
+    win.document.querySelectorAll('[data-en]').forEach(function (el) {
+      if (el.offsetParent === null) return;
+      const shown = (el.textContent || '').trim();
+      if (/[؀-ۿ]/.test(shown) && shown !== el.getAttribute('data-en')) {
+        out.push({
+          what: 'still Arabic with the site in English',
+          where: describe(el) + ': "' + shown.slice(0, 50) + '"'
+        });
+      }
+    });
+    return out;
+  });
+
+  /* A thumb is about 9 mm across. The target that actually goes wrong is the
+     icon-only one -- an arrow or a close button drawn at the size of its
+     glyph, with nothing around it to catch a near miss. A text link is a
+     different thing: it is as wide as its words, it sits in a line of prose
+     the reader is already looking at, and flagging every "Home" in a nav
+     buries the one control that really is too small. So: icon-only under
+     40×40, or anything under 32 in BOTH directions. */
+  CHECKS.push(function tinyTapTargets(win) {
+    if (win.innerWidth > 500) return [];      // only a question on a phone
+    const out = [], seen = {};
+    win.document.querySelectorAll('a[href], button, input[type="submit"]').forEach(function (el) {
+      if (el.offsetParent === null) return;
+      if (el.closest('[aria-hidden="true"]')) return;
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) return;
+
+      const words = (el.textContent || '').trim();
+      const iconOnly = !words;
+      const tooSmall = iconOnly
+        ? (r.width < 40 || r.height < 40)
+        : (r.width < 32 && r.height < 32);
+      if (!tooSmall) return;
+
+      const k = describe(el);
+      if (seen[k]) return;
+      seen[k] = true;
+      out.push({
+        what: 'too small to tap (' + Math.round(r.width) + '×' + Math.round(r.height) +
+              ', want ' + (iconOnly ? '40×40 for an icon' : '32×32') + ')',
+        where: k + (words ? ' "' + words.slice(0, 24) + '"' : ' (icon only)')
+      });
+    });
+    return out;
+  });
+
+  /* ----------------------------------------------------------------------
+     LINKS — checked once, not per page, because the answers are the same.
+     ------------------------------------------------------------------- */
+  async function checkLinks(base, report) {
+    const wanted = {};
+    for (const page of PAGES) {
+      const html = await fetch(base + page.split('?')[0]).then(r => r.text());
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      doc.querySelectorAll('[href], [src]').forEach(function (el) {
+        const raw = el.getAttribute('href') || el.getAttribute('src');
+        if (!raw) return;
+        if (/^(https?:|mailto:|tel:|#|data:|javascript:)/i.test(raw)) return;
+        const path = raw.split('#')[0].split('?')[0];
+        if (!path) return;
+        (wanted[path] = wanted[path] || []).push(page);
+      });
+    }
+    const paths = Object.keys(wanted).sort();
+    report.note(paths.length + ' distinct local files are linked to. Checking each…');
+    for (const p of paths) {
+      let status;
+      try {
+        status = (await fetch(base + p, { method: 'GET' })).status;
+      } catch (e) {
+        status = 'unreachable';
+      }
+      if (status !== 200) {
+        report.fail('every link points at a file that exists', {
+          what: 'linked file is missing (HTTP ' + status + ')',
+          where: p + '  — linked from ' + unique(wanted[p]).join(', ')
+        });
+      }
+    }
+    report.pass('every link points at a file that exists', paths.length + ' files');
+  }
+
+  /* ----------------------------------------------------------------------
+     RUNNING
+     ------------------------------------------------------------------- */
+  function describe(el) {
+    const cls = (el.className || '').toString().trim().split(/\s+/)[0];
+    return el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (cls ? '.' + cls : '');
+  }
+
+  function unique(a) { return a.filter((v, i) => a.indexOf(v) === i); }
+
+  function openPage(url, width, height) {
+    return new Promise(function (resolve, reject) {
+      const frame = document.createElement('iframe');
+      frame.width = width;
+      frame.height = height;
+      frame.style.cssText = 'position:fixed;left:-99999px;top:0;border:0';
+      frame.src = url;
+      const giveUp = setTimeout(function () {
+        frame.remove();
+        reject(new Error('took longer than 20 seconds to load'));
+      }, 20000);
+      frame.onload = function () {
+        clearTimeout(giveUp);
+        /* The pages render from script after load: data.js parsing, the
+           header, the cards. Half a second is enough on localhost and this
+           runs eighteen times, so it is the difference between a minute and
+           five. */
+        setTimeout(function () { resolve(frame); }, 700);
+      };
+      document.body.appendChild(frame);
+    });
+  }
+
+  async function run(base, report) {
+    report.start();
+    await checkLinks(base, report);
+
+    for (const size of WIDTHS) {
+      for (const lang of ['ar', 'en']) {
+        for (const page of PAGES) {
+          const label = page + ' · ' + size.name + ' · ' + lang;
+          let frame;
+          try {
+            frame = await openPage(base + page, size.w, size.h);
+          } catch (e) {
+            report.fail(label, { what: e.message, where: page });
+            continue;
+          }
+          const win = frame.contentWindow;
+          try {
+            if (lang === 'en' && win.I18N) {
+              win.I18N.set('en');
+              await new Promise(r => setTimeout(r, 450));
+            }
+            let found = [];
+            for (const check of CHECKS) {
+              try {
+                found = found.concat(check(win) || []);
+              } catch (e) {
+                found.push({ what: 'the check "' + check.name + '" threw', where: e.message });
+              }
+            }
+            if (found.length) found.forEach(f => report.fail(label, f));
+            else report.pass(label, CHECKS.length + ' checks');
+          } finally {
+            frame.remove();
+          }
+        }
+      }
+    }
+    report.done();
+  }
+
+  window.DARAK_SITE_CHECK = { run: run, PAGES: PAGES, CHECKS: CHECKS };
+})();

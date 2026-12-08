@@ -133,7 +133,11 @@
         '<span class="btn btn--ghost btn--sm picker__btn">' + esc(t('choose')) + '</span>' +
         '<span class="picker__kinds">' + esc(t('kinds')) + '</span>' +
       '</div>' +
-      '<input class="sr-only" type="file" accept="image/*" multiple data-files>' +
+      '<input class="sr-only" type="file" accept="image/*" multiple data-files '+
+      /* sr-only is hidden to the eye but still reachable by Tab, so it
+         needs a name of its own -- the visible button beside it is a
+         different element and names nothing. */
+      'aria-label="' + esc(t('choose')) + '">' +
       '<p class="picker__hint">' + esc(t('hint', max)) + '</p>' +
       '<div class="picker__grid" data-grid></div>' +
       '<p class="picker__status" data-status aria-live="polite"></p>';

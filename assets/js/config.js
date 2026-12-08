@@ -139,11 +139,18 @@ window.DARAK_CONFIG = {
      Google reads, so describe the picture, do not advertise in it.
   ----------------------------------------------------------------------- */
   own_photos: {
-    // why: {
-    //   src: 'assets/img/madinaty-gate.jpg',
-    //   alt_ar: 'البوابة الأولى لمدينتي',
-    //   alt_en: 'The first gate of Madinaty'
-    // }
+    why: {
+      src: 'assets/img/madinaty-gate.webp',
+      /* This slot is 4:3 beside the text on a wide screen and 16:10 once
+         the two columns stack, and the photograph is 3:2 -- so the narrow
+         case crops top and bottom, and centred would take the flag off.
+         Pull the crop upwards: the road and the cars along the bottom are
+         what nobody came to look at. Any CSS object-position works here;
+         it is ignored in the directions where nothing is being cropped. */
+      position: '50% 24%',
+      alt_ar: 'البوابة الأولى لمدينتي وعلم مصر فوقها، والقناة والأقواس إلى جانبها',
+      alt_en: 'The first gate of Madinaty, the Egyptian flag above it, the canal and the arcade alongside'
+    }
   },
 
   /* --- Stats shown on the homepage ---------------------------------------

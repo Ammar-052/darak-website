@@ -30,7 +30,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-09.2">
+<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-09.6">
 <!-- The trail the visible breadcrumb draws, in the form a crawler reads.
      Arabic, because that is what this page serves before any script runs
      and therefore what Google indexes as the default. -->
@@ -239,8 +239,8 @@
             <div class="fgroup">
               <h3 data-en="Location">الموقع</h3>
               <div class="field">
-                <label data-en="City / project">المدينة أو المشروع</label>
-                <select class="select" name="city"></select>
+                <label for="f-city" data-en="City / project">المدينة أو المشروع</label>
+                <select id="f-city" class="select" name="city"></select>
               </div>
               <div class="zmap-host" id="zone-map" data-zone-map hidden></div>
             </div>
@@ -249,31 +249,33 @@
             <details class="fmore">
               <summary data-en="More filters">مزيد من الفلاتر</summary>
 
-              <div class="field">
-                <label data-en="Bathrooms">الحمامات</label>
+              <div class="field" role="group" aria-labelledby="f-baths-l">
+                <!-- Chips, not a control: a <label> has nothing to point at,
+                     so this is a named group instead. -->
+                <span class="label" id="f-baths-l" data-en="Bathrooms">الحمامات</span>
                 <div class="chips" data-chips="baths"></div>
               </div>
               <div class="field">
-                <label data-en="Floor">الدور</label>
-                <select class="select" name="floor"></select>
+                <label for="f-floor" data-en="Floor">الدور</label>
+                <select id="f-floor" class="select" name="floor"></select>
               </div>
               <div class="field">
-                <label data-en="Finishing">التشطيب</label>
-                <select class="select" name="finishing"></select>
+                <label for="f-finishing" data-en="Finishing">التشطيب</label>
+                <select id="f-finishing" class="select" name="finishing"></select>
               </div>
               <div class="field">
-                <label data-en="Model">النموذج</label>
-                <select class="select" name="model"></select>
+                <label for="f-model" data-en="Model">النموذج</label>
+                <select id="f-model" class="select" name="model"></select>
               </div>
 
               <h4 class="fmore__h" data-en="Instalment options">خيارات التقسيط</h4>
               <div class="field">
-                <label data-en="Max down payment (EGP)">أقصى مقدم (ج.م)</label>
-                <input class="input" name="max_down" type="number" min="0" step="100000" placeholder="3,000,000">
+                <label for="f-max-down" data-en="Max down payment (EGP)">أقصى مقدم (ج.م)</label>
+                <input id="f-max-down" class="input" name="max_down" type="number" min="0" step="100000" placeholder="3,000,000">
               </div>
               <div class="field">
-                <label data-en="Minimum years">أقل عدد سنوات</label>
-                <select class="select" name="min_years">
+                <label for="f-min-years" data-en="Minimum years">أقل عدد سنوات</label>
+                <select id="f-min-years" class="select" name="min_years">
                   <option value="">—</option>
                   <option value="3">3+</option>
                   <option value="5">5+</option>
@@ -406,15 +408,15 @@
   <i data-icon="whatsapp"></i><span data-en="Chat with us">تحدّث معنا</span>
 </a>
 
-<script src="assets/js/config.js?v=2026-12-09.2"></script>
-<script src="assets/js/i18n.js?v=2026-12-09.2"></script>
-<script src="assets/js/content.js?v=2026-12-09.2"></script>
-<script src="assets/js/data.js?v=2026-12-09.2"></script>
-<script src="assets/js/extras.js?v=2026-12-09.2"></script>
-<script src="assets/js/account.js?v=2026-12-09.2"></script>
-<script src="assets/js/ui.js?v=2026-12-09.2"></script>
-<script src="assets/js/leads.js?v=2026-12-09.2"></script>
-<script src="assets/js/zones.js?v=2026-12-09.2"></script>
-<script src="assets/js/properties.js?v=2026-12-09.2"></script>
+<script src="assets/js/config.js?v=2026-12-09.6"></script>
+<script src="assets/js/i18n.js?v=2026-12-09.6"></script>
+<script src="assets/js/content.js?v=2026-12-09.6"></script>
+<script src="assets/js/data.js?v=2026-12-09.6"></script>
+<script src="assets/js/extras.js?v=2026-12-09.6"></script>
+<script src="assets/js/account.js?v=2026-12-09.6"></script>
+<script src="assets/js/ui.js?v=2026-12-09.6"></script>
+<script src="assets/js/leads.js?v=2026-12-09.6"></script>
+<script src="assets/js/zones.js?v=2026-12-09.6"></script>
+<script src="assets/js/properties.js?v=2026-12-09.6"></script>
 </body>
 </html>

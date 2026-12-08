@@ -151,12 +151,16 @@ const DARAK = (function () {
         el.addEventListener('error', function () {
           if (el.getAttribute('src') !== auto) {
             el.setAttribute('src', auto);
+            el.style.objectPosition = '';   // the crop belonged to the other photo
             el.alt = PHOTO_ALT[key] ? I18N.pick(PHOTO_ALT[key]) : '';
           }
         });
       }
 
       if (el.getAttribute('src') !== src) el.setAttribute('src', src);
+      /* Every band crops. Which part survives is a decision about the
+         photograph, not about the layout, so it is set beside the file. */
+      el.style.objectPosition = (mine && mine.src && mine.position) || '';
       el.alt = (mine && I18N.pick({ ar: mine.alt_ar, en: mine.alt_en }))
             || (PHOTO_ALT[key] ? I18N.pick(PHOTO_ALT[key]) : '');
     });

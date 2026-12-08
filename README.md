@@ -55,6 +55,8 @@ darak-website/
         ├── properties.js Listing page
         └── property.js   Single unit page
 ├── tests/
+│   ├── site-check.html    ⭐ Open this to check the whole site at once
+│   ├── site-check.js      What it checks, and how
 │   ├── filter-check.html  Open this in a browser to check the search
 │   └── filter-check.js    The filter rules, implemented a second time
 ├── tools/
@@ -259,6 +261,35 @@ those are the ones to use.
 `python tools/check-photos.py` asks Property Finder's CDN for a spread of
 photos from across the catalogue and reports anything that does not come
 back. Run it after touching anything to do with photo paths.
+
+## 4a. Checking the whole site in one go
+
+Open **`tests/site-check.html`** and press the button. It takes about a
+minute and it is the answer to "do I have to check everything myself?".
+
+It opens all nine pages in an iframe at two widths (375 px and 1280 px) in
+both languages — thirty-six runs — and in each one checks that:
+
+- the page does not scroll sideways, and names the widest element if it does
+- no photograph failed to load, and every image has an `alt` attribute
+- nothing on the page reads `undefined`, `NaN` or `[object Object]`
+- no two elements share an `id`
+- every link and button has something a screen reader can read out
+- every form field has a label that is actually tied to it
+- nothing is still Arabic once the site is switched to English
+- no icon-only control is too small to tap with a thumb
+
+Then, separately, it collects every local `href` and `src` across the site
+and fetches each one, so a link to a file that was renamed or deleted shows
+up as a failure rather than as a visitor's 404.
+
+A green "all clear" is the whole report. A red one names the page, the
+problem and the element, so there is nothing to go hunting for.
+
+**When you add a page, add it to `PAGES` at the top of
+`tests/site-check.js`** — otherwise it is the one page nobody is checking.
+
+---
 
 ## 4b. How the search works (and how it is kept honest)
 
@@ -544,6 +575,11 @@ Pick one and set `leads.mode` in `config.js`.
 ```
 python bump-version.py
 ```
+
+Then open `tests/site-check.html` and `tests/filter-check.html` and let
+both finish. Together they take about ninety seconds and they are the
+difference between finding a broken page yourself and a customer finding
+it for you.
 
 GitHub Pages tells browsers to cache assets for ten minutes. Without a version
 stamp a returning visitor can run a **new** `properties.js` against a

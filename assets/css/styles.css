@@ -1862,3 +1862,19 @@ input[type="range"] { width: 100%; accent-color: var(--brand-600); }
   background: var(--gold-050); color: #5A4512;
   font-size: .86rem; line-height: 1.65;
 }
+
+/* ======================= 21. TAP TARGETS ON A PHONE =======================
+   Every icon-only control is named (aria-label) and clears the 24×24 the
+   WCAG minimum asks for, but a thumb is about 9 mm across and these are the
+   controls with no words around them to catch a near miss. On a phone the
+   icon IS the target, so give each one 40px in both directions.
+
+   The two on a property card matter most: they are the WhatsApp and the
+   Call button, which is the whole point of the card, tapped one-handed by
+   somebody standing in a lift.
+   ====================================================================== */
+@media (hover: none), (max-width: 760px) {
+  .pcard__foot .btn--icon { width: 40px; min-height: 40px; }
+  .viewtoggle button     { width: 40px; height: 40px; }
+  .footer__socials a     { width: 40px; height: 40px; }
+}
