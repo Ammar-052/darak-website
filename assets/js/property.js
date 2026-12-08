@@ -279,6 +279,31 @@
   }
 
   /* -------------------------------- render ----------------------------- */
+  /* One HTML file serves all 901 units, so its canonical URL and its social
+     preview are wrong until they are pointed at the unit actually on screen.
+     Google renders the page before indexing it and honours what it finds
+     here, which is what stops 901 units collapsing into one indexed page.
+
+     WhatsApp and Facebook do NOT run scripts, so a shared unit link still
+     previews with the Darak card rather than that unit's own photo. Fixing
+     that properly means writing a real HTML file per unit at build time;
+     see README, "Known limits".  */
+  function meta(sel, attr, value) {
+    const el = document.querySelector(sel);
+    if (el && value) el.setAttribute(attr, value);
+  }
+
+  function pageMeta(p, title, desc) {
+    const url = location.origin + location.pathname + '?code=' + encodeURIComponent(p.code);
+    meta('link[rel="canonical"]', 'href', url);
+    meta('meta[property="og:url"]', 'content', url);
+    meta('meta[property="og:title"]', 'content', title);
+    if (desc) meta('meta[property="og:description"]', 'content', desc.slice(0, 200));
+    const shot = DARAK.photoUrl(p, 0, 'card_jpg');
+    if (shot && shot !== DARAK.PLACEHOLDER) meta('meta[property="og:image"]', 'content', shot);
+    meta('meta[property="og:locale"]', 'content', I18N.lang === 'ar' ? 'ar_EG' : 'en_GB');
+  }
+
   function renderUnit(p) {
     const D = DARAK.data();
     const title = DARAK.unitTitle(p);
@@ -287,6 +312,7 @@
     document.title = title + ' | ' + (I18N.lang === 'ar' ? 'دارك' : 'Darak');
     const metaDesc = document.querySelector('meta[name="description"]');
     if (metaDesc && desc) metaDesc.setAttribute('content', desc);
+    pageMeta(p, title, desc);
 
     // breadcrumbs
     $('#crumbs').innerHTML =

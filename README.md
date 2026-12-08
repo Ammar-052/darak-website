@@ -374,7 +374,7 @@ A minute later the site is live at `https://<your-username>.github.io/darak-webs
 3. At the registrar, point DNS at GitHub:
    - four `A` records for the bare domain → `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`
    - one `CNAME` for `www` → `<your-username>.github.io`
-4. Then update `sitemap.xml`, the `<link rel="canonical">` in `index.html`, and the `og:` tags to the real domain.
+4. Then point the site at the new domain in three places: `SITE` at the top of `tools/build-data.py` (re-run it — that rewrites `sitemap.xml`), the `<link rel="canonical">` in each page header, and the `og:url` / `og:image` tags beside it.
 
 ---
 
@@ -391,9 +391,8 @@ Three routes, cheapest first:
 ## 8. Known limits of this stage
 
 - **Listings are a file, not a database.** Fine up to a few hundred units, and perfect for launch; past that, move to Supabase (section 5C) so staff can add units without editing code.
-- **No admin panel.** Adding a unit means editing `data.js`. An admin screen needs a backend — step two.
-- **Unit detail pages are rendered in the browser**, so search engines index the listing page well but individual units less so. Moving to a backend with server-rendered pages fixes this when SEO per unit starts to matter.
-- **No photo upload** on the owner form (it needs a server). The form collects the details and the consultant requests photos on WhatsApp.
+- **No admin panel on a server.** `admin.html` does the job in the browser and hands you the files to commit; it cannot publish by itself.
+- **Unit pages are rendered in the browser.** Google runs the page before indexing it, and `property.js` sets each unit's own canonical URL and title, so the 901 units are indexed separately rather than collapsing into one page — `sitemap.xml` lists every one of them. **WhatsApp and Facebook do not run scripts**, so a shared unit link previews with the Darak card instead of that unit's photograph. The only real fix is writing one HTML file per unit at build time (`tools/build-data.py` already has everything it needs to do it); worth doing when links start being shared unit by unit.
 - **Map is a link, not an embedded map.** A Google Maps embed needs an API key; the code spot for it is marked in `property.js`.
 - The site is light-theme only, which is deliberate for property photography.
 
@@ -401,21 +400,25 @@ Three routes, cheapest first:
 
 ## 9. Checklist before launch
 
-- [ ] **Take the site out of draft mode.** It is still hidden from Google on
-      purpose: remove the `<meta name="robots" content="noindex, nofollow">`
-      tag from the public pages and change `robots.txt` back to `Allow: /`.
-      The listings are real now, so this is a decision rather than a blocker —
-      but do it last, because a domain first indexed on a half-finished site
-      ranks worse afterwards. Leave `admin.html` noindex either way.
-- [ ] Confirm the working hours and the walk-in office with Darak (see § 3)
+- [x] **Out of draft mode** — the public pages are open to search engines,
+      `robots.txt` allows crawling, and `sitemap.xml` lists all 906 URLs
+      (5 pages + 901 units). `admin.html`, `/tests/` and `404.html` stay
+      `noindex` on purpose.
 - [x] Replace the sample listings with real inventory — done, 901 units
-- [ ] Open `tests/filter-check.html` and confirm it is all green
+- [x] Add real photos — done, all 10,285 of them
+- [x] Open `tests/filter-check.html` and confirm it is all green
       (2,818 checks, last run all green)
-- [x] Add real photos — done, 2,701 of them
-- [ ] Capture the remaining photos (most units have 7–24 on Property Finder;
-      we hold 3 each)
+- [x] Photos on the owner form — done, see § 4
+- [ ] **Tell Google the site exists.** Being crawlable is not the same as
+      being known: add the site at
+      [search.google.com/search-console](https://search.google.com/search-console),
+      verify it, and submit `sitemap.xml`. Without this it can be weeks
+      before anything appears.
+- [ ] Confirm the working hours and the walk-in office with Darak (see § 3)
 - [ ] Connect a lead destination (section 5) and **send a test enquiry end to end**
 - [ ] Review the Madinaty text on `about.html`, then remove the `dev-note` box
 - [ ] Add real reviews to `testimonials`
-- [ ] Update `sitemap.xml` and the canonical URL to the real domain
+- [ ] When the .com is connected: change `SITE` at the top of
+      `tools/build-data.py`, re-run it, and update the `canonical` and `og:`
+      tags in the page headers
 - [ ] Test on an actual phone, in Arabic and in English

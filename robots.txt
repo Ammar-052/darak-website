@@ -1,7 +1,14 @@
-# DRAFT MODE — the site is live with sample listings and unverified details.
-# When the real inventory and contact details are in, replace the two lines
-# below with "Allow: /" and remove the <meta name="robots"> tag from the pages.
+# Darak Real Estate -- https://ammar-052.github.io/darak-website/
+#
+# The site is open to search engines. Two things are deliberately kept out:
+# admin.html, which is the office's own tool for adding a unit, and the
+# test page, which is a correctness harness and not content. Both also
+# carry <meta name="robots" content="noindex, nofollow"> of their own, so
+# they stay out even if this file is ever missed.
+
 User-agent: *
-Disallow: /
+Allow: /
+Disallow: /admin.html
+Disallow: /tests/
 
 Sitemap: https://ammar-052.github.io/darak-website/sitemap.xml
