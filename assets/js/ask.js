@@ -80,23 +80,54 @@ window.DARAK_ASK = (function () {
     land:      ['ارض', 'قطعة ارض', 'land', 'plot']
   };
 
-  /* Words we can only look for in the advert's own text, with what each one
-     means so the panel can say it plainly. */
-  const TEXT_WORDS = [
-    { w: 'جاردن',  ar: 'جاردن',        en: 'a garden' },
-    { w: 'حديقة',  ar: 'حديقة',        en: 'a garden' },
-    { w: 'garden', ar: 'جاردن',        en: 'a garden' },
-    { w: 'فيو',    ar: 'فيو',          en: 'a view' },
-    { w: 'view',   ar: 'فيو',          en: 'a view' },
-    { w: 'بحري',   ar: 'بحري (شمالي)', en: 'north-facing (the breeze side)' },
-    { w: 'قبلي',   ar: 'قبلي (جنوبي)', en: 'south-facing' },
-    { w: 'مفروش',  ar: 'مفروش',        en: 'furnished' },
-    { w: 'furnished', ar: 'مفروش',     en: 'furnished' },
-    { w: 'كورنر',  ar: 'كورنر',        en: 'a corner unit' },
-    { w: 'روف',    ar: 'روف',          en: 'a roof' },
-    { w: 'بيزمنت', ar: 'بيزمنت',       en: 'a basement' },
-    { w: 'تراس',   ar: 'تراس',         en: 'a terrace' }
+  /* The vocabulary, and what each word is worth.
+
+     `field` means Darak now holds a real column for it, so the sentence
+     becomes a proper filter. Those columns arrived in December 2026 and
+     most of the catalogue predates them, so the panel still has to say how
+     many units actually carry one -- a real field that is usually empty is
+     not the same as a fact.
+
+     No `field` means there is still nowhere to put it, and all we can do is
+     look for the word in the advert's text. */
+  const WORDS = [
+    { w: 'جاردن',     field: 'view',      value: 'garden' },
+    { w: 'حديقة',     field: 'view',      value: 'garden' },
+    { w: 'garden',    field: 'view',      value: 'garden' },
+    { w: 'لاجون',     field: 'view',      value: 'lagoon' },
+    { w: 'بحيرة',     field: 'view',      value: 'lagoon' },
+    { w: 'lagoon',    field: 'view',      value: 'lagoon' },
+    { w: 'لاندسكيب',  field: 'view',      value: 'landscape' },
+    { w: 'landscape', field: 'view',      value: 'landscape' },
+    { w: 'مفتوح',     field: 'view',      value: 'open' },
+    { w: 'open',      field: 'view',      value: 'open' },
+
+    { w: 'بحري',      field: 'aspect',    value: 'north' },
+    { w: 'شمالي',     field: 'aspect',    value: 'north' },
+    { w: 'north',     field: 'aspect',    value: 'north' },
+    { w: 'قبلي',      field: 'aspect',    value: 'south' },
+    { w: 'south',     field: 'aspect',    value: 'south' },
+    { w: 'شرقي',      field: 'aspect',    value: 'east' },
+    { w: 'east',      field: 'aspect',    value: 'east' },
+    { w: 'غربي',      field: 'aspect',    value: 'west' },
+    { w: 'west',      field: 'aspect',    value: 'west' },
+
+    { w: 'مفروش',     field: 'furnished', value: 'full' },
+    { w: 'furnished', field: 'furnished', value: 'full' },
+    { w: 'بالفرش',    field: 'furnished', value: 'full' },
+
+    /* Still only words. Nowhere to put them yet. */
+    { w: 'كورنر',  ar: 'كورنر',  en: 'a corner unit' },
+    { w: 'corner', ar: 'كورنر',  en: 'a corner unit' },
+    { w: 'روف',    ar: 'روف',    en: 'a roof' },
+    { w: 'بيزمنت', ar: 'بيزمنت', en: 'a basement' },
+    { w: 'تراس',   ar: 'تراس',   en: 'a terrace' }
   ];
+
+  /* "فيو" on its own says a unit has some view worth naming, but not which.
+     It is not a filter -- it would be guessing -- so it only prompts. */
+  const VAGUE = ['فيو', 'view'];
+
 
   const MAX_WORDS = [
     'تحت', 'اقل من', 'مش اكتر من', 'مش اكثر من', 'حتى', 'لحد', 'في حدود', 'بحد اقصى',
@@ -199,29 +230,48 @@ window.DARAK_ASK = (function () {
       }
     }
 
-    /* ---- the rest: words we can only look for in the advert ---- */
-    TEXT_WORDS.forEach(function (t) {
+    /* ---- the rest -------------------------------------------------------
+       A word with a field becomes a real filter and is listed as RECORDED.
+       A word without one can only be looked for in the advert's text and is
+       listed as WRITTEN. Both are shown apart from the exact filters, and
+       both carry the warning, because a unit that never answered is not a
+       unit that answered no. */
+    const recorded = [];
+    const picked = {};
+    WORDS.forEach(function (t) {
       if (text.indexOf(normalise(t.w)) === -1) return;
-      const term = /[a-z]/.test(t.w) ? t.w : t.w;        // searched as written
-      if (words.indexOf(term) > -1) return;
-      words.push(term);
+      if (t.field) {
+        const key = t.field + ':' + t.value;
+        if (picked[key]) return;
+        picked[key] = true;
+        (f[t.field] = f[t.field] || []).push(t.value);
+        recorded.push({ field: t.field, value: t.value });
+        return;
+      }
+      /* An English-only word is searched as the Arabic the adverts use. */
+      const term = t.w;
+      if (words.indexOf(term) === -1) words.push(term);
       const label = I18N.lang === 'ar' ? t.ar : t.en;
       if (written.indexOf(label) === -1) written.push(label);
     });
-    /* An Arabic advert is written in Arabic, so an English word the buyer
-       typed is paired with its Arabic twin and both are tried. Only one of
-       the two needs to be present, so they cannot both go into `words` --
-       the Arabic one wins, because that is what the adverts say. */
-    const pairs = { garden: 'جاردن', view: 'فيو', furnished: 'مفروش' };
+    const pairs = { corner: 'كورنر' };
     Object.keys(pairs).forEach(function (en) {
       const at = words.indexOf(en);
       if (at === -1) return;
       words.splice(at, 1);
       if (words.indexOf(pairs[en]) === -1) words.push(pairs[en]);
     });
+
+    /* Someone who says only "فيو" has told us they care, not what about. */
+    let vague = false;
+    if (!recorded.some(function (r) { return r.field === 'view'; })) {
+      vague = VAGUE.some(function (v) { return text.indexOf(normalise(v)) > -1; });
+    }
+
     if (words.length) f.words = words;
 
-    return { f: f, known: known, written: written, text: text, empty: !known.length && !words.length };
+    return { f: f, known: known, recorded: recorded, written: written, vague: vague,
+             text: text, empty: !known.length && !words.length && !recorded.length };
   }
 
   /* ------------------------------ the panel ---------------------------- */
@@ -235,18 +285,52 @@ window.DARAK_ASK = (function () {
       return;
     }
     out.hidden = false;
+    const LOOKUP = { view: 'views', aspect: 'aspects', furnished: 'furnishings' };
     let html = '';
-    if (r.known.length) {
-      html += '<p class="ask__line"><span class="ask__tag ask__tag--known">' +
-        DARAK.esc(I18N.t('ask_known')) + '</span> ' +
-        r.known.map(function (k) { return '<b>' + DARAK.esc(k) + '</b>'; }).join(' · ') + '</p>';
+
+    const line = function (tag, cls, items, extra) {
+      return '<p class="ask__line"><span class="ask__tag ask__tag--' + cls + '">' +
+        DARAK.esc(tag) + '</span> ' +
+        items.map(function (k) { return '<b>' + DARAK.esc(k) + '</b>'; }).join(' · ') +
+        (extra ? ' <span class="ask__aside">' + DARAK.esc(extra) + '</span>' : '') + '</p>';
+    };
+
+    if (r.known && r.known.length) html += line(I18N.t('ask_known'), 'known', r.known);
+
+    /* A real field, so say how much of the catalogue has actually filled it
+       in. "219 of 901 recorded it" is a fact a buyer can act on; a bare
+       result count is not. */
+    if (r.recorded && r.recorded.length) {
+      const all = DARAK.data().properties || [];
+      const labels = r.recorded.map(function (x) {
+        const row = DARAK.label(DARAK.data()[LOOKUP[x.field]], x.value) || x.value;
+        const n = all.filter(function (u) { return u[x.field] === x.value; }).length;
+        return row + ' (' + I18N.num(n) + ')';
+      });
+      const quiet = r.recorded.reduce(function (worst, x) {
+        const said = all.filter(function (u) { return !!u[x.field]; }).length;
+        return Math.max(worst, all.length - said);
+      }, 0);
+      html += line(I18N.t('ask_recorded'), 'recorded', labels);
+      html += '<p class="ask__warn">' + DARAK.esc(
+        I18N.lang === 'ar'
+          ? 'دي خانات حقيقية في دارك، لكن لسه ' + I18N.num(quiet) + ' وحدة ما سجلتهاش. ' +
+            'اللي ظاهر قالها فعلاً — والباقي غير معروف، مش مستبعَد.'
+          : 'These are real fields in Darak, but ' + I18N.num(quiet) + ' units have not filled ' +
+            'them in yet. What you see did say so — the rest are unknown, not excluded.'
+      ) + '</p>';
     }
-    if (r.written.length) {
-      html += '<p class="ask__line"><span class="ask__tag ask__tag--written">' +
-        DARAK.esc(I18N.t('ask_written')) + '</span> ' +
-        r.written.map(function (k) { return '<b>' + DARAK.esc(k) + '</b>'; }).join(' · ') + '</p>' +
-        '<p class="ask__warn">' + DARAK.esc(I18N.t('ask_warn')) + '</p>';
+
+    if (r.written && r.written.length) {
+      html += line(I18N.t('ask_written'), 'written', r.written);
+      html += '<p class="ask__warn">' + DARAK.esc(I18N.t('ask_warn')) + '</p>';
     }
+
+    /* "فيو" with nothing after it. */
+    if (r.vague) {
+      html += '<p class="ask__warn">' + DARAK.esc(I18N.t('ask_vague')) + '</p>';
+    }
+
     out.innerHTML = html;
   }
 
@@ -319,15 +403,23 @@ window.DARAK_ASK = (function () {
 
     box.addEventListener('submit', function (ev) { ev.preventDefault(); go(input.value); });
 
-    /* Coming back from a search, say what was understood from the URL. */
+    /* Coming back from a search, say again what was understood, so the
+       warning about silent units is on screen beside the results and not
+       only on the screen the buyer has already left. */
     const q = DARAK.params();
-    const back = (q.get('words') || '').split(',').filter(Boolean);
-    if (back.length) {
-      const labels = back.map(function (w) {
-        const hit = TEXT_WORDS.filter(function (t) { return normalise(t.w) === normalise(w); })[0];
-        return hit ? (I18N.lang === 'ar' ? hit.ar : hit.en) : w;
+    const recorded = [];
+    ['view', 'aspect', 'furnished'].forEach(function (field) {
+      (q.get(field) || '').split(',').filter(Boolean).forEach(function (v) {
+        recorded.push({ field: field, value: v });
       });
-      explain({ known: [], written: labels, empty: false });
+    });
+    const back = (q.get('words') || '').split(',').filter(Boolean);
+    const labels = back.map(function (w) {
+      const hit = WORDS.filter(function (t) { return !t.field && normalise(t.w) === normalise(w); })[0];
+      return hit ? (I18N.lang === 'ar' ? hit.ar : hit.en) : w;
+    });
+    if (recorded.length || labels.length) {
+      explain({ known: [], recorded: recorded, written: labels, vague: false, empty: false });
     }
   }
 

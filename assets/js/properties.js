@@ -21,7 +21,17 @@
   /* `words` comes from the spoken/typed search in ask.js. It is a list like
      the others so it survives the URL, but it has no form control of its
      own -- ask.js draws and clears it. */
-  const LIST_FIELDS = ['zones', 'type', 'amenities', 'words'];
+  const LIST_FIELDS = ['zones', 'type', 'amenities', 'words',
+                       'view', 'aspect', 'furnished'];
+
+  /* The three fields Darak began recording in December 2026. One value
+     on a unit, several tickable in the filter. Handled together because
+     they behave identically -- only their lookup differs. */
+  const PICKS = [
+    { field: 'view',      list: 'views'       },
+    { field: 'aspect',    list: 'aspects'     },
+    { field: 'furnished', list: 'furnishings' }
+  ];
   /* Numeric range fields. */
   const RANGE_FIELDS = ['price_min', 'price_max', 'area_min', 'area_max'];
   /* Single-choice chip fields. */
@@ -231,6 +241,46 @@
     if (am) am.innerHTML = DARAK.data().amenities.map(a =>
       '<label class="check"><input type="checkbox" data-amenity="' + a.id + '">' +
       '<span>' + DARAK.esc(I18N.pick(a)) + '</span></label>').join('');
+
+    buildPicks();
+  }
+
+  /* Each option carries how many units answer it, and under the list a line
+     saying how many said nothing at all. Without that line a buyer reads a
+     short result list as "there are only four north-facing flats", when the
+     truth is that four of them were written down. */
+  function buildPicks() {
+    const all = DARAK.data().properties || [];
+    PICKS.forEach(spec => {
+      const host = $('[data-pick-checks="' + spec.field + '"]');
+      if (!host) return;
+      const rows = DARAK.data()[spec.list] || [];
+      host.innerHTML = rows.map(r => {
+        const n = all.filter(u => u[spec.field] === r.id).length;
+        return '<label class="check' + (n === 0 ? ' check--none' : '') + '">' +
+          '<input type="checkbox" data-pick="' + spec.field + '" data-value="' + r.id + '"' +
+          (n === 0 ? ' disabled' : '') + '>' +
+          '<span>' + DARAK.esc(I18N.pick(r)) +
+          ' <span class="check__n">' + I18N.num(n) + '</span></span></label>';
+      }).join('');
+
+      const note = $('[data-pick-note="' + spec.field + '"]');
+      if (note) {
+        const said = all.filter(u => !!u[spec.field]).length;
+        const quiet = all.length - said;
+        const t = {
+          ar: I18N.num(said) + ' وحدة من ' + I18N.num(all.length) + ' سجّلت هذه الخانة. ' +
+              'الـ' + I18N.num(quiet) + ' الباقية لم تقلها — وده مش معناه لأ، ده معناه إن محدش كتبها. ' +
+              'لو الخانة دي مهمة ليك، اسأل المستشار.',
+          en: I18N.num(said) + ' of ' + I18N.num(all.length) + ' units record this. ' +
+              'The other ' + I18N.num(quiet) + ' did not say — which is not a no, ' +
+              'it means nobody wrote it down. If it matters to you, ask a consultant.'
+        };
+        note.setAttribute('data-ar', t.ar);
+        note.setAttribute('data-en', t.en);
+        note.textContent = I18N.pick(t);
+      }
+    });
   }
 
   function buildPresets() {
@@ -330,6 +380,9 @@
     $$('[data-amenity]').forEach(cb => {
       cb.checked = has('amenities', cb.getAttribute('data-amenity'));
     });
+    $$('[data-pick]').forEach(cb => {
+      cb.checked = has(cb.getAttribute('data-pick'), cb.getAttribute('data-value'));
+    });
 
     const pt = $('[data-price-title]');
     if (pt) {
@@ -364,6 +417,11 @@
     });
     const am = $$('[data-amenity]').filter(cb => cb.checked).map(cb => cb.getAttribute('data-amenity'));
     if (am.length) state.amenities = am; else delete state.amenities;
+    PICKS.forEach(spec => {
+      const on = $$('[data-pick="' + spec.field + '"]')
+        .filter(cb => cb.checked).map(cb => cb.getAttribute('data-value'));
+      if (on.length) state[spec.field] = on; else delete state[spec.field];
+    });
   }
 
   /* Re-render every control whose options depend on the state. */
@@ -468,6 +526,8 @@
     if (state.min_years) add('min_years', I18N.num(state.min_years) + '+ ' + (I18N.lang === 'ar' ? 'سنوات' : 'years'));
     if (state.featured)  add('featured', I18N.lang === 'ar' ? 'مميزة فقط' : 'Featured only');
     (state.amenities || []).forEach(a => addItem('amenities', a, DARAK.label(D.amenities, a)));
+    PICKS.forEach(spec => (state[spec.field] || []).forEach(v =>
+      addItem(spec.field, v, DARAK.label(D[spec.list], v))));
 
     box.innerHTML = out.join('');
     box.hidden = !out.length;

@@ -300,7 +300,10 @@ const DARAK = (function () {
     phase:     id => byId(DATA().phases, id),
     finishing: id => byId(DATA().finishings, id),
     floor:     id => byId(DATA().floors, id),
-    amenity:   id => byId(DATA().amenities, id)
+    amenity:   id => byId(DATA().amenities, id),
+    view:      id => byId(DATA().views, id),
+    aspect:    id => byId(DATA().aspects, id),
+    furnished: id => byId(DATA().furnishings, id)
   };
 
   const label = (list, id) => { const r = byId(list, id); return r ? I18N.pick(r) : ''; };
@@ -832,6 +835,26 @@ const DARAK = (function () {
        proper filters already, and including them would make the result
        depend on which language the page happens to be in.
        tests/filter-check.js implements this again, separately. */
+    /* --- view / aspect / furnishing --------------------------------------
+       SPEC: each is ONE value on the unit and a MULTI-SELECT on the filter,
+       like `type`: a buyer who ticks both جاردن and لاجون wants either.
+       A unit that carries no value for the field is NOT a match -- but it
+       is also not a "no", and every screen that offers these filters has to
+       say so, because most of the catalogue predates the fields. Where the
+       value was read out of the advert rather than confirmed by an agent
+       the unit lists that field in `said`; that changes what we TELL the
+       buyer, never whether it matches. A filter that quietly trusted
+       derived data less than confirmed data would give two different
+       answers to the same question. */
+    const views = asList(f.view);
+    if (views.length && views.indexOf(p.view) === -1) return false;
+
+    const aspects = asList(f.aspect);
+    if (aspects.length && aspects.indexOf(p.aspect) === -1) return false;
+
+    const furn = asList(f.furnished);
+    if (furn.length && furn.indexOf(p.furnished) === -1) return false;
+
     const words = asList(f.words).map(function (w) { return String(w).trim().toLowerCase(); })
                                  .filter(Boolean);
     if (words.length) {

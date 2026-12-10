@@ -122,6 +122,31 @@ window.DARAK_FILTER_CHECK = (function () {
       if ((u.amenities || []).indexOf(want[i]) < 0) return false;
     }
 
+    /* SPEC, read again: view, aspect and furnished each hold ONE id on the
+       unit, and the filter may name SEVERAL -- the unit matches when its
+       own value is among them, which is how `type` behaves. A unit with no
+       value for the field never matches a filter on it. Written here from
+       the spec, deliberately not by looking at ui.js: the point of two
+       implementations is that they disagree when one of them is wrong. */
+    const wantView = list(f.view);
+    if (wantView.length > 0) {
+      let hit = false;
+      for (let i = 0; i < wantView.length; i++) if (wantView[i] === u.view) hit = true;
+      if (!hit) return false;
+    }
+    const wantAspect = list(f.aspect);
+    if (wantAspect.length > 0) {
+      let hit = false;
+      for (let i = 0; i < wantAspect.length; i++) if (wantAspect[i] === u.aspect) hit = true;
+      if (!hit) return false;
+    }
+    const wantFurn = list(f.furnished);
+    if (wantFurn.length > 0) {
+      let hit = false;
+      for (let i = 0; i < wantFurn.length; i++) if (wantFurn[i] === u.furnished) hit = true;
+      if (!hit) return false;
+    }
+
     /* SPEC, read again: every term in `words` must appear, ignoring case,
        somewhere inside the unit's code, its two titles and its model. A
        blank term asks for nothing and is skipped. Plain substring. */
@@ -268,6 +293,66 @@ window.DARAK_FILTER_CHECK = (function () {
       DARAK.search({ words: ['zzzzqqq'] }).length === 0);
     check('⑤b case is ignored',
       DARAK.search({ words: ['T14'] }).length === DARAK.search({ words: ['t14'] }).length);
+
+    /* ---- 5c. view, aspect and furnishing, now real fields -------------- */
+    const FIELDS = [
+      { f: 'view',      list: 'views',       on: 'view' },
+      { f: 'aspect',    list: 'aspects',     on: 'aspect' },
+      { f: 'furnished', list: 'furnishings', on: 'furnished' }
+    ];
+    FIELDS.forEach(spec => {
+      const ids = (DARAK.data()[spec.list] || []).map(r => r.id);
+      check('⑤c ' + spec.f + ': the lookup exists and has entries', ids.length > 0);
+
+      ids.forEach(id => {
+        const got = DARAK.search({ [spec.f]: [id] });
+        check('⑤c ' + spec.f + '=' + id + ' returns only units carrying it',
+          got.every(u => u[spec.on] === id),
+          got.length + ' unit(s)');
+        const want = units.filter(u => u[spec.on] === id).length;
+        check('⑤c ' + spec.f + '=' + id + ' leaves none of its ' + want + ' behind',
+          got.length === want);
+      });
+
+      /* Several ticked means "any of these", exactly like type. */
+      if (ids.length >= 2) {
+        const two = [ids[0], ids[1]];
+        const either = DARAK.search({ [spec.f]: two }).length;
+        const sum = DARAK.search({ [spec.f]: [ids[0]] }).length +
+                    DARAK.search({ [spec.f]: [ids[1]] }).length;
+        check('⑤c ' + spec.f + ': two ticked means either, not both',
+          either === sum, either + ' = ' + sum);
+      }
+
+      /* The honest half: a unit that never said is never a match, and the
+         number that never said is most of the catalogue. */
+      const silent = units.filter(u => !u[spec.on]).length;
+      const all = DARAK.search({ [spec.f]: ids }).length;
+      check('⑤c ' + spec.f + ': ' + silent + ' silent unit(s) match no value of it',
+        all === units.length - silent);
+
+      check('⑤c ' + spec.f + ': an id nobody uses returns nothing',
+        DARAK.search({ [spec.f]: ['zzz_nope'] }).length === 0);
+      check('⑤c ' + spec.f + ': an empty tick list filters nothing',
+        DARAK.search({ [spec.f]: [] }).length === units.length);
+    });
+
+    /* Anything derived from the advert says so, and only for fields it
+       actually set -- a `said` naming a field the unit has no value for
+       would make the unit page claim a source for nothing. */
+    const derived = units.filter(u => u.said && u.said.length);
+    check('⑤c ' + derived.length + ' unit(s) carry a `said` list',
+      derived.length > 0);
+    check('⑤c every name in `said` is a field the unit actually has',
+      derived.every(u => u.said.every(k => !!u[k])));
+    check('⑤c `said` never names anything but the three fields',
+      derived.every(u => u.said.every(k =>
+        k === 'view' || k === 'aspect' || k === 'furnished')));
+    check('⑤c every value stored is a real id from its lookup',
+      FIELDS.every(spec => {
+        const ids = (DARAK.data()[spec.list] || []).map(r => r.id);
+        return units.every(u => !u[spec.on] || ids.indexOf(u[spec.on]) > -1);
+      }));
 
     /* ---- 6. "call for price" cannot satisfy a price range -------------- */
     const priceless = units.filter(u => refPrice(u) === null);

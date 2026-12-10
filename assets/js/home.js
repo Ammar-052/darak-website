@@ -208,6 +208,12 @@
     DARAK.fillSelect($('#a-phase'),     D.phases,     I18N.t('all_phases'));
     DARAK.fillSelect($('#a-floor'),     D.floors,     I18N.t('any'));
     DARAK.fillSelect($('#a-finishing'), D.finishings, I18N.t('any'));
+    /* "Not sure" rather than "any": this is a form the owner is describing
+       their own unit on, not a search. Leaving it blank has to read as "I
+       do not know", because that is what it means here. */
+    DARAK.fillSelect($('#a-view'),      D.views,       I18N.t('unsure'));
+    DARAK.fillSelect($('#a-aspect'),    D.aspects,     I18N.t('unsure'));
+    DARAK.fillSelect($('#a-furnished'), D.furnishings, I18N.t('unsure'));
   }
 
   /* -------------------------- hero search ------------------------------ */

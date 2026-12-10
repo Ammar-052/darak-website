@@ -569,6 +569,10 @@ html[dir="rtl"] .drawer__panel { transform: translateX(-100%); }
 }
 .ask__tag--known   { background: var(--ok); color: #fff; }
 .ask__tag--written { background: var(--gold-050); color: var(--gold-700); border: 1px solid var(--gold-400); }
+.ask__tag--recorded { background: var(--brand-050); color: var(--brand-800); border: 1px solid var(--brand-500); }
+.ask__aside { font-size: .78rem; color: var(--muted); }
+.dsrc { font-size: .78rem; color: var(--muted); font-weight: 400; }
+.dsrc__note { margin-block-start: .6rem; line-height: 1.8; }
 .ask__warn { margin: .55rem 0 0; font-size: .78rem; line-height: 1.75; color: var(--muted); }
 .ask__miss { margin: 0; font-size: .88rem; color: var(--muted); }
 @media (max-width: 520px) {
@@ -1622,6 +1626,11 @@ input[type="range"] { width: 100%; accent-color: var(--brand-600); }
   background: linear-gradient(to right, rgba(201,153,47,.06), rgba(201,153,47,.48));
 }
 html[dir="rtl"] .zmap__ramp { background: linear-gradient(to left, rgba(201,153,47,.06), rgba(201,153,47,.48)); }
+.check--none { opacity: .45; }
+.check--none input { cursor: not-allowed; }
+.check__n { font-size: .74rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+[data-pick-note] { margin: .3rem 0 .9rem; line-height: 1.75; }
+
 .zmap__legend-cap { flex: 1 0 100%; color: var(--muted); opacity: .85;
   .zmap__tile--landmark .zmap__name, .zmap__tile--context .zmap__name { white-space: normal; }
   .zmap__count { font-size: .62rem; }

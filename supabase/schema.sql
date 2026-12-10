@@ -54,6 +54,12 @@ create table if not exists public.requests (
   baths        int,
   floor        text,
   finishing    text,
+  -- Recorded since December 2026. "view" is a non-reserved word in
+  -- Postgres so it is legal unquoted, but it is quoted here so nobody
+  -- reading this has to stop and wonder.
+  "view"       text,
+  aspect       text,
+  furnished    text,
   budget       numeric,
   paid_to_developer   numeric,
   monthly_instalment  numeric,
@@ -303,7 +309,7 @@ begin
   insert into public.requests (
     ref, name, phone, email,
     purpose, type, city, phase, model,
-    area, beds, baths, floor, finishing,
+    area, beds, baths, floor, finishing, "view", aspect, furnished,
     budget, paid_to_developer, monthly_instalment, years_left,
     delivery_date, photos, message, summary, lang
   ) values (
@@ -321,6 +327,9 @@ begin
     nullif(p->>'baths',  '')::int,
     left(nullif(btrim(p->>'floor'),     ''), 40),
     left(nullif(btrim(p->>'finishing'), ''), 40),
+    left(nullif(btrim(p->>'view'), ''), 40),
+    left(nullif(btrim(p->>'aspect'), ''), 40),
+    left(nullif(btrim(p->>'furnished'), ''), 40),
     nullif(p->>'budget',             '')::numeric,
     nullif(p->>'paid_to_developer',  '')::numeric,
     nullif(p->>'monthly_instalment', '')::numeric,

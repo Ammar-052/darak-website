@@ -110,6 +110,13 @@ const I18N = (function () {
     // --- saying what you want
     ask_known:         { ar: 'نعرفها يقيناً',             en: 'Known for certain' },
     ask_written:       { ar: 'بحثنا عنها في نص الإعلان',  en: 'Looked for in the advert text' },
+    ask_recorded:      { ar: 'خانة مسجّلة في دارك',       en: 'Recorded as a Darak field' },
+    unsure:            { ar: 'مش متأكد',                  en: 'Not sure' },
+    the_view:          { ar: 'الفيو',                      en: 'View' },
+    the_aspect:        { ar: 'الاتجاه',                    en: 'Faces' },
+    the_furnished:     { ar: 'الفرش',                      en: 'Furnishing' },
+    from_advert:       { ar: 'من نص الإعلان',              en: 'from the advert text' },
+    ask_vague:         { ar: 'قلت «فيو» من غير ما تحدد — جاردن؟ لاجون؟ مفتوح؟ حدّدها من الفلاتر عشان نضيّق البحث.', en: 'You said "view" without saying of what — garden? lagoon? open? Pick one in the filters to narrow it.' },
     ask_warn:          { ar: 'دارك لا تحتفظ بخانة للفيو أو الاتجاه، فكل ما نقدر عليه هو البحث عن الكلمة في نص الإعلان. الوحدات الظاهرة قالتها بالفعل — أما الباقي فغير معروف، وليس مستبعَداً. لو تهمّك نقطة من دول اسأل المستشار عنها.', en: 'Darak holds no field for a view or an aspect, so all we can do is look for the word in the advert text. The units shown do say it — the rest are unknown, not excluded. If one of these matters to you, ask a consultant.' },
     ask_nothing:       { ar: 'لم نفهم شيئاً من هذه الجملة. جرّب مثلاً: شقة ٣ غرف في بي ١٠ تحت ١٠ مليون.', en: 'We could not make anything of that. Try: 3 bed apartment in B10 under 10 million.' },
     ask_for_rent:      { ar: 'للإيجار',                   en: 'To rent' },

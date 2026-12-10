@@ -211,6 +211,7 @@ window.DARAK_CLOUD = (function () {
   const REQUEST_COLUMNS = [
     'name', 'phone', 'email', 'purpose', 'type', 'city', 'phase',
     'model', 'area', 'beds', 'baths', 'floor', 'finishing', 'budget',
+    'view', 'aspect', 'furnished',
     'paid_to_developer', 'monthly_instalment', 'years_left', 'delivery_date',
     'photos', 'message', 'summary', 'lang'
   ];

@@ -39,6 +39,7 @@
       price: '', rent_monthly: '', rent_deposit: '',
       inst_total: '', inst_down: '', inst_monthly: '', inst_years: '',
       area: '', beds: '', baths: '', floor: '', finishing: '',
+      view: '', aspect: '', furnished: '', derived: {},
       availability: 'now', featured: false,
       offer_ar: '', offer_en: '', title_ar: '', title_en: '',
       desc_ar: '', desc_en: '', amenities: [], imgs: []
@@ -148,6 +149,18 @@
     put('phase', d.phase);
     put('area', num(d.area)); put('beds', num(d.beds)); put('baths', num(d.baths));
     put('floor', d.floor); put('finishing', d.finishing);
+    put('view', d.view); put('aspect', d.aspect); put('furnished', d.furnished);
+
+    /* `said` marks a value that was read out of the advert's own words
+       rather than confirmed by a person, and the unit page prints that
+       beside it. A field keeps the mark only while it still holds exactly
+       the value it was derived as: the moment a staff member changes it,
+       or clears it, a human has looked and the mark is wrong. A blank
+       field is never in the list -- there is nothing to attribute. */
+    const was = d.derived || {};
+    const said = ['view', 'aspect', 'furnished'].filter(k =>
+      d[k] !== '' && d[k] !== undefined && d[k] !== null && was[k] === d[k]);
+    if (said.length) p.said = said;
 
     const grp = (DARAK.lk.purpose(d.purpose) || {}).group;
     if (grp === 'rent') {
@@ -438,6 +451,12 @@
     d.phase = src.phase || ''; d.area = src.area || '';
     d.beds = src.beds || ''; d.baths = src.baths || '';
     d.floor = src.floor || ''; d.finishing = src.finishing || '';
+    d.view = src.view || ''; d.aspect = src.aspect || '';
+    d.furnished = src.furnished || '';
+    /* What the advert gave us, kept so toProperty() can tell an untouched
+       derived value from one a person has just confirmed or corrected. */
+    d.derived = {};
+    (src.said || []).forEach(k => { d.derived[k] = src[k]; });
     d.availability = src.availability || '';
     d.featured = !!src.featured;
     d.price = src.price || '';

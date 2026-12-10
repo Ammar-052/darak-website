@@ -148,6 +148,46 @@
     return '<div class="specbar">' + cells.join('') + '</div>';
   }
 
+  /* ------------------- view, aspect and furnishing ---------------------
+     Three fields Darak started recording in December 2026. The honest part
+     is the small print: where the value was read out of the advert's own
+     wording rather than confirmed by a person, the row says so. A buyer
+     choosing a flat for its north aspect deserves to know whether an agent
+     checked a compass or whether the word بحري merely appeared in a title
+     somebody typed in a hurry. */
+  function livingBlock(p) {
+    const said = p.said || [];
+    const rows = [
+      { k: 'view',      label: I18N.t('the_view'),      list: 'views'       },
+      { k: 'aspect',    label: I18N.t('the_aspect'),    list: 'aspects'     },
+      { k: 'furnished', label: I18N.t('the_furnished'), list: 'furnishings' }
+    ].filter(r => !!p[r.k]);
+
+    if (!rows.length) return '';
+
+    const body = rows.map(r => {
+      const value = DARAK.label(DARAK.data()[r.list], p[r.k]) || p[r.k];
+      const derived = said.indexOf(r.k) > -1;
+      return row(r.label, esc(value) +
+        (derived
+          ? ' <span class="dsrc">(' + esc(I18N.t('from_advert')) + ')</span>'
+          : ''));
+    }).join('');
+
+    const anyDerived = rows.some(r => said.indexOf(r.k) > -1);
+
+    return '<section class="dblock"><h2>' +
+      (I18N.lang === 'ar' ? 'الفيو والاتجاه والفرش' : 'View, aspect and furnishing') + '</h2>' +
+      '<table class="table table--boxed">' + body + '</table>' +
+      (anyDerived
+        ? '<p class="u-small u-muted dsrc__note">' + esc(I18N.lang === 'ar'
+            ? 'المعلّم بـ«من نص الإعلان» مأخوذ من كلام الإعلان نفسه، مش من معاينة. اتأكد منه مع المستشار قبل ما تبني عليه قرار.'
+            : 'Anything marked "from the advert text" was read out of the advert\'s own wording, not from a visit. Check it with a consultant before you count on it.') +
+          '</p>'
+        : '') +
+      '</section>';
+  }
+
   /* --------------------------- money tables ---------------------------- */
   function financialBlock(p) {
     if (p.purpose === 'sale_installment' && p.installment) {
@@ -609,6 +649,7 @@
           specbar(p) +
           (desc ? '<section class="dblock"><h2>' + (I18N.lang === 'ar' ? 'عن الوحدة' : 'About this unit') +
                   '</h2><div class="prose">' + DARAK.prose(desc) + '</div></section>' : '') +
+          livingBlock(p) +
           financialBlock(p) +
           (amenities ? '<section class="dblock"><h2>' + (I18N.lang === 'ar' ? 'المميزات' : 'Features') +
                        '</h2><div class="amenity-grid">' + amenities + '</div></section>' : '') +
