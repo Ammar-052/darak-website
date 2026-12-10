@@ -27,7 +27,11 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-ASSET = re.compile(r'(?P<attr>(?:src|href)=")(?P<path>assets/(?:js|css)/[A-Za-z0-9_\-./]+\.(?:js|css))(?:\?v=[^"]*)?(?P<close>")')
+# The `../` is for the pages in tests/, which link up one level. Without it
+# they kept whatever version string happened to be typed into them and went
+# on serving a stale stylesheet after every change -- the one kind of bug
+# this script exists to prevent.
+ASSET = re.compile(r'(?P<attr>(?:src|href)=")(?P<path>(?:\.\./)?assets/(?:js|css)/[A-Za-z0-9_\-./]+\.(?:js|css))(?:\?v=[^"]*)?(?P<close>")')
 
 
 def next_version(pages):

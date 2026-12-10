@@ -325,8 +325,18 @@ const DARAK = (function () {
 
   function telLink() { return 'tel:' + (CFG().contact.phone_primary || '').replace(/\s/g, ''); }
 
-  function waLink(message) {
-    const num = (CFG().contact.whatsapp || '').replace(/[^\d]/g, '');
+  /**
+   * A WhatsApp link. With no number it opens a chat with Darak, which is
+   * what every public button on the site wants.
+   *
+   * `to` is for the team page going the other way -- confirming a viewing
+   * means writing to the buyer, not to ourselves. An Egyptian mobile typed
+   * as 01x... is turned into 20 1x..., because wa.me takes international
+   * digits only and a leading zero silently opens a chat with nobody.
+   */
+  function waLink(message, to) {
+    let num = String(to || CFG().contact.whatsapp || '').replace(/[^\d]/g, '');
+    if (to && /^0[0-9]{10}$/.test(num)) num = '20' + num.slice(1);
     const text = message ? ('?text=' + encodeURIComponent(message)) : '';
     return 'https://wa.me/' + num + text;
   }

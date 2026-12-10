@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-10.10">
+<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-10.14">
 <title data-en="Staff tools | Darak">أدوات الفريق | دارك</title>
 <meta name="description" content="أدوات فريق دارك: إضافة الإعلانات، مراجعة الكتالوج، وتشغيل الاختبارات.">
 <link rel="canonical" href="https://ammar-052.github.io/darak-website/staff.html">
@@ -245,6 +245,11 @@
           </a>
         </div>
 
+
+        <h2 class="section__title u-mt3" data-en="Viewings asked for">معاينات مطلوبة</h2>
+        <p class="u-muted u-small" data-en="Soonest first, not newest first. A viewing is the only thing on this page with a deadline on it — somebody is asking to come on a particular day, and an enquiry list in arrival order buries that.">الأقرب موعداً أولاً، لا الأحدث وصولاً. المعاينة هي الشيء الوحيد هنا الذي له موعد نهائي — أحدهم يطلب الحضور في يوم بعينه، وقائمة مرتّبة بوقت الوصول تدفن ذلك.</p>
+        <div id="staff-diary"></div>
+
         <h2 class="section__title u-mt3" data-en="Requests waiting on you">طلبات تنتظرك</h2>
         <p class="u-muted u-small" data-en="An owner filling in the form is an APPLICATION, not a listing. Nothing goes on the site until somebody here has seen the unit, confirmed the price and the papers with the owner, and published it. Approving here records that decision; it does not publish — publishing is still admin.html and a push.">ملء المالك للنموذج هو <b>طلب</b>، وليس إعلاناً. لا يُنشَر شيء على الموقع قبل أن يرى أحدنا الوحدة ويؤكّد السعر والأوراق مع المالك وينشرها. الموافقة هنا تسجّل القرار ولا تنشر — النشر ما زال عبر admin.html ورفع التغيير.</p>
         <div id="staff-queue"></div>
@@ -253,8 +258,24 @@
         <p class="u-muted u-small" data-en="What buyers sent from the unit pages and the contact form, newest first, with the day and time anyone asked to view. Same limit as above: this browser only.">ما أرسله المشترون من صفحات الوحدات ونموذج التواصل، الأحدث أولاً، ومعه اليوم والوقت الذي طلبه من طلب معاينة. نفس الحد أعلاه: هذا المتصفّح فقط.</p>
         <div id="staff-leads"></div>
 
+
+        <h2 class="section__title u-mt3" data-en="Find a unit">ابحث عن وحدة</h2>
+        <p class="u-muted u-small" data-en="A buyer rings and reads out a code. Type it here — or an advert reference, or a consultant's name — and get back what it is, what it costs and whose it is.">يتّصل مشترٍ ويقرأ كوداً. اكتبه هنا — أو مرجع الإعلان، أو اسم المسؤول — لتعرف ما هي الوحدة وسعرها ومن المسؤول عنها.</p>
+        <label class="field field--find">
+          <span class="sr-only" data-en="Unit code, reference or consultant">كود الوحدة أو المرجع أو المسؤول</span>
+          <input class="input" type="search" id="staff-find" autocomplete="off"
+                 autocapitalize="none" autocorrect="off" spellcheck="false"
+                 placeholder="98007558" data-en-placeholder="98007558">
+        </label>
+        <div id="staff-find-out"></div>
+
         <h2 class="section__title u-mt3" data-en="The catalogue at a glance">الكتالوج في لمحة</h2>
         <div id="staff-stats" class="statgrid"></div>
+
+
+        <h2 class="section__title u-mt3" data-en="Who is carrying what">من يحمل ماذا</h2>
+        <p class="u-muted u-small" data-en="Adverts per consultant across the published catalogue, and how many of each one's carry a price. A low percentage is not idleness — an instalment advert often has no headline price — but a column of blanks is worth a conversation.">عدد الإعلانات لكل مسؤول في الكتالوج المنشور، وكم منها يحمل سعراً. النسبة المنخفضة ليست تقصيراً — إعلان التقسيط كثيراً ما يخلو من سعر رئيسي — لكن عموداً كاملاً من الفراغات يستحق النقاش.</p>
+        <div id="staff-book"></div>
 
         <h2 class="section__title u-mt3" data-en="Prices we are not publishing">أسعار لا ننشرها</h2>
         <p class="u-muted u-small" data-en="A price that cannot be right is withheld rather than printed — a slipped zero, or a down payment sitting in the price field. Confirm each with the agent, then correct it in tools/build-data.py and re-run it.">السعر الذي لا يمكن أن يكون صحيحاً يُحجب بدل نشره — صفر زائد، أو مقدّم في خانة السعر. أكّد كلاً منها مع المسؤول، ثم صحّحها في tools/build-data.py وأعد تشغيله.</p>
@@ -334,16 +355,16 @@
   <i data-icon="whatsapp"></i><span data-en="Chat with us">تحدّث معنا</span>
 </a>
 
-<script src="assets/js/config.js?v=2026-12-10.10"></script>
-<script src="assets/js/i18n.js?v=2026-12-10.10"></script>
-<script src="assets/js/content.js?v=2026-12-10.10"></script>
-<script src="assets/js/data.js?v=2026-12-10.10"></script>
-<script src="assets/js/extras.js?v=2026-12-10.10"></script>
-<script src="assets/js/cloud.js?v=2026-12-10.10"></script>
-  <script src="assets/js/thread.js?v=2026-12-10.10"></script>
-<script src="assets/js/account.js?v=2026-12-10.10"></script>
-<script src="assets/js/ui.js?v=2026-12-10.10"></script>
-<script src="assets/js/leads.js?v=2026-12-10.10"></script>
-<script src="assets/js/staff.js?v=2026-12-10.10"></script>
+<script src="assets/js/config.js?v=2026-12-10.14"></script>
+<script src="assets/js/i18n.js?v=2026-12-10.14"></script>
+<script src="assets/js/content.js?v=2026-12-10.14"></script>
+<script src="assets/js/data.js?v=2026-12-10.14"></script>
+<script src="assets/js/extras.js?v=2026-12-10.14"></script>
+<script src="assets/js/cloud.js?v=2026-12-10.14"></script>
+  <script src="assets/js/thread.js?v=2026-12-10.14"></script>
+<script src="assets/js/account.js?v=2026-12-10.14"></script>
+<script src="assets/js/ui.js?v=2026-12-10.14"></script>
+<script src="assets/js/leads.js?v=2026-12-10.14"></script>
+<script src="assets/js/staff.js?v=2026-12-10.14"></script>
 </body>
 </html>

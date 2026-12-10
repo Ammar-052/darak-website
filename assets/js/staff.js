@@ -473,6 +473,260 @@
     if (btn) btn.addEventListener('click', function () { DARAK_LEADS.exportCsv(); });
   }
 
+  /* ===================== THE DAY, THE UNIT, THE BOOK ===================
+
+     The page had the catalogue, the queue and the publishing steps. All
+     three answer questions somebody asks occasionally. These three answer
+     the ones asked every single morning:
+
+       "Who am I seeing today?"
+       "Is 98007558 still available, and what is it?"
+       "Who is carrying how much?"
+
+     None of them needs the database. They read the catalogue that is
+     already on the page and the enquiries already in this browser, so they
+     work on the first morning as well as the hundredth.
+  ================================================================== */
+
+  /* ---------------------------- 1. THE DIARY --------------------------
+     A viewing is the only thing on this page with a deadline attached. It
+     was buried in the enquiry list in arrival order, which is the one
+     order that does not matter: an enquiry from Tuesday asking to view on
+     Saturday sat below one from Wednesday asking nothing.
+     ------------------------------------------------------------------ */
+
+  function dayKey(d) {
+    /* Local midnight, not UTC. An appointment at 19:00 Cairo time is still
+       today, and toISOString() would call it tomorrow for half the year. */
+    return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  }
+
+  function daysFromToday(iso) {
+    const d = new Date(iso);
+    if (isNaN(d)) return null;
+    const a = new Date(); a.setHours(0, 0, 0, 0);
+    const b = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    return Math.round((b - a) / 86400000);
+  }
+
+  function visitBucket(n) {
+    if (n === null) return null;
+    if (n < 0) return 'past';
+    if (n === 0) return 'today';
+    if (n === 1) return 'tomorrow';
+    if (n <= 7) return 'week';
+    return 'later';
+  }
+
+  const BUCKETS = [
+    ['today',    { ar: 'اليوم',            en: 'Today' }],
+    ['tomorrow', { ar: 'غداً',             en: 'Tomorrow' }],
+    ['week',     { ar: 'خلال الأسبوع',      en: 'Within the week' }],
+    ['later',    { ar: 'بعد ذلك',           en: 'Later' }],
+    ['past',     { ar: 'مواعيد فائتة',      en: 'Already past' }]
+  ];
+
+  function visitRow(l) {
+    const when = DARAK_LEADS.visitWhen ? DARAK_LEADS.visitWhen(l) : '';
+    const digits = String(l.phone || '').replace(/[^\d+]/g, '');
+    const unit = l.property_code
+      ? DARAK.data().properties.find(function (p) {
+          return String(p.code) === String(l.property_code);
+        })
+      : null;
+    const what = unit
+      ? [DARAK.typeLabel(unit.type), unit.area && (I18N.num(unit.area) + ' m\u00b2'),
+         unit.phase && DARAK.label(DARAK.data().phases, unit.phase)]
+          .filter(Boolean).join(' \u00b7 ')
+      : '';
+
+    return '' +
+      '<article class="appt">' +
+        '<div class="appt__when">' + DARAK.icon('clock') +
+          '<b>' + DARAK.esc(when || (ar() ? 'بلا موعد' : 'no time given')) + '</b>' +
+        '</div>' +
+        '<div class="appt__who">' +
+          '<b>' + DARAK.esc(l.name || (ar() ? 'بلا اسم' : 'no name')) + '</b>' +
+          (digits ? '<a href="tel:' + DARAK.esc(digits) + '">' + DARAK.esc(l.phone) + '</a>' : '') +
+        '</div>' +
+        '<div class="appt__what">' +
+          (l.property_code
+            ? '<a href="' + DARAK.propertyUrl(l.property_code) + '">' +
+                I18N.t('code') + ' ' + DARAK.esc(l.property_code) + '</a>'
+            : '<span class="u-muted">' + (ar() ? 'لم يحدّد وحدة' : 'no unit named') + '</span>') +
+          (what ? '<span class="u-small u-muted">' + DARAK.esc(what) + '</span>' : '') +
+        '</div>' +
+        '<div class="appt__act">' +
+          (digits
+            ? '<a class="btn btn--sm btn--wa" target="_blank" rel="noopener" href="' +
+                DARAK.waLink(ar()
+                  ? ('مرحباً ' + (l.name || '') + '، بخصوص موعد المعاينة.')
+                  : ('Hello ' + (l.name || '') + ', about your viewing appointment.'), digits) +
+                '">' + DARAK.icon('whatsapp') + (ar() ? 'أكّد' : 'Confirm') + '</a>'
+            : '') +
+        '</div>' +
+      '</article>';
+  }
+
+  function diary() {
+    const all = (window.DARAK_LEADS && DARAK_LEADS.list()) || [];
+    const asked = all.filter(function (l) { return l.visit_date; });
+
+    if (!asked.length) {
+      return '<p class="u-muted">' + (ar()
+        ? 'لا توجد مواعيد معاينة مطلوبة. يظهر هنا كل من اختار يوماً في نموذج وحدة.'
+        : 'No viewings have been asked for. Anyone who picks a day on a unit page appears here.') + '</p>';
+    }
+
+    const groups = {};
+    asked.forEach(function (l) {
+      const b = visitBucket(daysFromToday(l.visit_date));
+      if (!b) return;
+      (groups[b] = groups[b] || []).push(l);
+    });
+
+    /* Soonest first inside each group. */
+    Object.keys(groups).forEach(function (k) {
+      groups[k].sort(function (a, b) {
+        return String(a.visit_date).localeCompare(String(b.visit_date));
+      });
+    });
+
+    let html = '';
+    BUCKETS.forEach(function (pair) {
+      const rows = groups[pair[0]];
+      if (!rows || !rows.length) return;
+      html += '<h3 class="appt__group appt__group--' + pair[0] + '">' +
+        DARAK.esc(I18N.pick(pair[1])) +
+        '<span>' + I18N.num(rows.length) + '</span></h3>' +
+        rows.map(visitRow).join('');
+    });
+    return html || '<p class="u-muted">' + (ar() ? 'لا مواعيد.' : 'Nothing booked.') + '</p>';
+  }
+
+  /* --------------------------- 2. FIND A UNIT -------------------------
+     A buyer rings and reads out a code. Finding it meant opening the
+     catalogue and filtering, or scrolling 901 cards. This is the box that
+     answers in one keystroke, and gives back the three things the caller
+     is about to ask for: what it is, what it costs, and whose it is.
+     ------------------------------------------------------------------ */
+
+  function unitHit(p) {
+    const D = DARAK.data();
+    const price = DARAK.priceOf(p);
+    const bits = [
+      DARAK.typeLabel(p.type),
+      p.area && (I18N.num(p.area) + ' m\u00b2'),
+      p.beds && (I18N.num(p.beds) + (ar() ? ' غرف' : ' bed')),
+      p.phase && DARAK.label(D.phases, p.phase)
+    ].filter(Boolean).join(' \u00b7 ');
+
+    return '' +
+      '<article class="hit">' +
+        '<div class="hit__top">' +
+          '<a class="hit__code" href="' + DARAK.propertyUrl(p.code) + '">' +
+            I18N.t('code') + ' ' + DARAK.esc(p.code) + '</a>' +
+          '<span class="badge badge--' + (p.purpose === 'rent' ? 'rent' : 'gold') + '">' +
+            DARAK.esc(DARAK.label(D.purposes, p.purpose)) + '</span>' +
+        '</div>' +
+        '<p class="hit__what">' + DARAK.esc(bits) + '</p>' +
+        '<p class="hit__price">' + (price !== null
+          ? I18N.money(price)
+          : '<span class="u-muted">' + (ar() ? 'السعر عند الطلب' : 'price on request') + '</span>') + '</p>' +
+        '<p class="hit__agent u-small u-muted">' + DARAK.icon('user') +
+          DARAK.esc(p.agent || (ar() ? 'غير محدّد' : 'unassigned')) +
+          (p.ref ? ' \u00b7 ' + DARAK.esc(p.ref) : '') + '</p>' +
+      '</article>';
+  }
+
+  function findUnits(q) {
+    const term = String(q || '').trim().toLowerCase();
+    if (term.length < 2) return null;
+    const props = DARAK.data().properties || [];
+    /* Code first and exactly: somebody typing 901 digits means that one
+       unit, and a substring match would bury it under forty others. */
+    const exact = props.filter(function (p) { return String(p.code) === term; });
+    if (exact.length) return exact;
+    return props.filter(function (p) {
+      return String(p.code).indexOf(term) >= 0 ||
+             String(p.ref || '').toLowerCase().indexOf(term) >= 0 ||
+             String(p.agent || '').toLowerCase().indexOf(term) >= 0;
+    }).slice(0, 24);
+  }
+
+  function wireFind() {
+    const box = $('#staff-find');
+    const out = $('#staff-find-out');
+    if (!box || !out || box.__wired) return;
+    box.__wired = true;
+
+    function run() {
+      const hits = findUnits(box.value);
+      if (hits === null) {
+        out.innerHTML = '<p class="u-muted u-small">' + (ar()
+          ? 'اكتب كود الوحدة، أو مرجع الإعلان، أو اسم المسؤول.'
+          : 'Type a unit code, an advert reference, or a consultant\'s name.') + '</p>';
+        return;
+      }
+      if (!hits.length) {
+        out.innerHTML = '<p class="u-muted">' + (ar()
+          ? 'لا شيء بهذا الكود في الكتالوج المنشور. قد تكون الوحدة لم تُنشر بعد، أو رُفعت.'
+          : 'Nothing with that code in the published catalogue. It may not be published yet, or it may have been taken down.') + '</p>';
+        return;
+      }
+      out.innerHTML =
+        '<p class="u-small u-muted">' + I18N.num(hits.length) +
+          (ar() ? ' نتيجة' : (hits.length === 1 ? ' match' : ' matches')) + '</p>' +
+        '<div class="hitgrid">' + hits.map(unitHit).join('') + '</div>';
+      DARAK.hydrateIcons();
+    }
+
+    box.addEventListener('input', run);
+    run();
+  }
+
+  /* --------------------------- 3. THE BOOK ----------------------------
+     Fourteen agents carry 901 adverts between them. Nothing on this site
+     ever said how that splits, which is the first question anybody
+     running the office asks, and the one the catalogue cannot answer by
+     being scrolled.
+     ------------------------------------------------------------------ */
+
+  function agents() {
+    const props = DARAK.data().properties || [];
+    const by = {};
+    props.forEach(function (p) {
+      const name = p.agent || (ar() ? 'غير محدّد' : 'unassigned');
+      const a = by[name] || (by[name] = { n: 0, priced: 0, photos: 0 });
+      a.n++;
+      if (DARAK.priceOf(p) !== null) a.priced++;
+      a.photos += DARAK.photoTotal(p);
+    });
+
+    const rows = Object.keys(by).map(function (k) {
+      return { name: k, a: by[k] };
+    }).sort(function (x, y) { return y.a.n - x.a.n; });
+
+    if (!rows.length) return '';
+    const most = rows[0].a.n;
+
+    return '<div class="book">' + rows.map(function (r) {
+      const pct = Math.round(r.a.n / most * 100);
+      /* How many of their adverts carry a price. An agent at 60% is not
+         lazy -- instalment listings legitimately have none -- but a whole
+         column of blanks is worth a conversation. */
+      const priced = Math.round(r.a.priced / r.a.n * 100);
+      return '' +
+        '<div class="book__row">' +
+          '<span class="book__name">' + DARAK.esc(r.name) + '</span>' +
+          '<span class="book__bar"><i style="width:' + pct + '%"></i></span>' +
+          '<span class="book__n">' + I18N.num(r.a.n) + '</span>' +
+          '<span class="book__pct u-small u-muted">' +
+            I18N.num(priced) + (ar() ? '٪ بسعر' : '% priced') + '</span>' +
+        '</div>';
+    }).join('') + '</div>';
+  }
+
   /* One listener for the whole queue: the cards are redrawn constantly and
      per-button listeners would leak with them. */
   function wireQueue() {
@@ -547,8 +801,11 @@
       $('#staff-ask').innerHTML = askList();
       $('#staff-queue').innerHTML = queueList();
       $('#staff-leads').innerHTML = leadsList();
+      $('#staff-diary').innerHTML = diary();
+      $('#staff-book').innerHTML = agents();
       wireQueue();
       wireLeads();
+      wireFind();
       wireThreads($('#staff-queue'));
       /* First draw after signing in: ask the database for the queue. pull()
          calls draw() again when the answer lands, and guards against being

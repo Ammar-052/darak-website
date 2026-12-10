@@ -1,0 +1,159 @@
+/* =============================================================================
+   DARAK — THE CHECK PAGES
+   =============================================================================
+   tests/site-check.html and tests/filter-check.html.
+
+   These used to be black terminals: monospace, #0B0B0D, a different world
+   from the rest of the site. They worked, and every time Ammar pressed a
+   button to check something he was thrown out of his own website into
+   somebody's console. That is a design failure even when the output is
+   right.
+
+   So they now load the site's own stylesheet first and this on top. Every
+   colour here is one of the site's tokens -- there is not a single new hex
+   value in this file -- which means these pages cannot drift away from the
+   brand again, because they have nothing of their own to drift with.
+
+   A result is a RECTANGLE: a row you read, not a box you press. Green edge
+   and a tick means that one is good; red edge and a cross means it is not,
+   and the reason is printed underneath it rather than hidden.
+   ========================================================================== */
+
+body.check {
+  /* styles.css makes body a flex column so the real pages can pin their
+     footer to the bottom. These pages have no footer, and inheriting that
+     turned the top bar into a narrow column down the left-hand side. */
+  display: block;
+  background: var(--sand);
+  color: var(--body);
+  padding-block-end: 4rem;
+}
+
+/* ----------------------------------------------------------------------
+   The bar at the top. The site's own header is full of navigation that
+   does not belong on a tool, so this is the quietest possible version of
+   it: the logo, where you are, and the way back.
+   ------------------------------------------------------------------- */
+.check__bar {
+  display: flex; align-items: center; gap: .8rem; flex-wrap: wrap;
+  padding: .7rem clamp(1rem, 4vw, 2.2rem);
+  background: var(--brand-900);
+  border-block-end: 1px solid var(--brand-600);
+}
+.check__bar img { height: 34px; width: 34px; border-radius: 8px; }
+.check__bar b {
+  color: var(--gold-400); font-size: 1rem; font-weight: 700;
+  letter-spacing: .01em;
+}
+.check__bar span { color: #B9B9C2; font-size: .9rem; }
+.check__back {
+  margin-inline-start: auto; color: var(--gold-300); text-decoration: none;
+  font-size: .88rem; font-weight: 600; padding: .35rem .7rem;
+  border: 1px solid var(--brand-500); border-radius: var(--radius-pill);
+}
+.check__back:hover { color: var(--brand-900); background: var(--gold-400); border-color: var(--gold-400); }
+
+.check__wrap {
+  max-width: 1000px; margin-inline: auto;
+  padding: clamp(1.2rem, 4vw, 2.2rem) clamp(1rem, 4vw, 2.2rem) 0;
+}
+
+.check__title { font-size: clamp(1.3rem, 3.4vw, 1.75rem); margin: 0 0 .4rem; color: var(--ink); }
+.check__sub { color: var(--muted); margin: 0 0 1.4rem; max-width: 72ch; font-size: .95rem; }
+.check__sub code {
+  background: var(--sand-2); color: var(--gold-700);
+  padding: .08em .35em; border-radius: 5px; font-size: .92em;
+}
+
+/* ----------------------------------------------------------------------
+   The verdict. One line, and the only loud thing on the page.
+   ------------------------------------------------------------------- */
+.verdict {
+  display: flex; align-items: center; gap: .7rem; flex-wrap: wrap;
+  padding: 1rem 1.2rem; border-radius: var(--radius);
+  font-size: 1.05rem; font-weight: 700;
+  border: 1px solid var(--line); background: var(--paper);
+  color: var(--ink); box-shadow: var(--shadow-s);
+  margin-block-end: 1rem;
+}
+.verdict__dot { width: .7rem; height: .7rem; border-radius: 50%; flex: none; background: var(--muted); }
+.verdict--ok   { border-color: var(--ok);  background: #F2FAF5; color: #14532B; }
+.verdict--ok   .verdict__dot { background: var(--ok); }
+.verdict--bad  { border-color: var(--bad); background: #FDF4F3; color: #7F2622; }
+.verdict--bad  .verdict__dot { background: var(--bad); }
+.verdict--busy { border-color: var(--gold-400); background: var(--gold-050); color: var(--gold-700); }
+.verdict--busy .verdict__dot { background: var(--gold-500); animation: checkPulse 1s ease-in-out infinite; }
+
+@keyframes checkPulse { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) {
+  .verdict--busy .verdict__dot { animation: none; }
+}
+
+.check__acts { display: flex; gap: .6rem; flex-wrap: wrap; margin-block-end: 1.4rem; }
+
+/* A thin line of progress, so a minute does not feel like a hang. */
+.check__bar-prog {
+  height: 6px; border-radius: var(--radius-pill); background: var(--sand-2);
+  overflow: hidden; margin-block-end: 1.2rem;
+}
+.check__bar-prog i {
+  display: block; height: 100%; width: 0;
+  background: linear-gradient(90deg, var(--gold-500), var(--gold-300));
+  transition: width .25s var(--ease, ease);
+}
+
+/* ----------------------------------------------------------------------
+   THE RESULTS -- rectangles, not buttons
+   ------------------------------------------------------------------- */
+.checks { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+
+.chk {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center; gap: .75rem;
+  padding: .7rem .9rem;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-inline-start: 4px solid var(--line);
+  border-radius: var(--radius-s);
+}
+.chk--ok   { border-inline-start-color: var(--ok); }
+.chk--bad  { border-inline-start-color: var(--bad); background: #FDF6F5; border-color: #EBC9C6; }
+.chk--note { border-inline-start-color: var(--gold-400); background: var(--gold-050); }
+
+.chk__mark {
+  width: 1.6rem; height: 1.6rem; flex: none;
+  display: grid; place-items: center;
+  border-radius: 50%; font-size: .85rem; font-weight: 700;
+  background: var(--sand-2); color: var(--muted);
+}
+.chk--ok   .chk__mark { background: #DCF3E6; color: #14532B; }
+.chk--bad  .chk__mark { background: #F7DAD7; color: #7F2622; }
+.chk--note .chk__mark { background: var(--gold-050); color: var(--gold-700); }
+
+.chk__what { min-width: 0; font-weight: 600; color: var(--ink); font-size: .95rem; }
+.chk__why {
+  display: block; font-weight: 400; color: var(--muted);
+  font-size: .85rem; line-height: 1.5; margin-block-start: .15rem;
+  overflow-wrap: anywhere;
+}
+.chk--bad .chk__why { color: #7F2622; }
+.chk__count {
+  flex: none; font-size: .78rem; color: var(--muted);
+  background: var(--sand-2); border-radius: var(--radius-pill);
+  padding: .15rem .6rem; white-space: nowrap;
+}
+.chk--bad .chk__count { background: #F7DAD7; color: #7F2622; }
+
+/* A heading inside the list, so a long run reads as sections rather than
+   as one wall of two hundred rows. */
+.chk__group {
+  margin: 1.1rem 0 .1rem; font-size: .78rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .08em; color: var(--muted);
+}
+.chk__group:first-child { margin-block-start: 0; }
+
+@media (max-width: 560px) {
+  .chk { grid-template-columns: auto 1fr; }
+  .chk__count { grid-column: 2; justify-self: start; margin-block-start: .2rem; }
+}

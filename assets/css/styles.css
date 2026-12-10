@@ -2048,3 +2048,84 @@ input[type="range"] { width: 100%; accent-color: var(--brand-600); }
   .thread__msg { max-width: 95%; }
   .thread__list { max-height: 14rem; }
 }
+
+/* ===========================================================================
+   THE TEAM PAGE'S THREE DAILY TOOLS
+   The diary, the unit finder and the agent book. staff.js draws all three;
+   the long comment above each one in that file says why it exists.
+   ======================================================================== */
+
+/* --- The diary: viewings asked for, soonest first ----------------------- */
+.appt__group {
+  display: flex; align-items: center; gap: .5rem;
+  margin: 1.3rem 0 .5rem; font-size: .8rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .07em; color: var(--muted);
+}
+.appt__group:first-child { margin-block-start: .4rem; }
+.appt__group span {
+  font-size: .75rem; letter-spacing: 0; text-transform: none;
+  background: var(--sand-2); color: var(--muted);
+  border-radius: var(--radius-pill); padding: .05rem .5rem;
+}
+/* Today is the only one allowed to shout. */
+.appt__group--today { color: var(--gold-700); }
+.appt__group--today span { background: var(--gold-050); color: var(--gold-700); }
+.appt__group--past { color: var(--bad); }
+.appt__group--past span { background: #F7DAD7; color: #7F2622; }
+
+.appt {
+  display: grid; gap: .3rem .9rem; align-items: center;
+  grid-template-columns: 11rem 1fr 1fr auto;
+  padding: .7rem .9rem; margin-block-end: .5rem;
+  background: var(--paper); border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+}
+.appt__when { display: flex; align-items: center; gap: .4rem; color: var(--ink); font-size: .9rem; }
+.appt__when .ico { flex: none; color: var(--gold-600); }
+.appt__who { display: flex; flex-direction: column; min-width: 0; }
+.appt__who a { font-size: .85rem; }
+.appt__what { display: flex; flex-direction: column; min-width: 0; font-size: .88rem; }
+.appt__act { justify-self: end; }
+
+@media (max-width: 780px) {
+  .appt { grid-template-columns: 1fr auto; }
+  .appt__when { grid-column: 1 / -1; }
+  .appt__act { grid-row: 2; grid-column: 2; }
+}
+
+/* --- Find a unit -------------------------------------------------------- */
+.field--find { max-width: 26rem; margin-block-end: .9rem; }
+.hitgrid {
+  display: grid; gap: .6rem;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+}
+.hit {
+  padding: .8rem .9rem; background: var(--paper);
+  border: 1px solid var(--line); border-radius: var(--radius-s);
+}
+.hit__top { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-block-end: .4rem; }
+.hit__code { font-weight: 700; font-size: .9rem; }
+.hit__what { margin: 0; font-size: .88rem; color: var(--body); }
+.hit__price { margin: .3rem 0 .2rem; font-weight: 700; color: var(--ink); }
+.hit__agent { margin: 0; display: flex; align-items: center; gap: .35rem; }
+
+/* --- Who is carrying what ----------------------------------------------- */
+.book { display: grid; gap: .4rem; }
+.book__row {
+  display: grid; align-items: center; gap: .7rem;
+  grid-template-columns: minmax(7rem, 11rem) 1fr 3rem auto;
+  padding: .45rem .7rem; background: var(--paper);
+  border: 1px solid var(--line-2); border-radius: var(--radius-s);
+}
+.book__name { font-size: .88rem; font-weight: 600; color: var(--ink);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.book__bar { height: 8px; border-radius: var(--radius-pill); background: var(--sand-2); overflow: hidden; }
+.book__bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--gold-500), var(--gold-300)); }
+.book__n { font-weight: 700; font-size: .9rem; text-align: end; }
+.book__pct { white-space: nowrap; }
+
+@media (max-width: 620px) {
+  .book__row { grid-template-columns: 1fr auto; }
+  .book__bar { grid-column: 1 / -1; order: 3; }
+  .book__pct { order: 2; }
+}

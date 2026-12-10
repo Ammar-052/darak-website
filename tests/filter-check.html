@@ -4,62 +4,120 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Darak — filter correctness check</title>
-<style>
-  body { font: 15px/1.6 ui-monospace, "Cascadia Mono", Consolas, monospace;
-         margin: 0; padding: 2rem; background: #0B0B0D; color: #E7E7EA; }
-  h1 { font-size: 1.1rem; margin: 0 0 .25rem; color: #E0B94E; }
-  .sub { color: #8A8A94; margin: 0 0 1.5rem; }
-  .verdict { padding: 1rem 1.25rem; border-radius: 10px; margin-bottom: 1.5rem; font-size: 1.05rem; font-weight: 700; }
-  .verdict.ok   { background: #0E2E1C; color: #7BE3A6; border: 1px solid #1E7D45; }
-  .verdict.bad  { background: #35140F; color: #FF9A8F; border: 1px solid #B23A33; }
-  table { border-collapse: collapse; width: 100%; }
-  td { padding: .3rem .6rem; border-bottom: 1px solid #1C1C20; vertical-align: top; }
-  td.s { width: 2.2rem; text-align: center; }
-  .pass { color: #4ED18A; }
-  .fail { color: #FF7A6B; font-weight: 700; }
-  tr.failrow { background: #26100D; }
-  .d { color: #70707A; font-size: .86em; }
-  button { font: inherit; background: #E0B94E; color: #0B0B0D; border: 0;
-           padding: .5rem 1rem; border-radius: 8px; cursor: pointer; font-weight: 700; }
-</style>
+<title>Filter check | Darak</title>
+<link rel="icon" href="../assets/img/favicon.png" type="image/png">
+
+<!-- Same font, same stylesheet, same rhythm as the rest of the site. See
+     the header of assets/css/check.css for why that matters. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/css/styles.css?v=2026-12-10.14">
+<link rel="stylesheet" href="../assets/css/check.css?v=2026-12-10.14">
 </head>
-<body>
-<h1>Darak — filter correctness check</h1>
-<p class="sub">The matching rules are implemented twice: once in <code>assets/js/ui.js</code>,
-and once again independently in <code>tests/filter-check.js</code> straight from the written spec.
-This page throws thousands of filter combinations at both and reports any disagreement.</p>
+<body class="check">
 
-<div id="verdict" class="verdict">running…</div>
-<p><button type="button" id="again">Run again</button></p>
-<table id="out"></table>
+<div class="check__bar">
+  <img src="../assets/img/logo-square.png" alt="">
+  <b>Darak</b>
+  <span>Filter check</span>
+  <a class="check__back" href="../staff.html">&larr; Staff tools</a>
+</div>
 
-<script src="../assets/js/config.js"></script>
-<script src="../assets/js/i18n.js"></script>
-<script src="../assets/js/data.js"></script>
-<script src="../assets/js/ui.js"></script>
-<script src="../assets/js/zones.js"></script>
+<div class="check__wrap">
+  <h1 class="check__title">Does the search return the right units?</h1>
+  <p class="check__sub">
+    The matching rules are written twice: once in <code>assets/js/ui.js</code>, which the
+    website actually runs, and once again in <code>tests/filter-check.js</code>, written
+    independently straight from the spec. This page throws thousands of filter combinations
+    at both and reports every place they disagree. Two implementations agreeing is worth far
+    more than one implementation passing its own tests.
+  </p>
+
+  <div id="verdict" class="verdict verdict--busy">
+    <span class="verdict__dot"></span>
+    <span id="verdict-text">Running…</span>
+  </div>
+
+  <div class="check__acts">
+    <button class="btn" type="button" id="again">Run again</button>
+    <button class="btn btn--ghost" type="button" id="only-bad" hidden>Show only the failures</button>
+  </div>
+
+  <ul class="checks" id="out"></ul>
+</div>
+
+<script src="../assets/js/config.js?v=2026-12-10.14"></script>
+<script src="../assets/js/i18n.js?v=2026-12-10.14"></script>
+<script src="../assets/js/data.js?v=2026-12-10.14"></script>
+<script src="../assets/js/ui.js?v=2026-12-10.14"></script>
+<script src="../assets/js/zones.js?v=2026-12-10.14"></script>
 <script src="filter-check.js"></script>
 <script>
+(function () {
+  'use strict';
+  var out = document.getElementById('out');
+  var verdict = document.getElementById('verdict');
+  var vtext = document.getElementById('verdict-text');
+  var onlyBad = document.getElementById('only-bad');
+  var showingAll = true;
+  var last = null;
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+      return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c];
+    });
+  }
+
+  /* One check is one rectangle. Green edge: those two implementations
+     agreed. Red edge: they did not, and what they each said is printed
+     underneath rather than left in the console. */
+  function rowHtml(x) {
+    return '<li class="chk chk--' + (x.pass ? 'ok' : 'bad') + '">' +
+      '<span class="chk__mark">' + (x.pass ? '✓' : '✕') + '</span>' +
+      '<span class="chk__what">' + esc(x.name) +
+        (x.detail ? '<span class="chk__why">' + esc(x.detail) + '</span>' : '') +
+      '</span>' +
+      '<span class="chk__count">' + (x.pass ? 'agreed' : 'disagreed') + '</span>' +
+    '</li>';
+  }
+
+  function paint() {
+    var list = showingAll ? last.results : last.results.filter(function (x) { return !x.pass; });
+    out.innerHTML = list.map(rowHtml).join('');
+  }
+
   function go() {
     I18N.init();
-    const r = DARAK_FILTER_CHECK.run();
-    const v = document.getElementById('verdict');
-    v.className = 'verdict ' + (r.failures ? 'bad' : 'ok');
-    v.textContent = r.failures
-      ? (r.failures + ' of ' + r.total + ' checks FAILED')
-      : ('all ' + r.total + ' checks passed');
-    document.getElementById('out').innerHTML = r.results.map(x =>
-      '<tr class="' + (x.pass ? '' : 'failrow') + '">' +
-      '<td class="s ' + (x.pass ? 'pass' : 'fail') + '">' + (x.pass ? '✔' : '✘') + '</td>' +
-      '<td>' + x.name.replace(/[<>&]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;'}[c])) +
-      (x.detail ? '<br><span class="d">' + String(x.detail).replace(/[<>&]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;'}[c])) + '</span>' : '') +
-      '</td></tr>').join('');
-    window.__CHECK__ = { failures: r.failures, total: r.total,
-      failed: r.results.filter(x => !x.pass).map(x => x.name + ' — ' + x.detail) };
+    verdict.className = 'verdict verdict--busy';
+    vtext.textContent = 'Running…';
+    var r = DARAK_FILTER_CHECK.run();
+    last = r;
+    showingAll = true;
+    onlyBad.hidden = !r.failures;
+    onlyBad.textContent = 'Show only the failures';
+    verdict.className = 'verdict ' + (r.failures ? 'verdict--bad' : 'verdict--ok');
+    vtext.textContent = r.failures
+      ? (r.failures + ' of ' + r.total.toLocaleString('en') + ' checks FAILED')
+      : ('All ' + r.total.toLocaleString('en') + ' checks passed');
+    paint();
+    /* Kept for anything driving this page from the outside. */
+    window.__CHECK__ = {
+      failures: r.failures, total: r.total,
+      failed: r.results.filter(function (x) { return !x.pass; })
+                       .map(function (x) { return x.name + ' — ' + x.detail; })
+    };
   }
+
+  onlyBad.addEventListener('click', function () {
+    showingAll = !showingAll;
+    onlyBad.textContent = showingAll ? 'Show only the failures' : 'Show everything';
+    paint();
+  });
+
   document.getElementById('again').addEventListener('click', go);
   go();
+})();
 </script>
 </body>
 </html>
