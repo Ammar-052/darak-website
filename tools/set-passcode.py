@@ -141,12 +141,50 @@ def write_config(salt_hex, hash_hex):
         f.write(text)
 
 
+def write_secret_file(passcode):
+    """The one copy of the passcode, kept outside the repository.
+
+    Written however the passcode was chosen, not only for --random. The
+    alternative -- leaving the old file in place because this passcode was
+    typed by hand -- means the file the gate points you at, and the file
+    check-passcode.py compares against, are both wrong while looking right.
+    A stale answer is harder to see through than a missing one.
+
+    The note says in its first sentence that the passcode is the indented
+    line, because the file NAME reading like a passcode is exactly what went
+    wrong the first time somebody was sent here.
+    """
+    with io.open(SECRET_FILE, "w", encoding="utf-8", newline="\n") as f:
+        f.write(
+            "DARAK - STAFF PASSCODE\n"
+            "======================\n\n"
+            "THE PASSCODE IS THE INDENTED LINE BELOW. It is not the name of\n"
+            "this file, and it is not any of this writing around it.\n\n"
+            "    " + passcode + "\n\n"
+            "Type that into the passcode box on staff.html or admin.html.\n"
+            "  python tools/check-passcode.py --show   prints it again\n"
+            "  python tools/check-passcode.py          says if it still works\n"
+            "  python tools/set-passcode.py            changes it\n\n"
+            "It is the only copy: the repository holds only PBKDF2 of it,\n"
+            "which cannot be turned back into this text. Give it to the\n"
+            "people at Darak who need the staff tools, and to nobody else.\n\n"
+            "This file is listed in .gitignore and is never pushed. If you\n"
+            "move the project to another machine it does not come with it --\n"
+            "keep the passcode somewhere you will still have it then.\n"
+        )
+
+
 def main():
     ap = argparse.ArgumentParser(description="Set the staff passcode for staff.html.")
     ap.add_argument(
         "--random",
         action="store_true",
-        help="generate a passphrase and save it to STAFF-PASSCODE.local (git-ignored)",
+        help="generate a passphrase instead of asking you to choose one",
+    )
+    ap.add_argument(
+        "--no-save",
+        action="store_true",
+        help="keep no copy in STAFF-PASSCODE.local, and delete any old one",
     )
     args = ap.parse_args()
 
@@ -161,23 +199,19 @@ def main():
 
     write_config(salt_hex, hash_hex)
 
-    if args.random:
-        with io.open(SECRET_FILE, "w", encoding="utf-8", newline="\n") as f:
-            f.write(
-                "DARAK - STAFF PASSCODE\n"
-                "======================\n\n"
-                "This opens staff.html. It is the only copy: the repository holds\n"
-                "only PBKDF2 of it, which cannot be turned back into this text.\n\n"
-                "    " + passcode + "\n\n"
-                "Give it to the people at Darak who need the staff tools, and to\n"
-                "nobody else. Change it with:  python tools/set-passcode.py\n\n"
-                "This file is listed in .gitignore and is never pushed. If you move\n"
-                "the project to another machine it does not come with it -- keep the\n"
-                "passcode somewhere you will still have it then.\n"
-            )
-        print("Passcode generated and saved to STAFF-PASSCODE.local (git-ignored).")
+    if args.no_save:
+        # Asked to keep no copy -- so make sure no OLD copy survives either.
+        # Both the gate and check-passcode.py send you to that file; left
+        # behind, it would answer with the passcode that stopped working a
+        # moment ago, which is worse than answering nothing.
+        if os.path.exists(SECRET_FILE):
+            os.remove(SECRET_FILE)
+            print("STAFF-PASSCODE.local deleted -- it held the previous passcode.")
+        print("Passcode set. Nothing on this machine holds it, so do not forget it.")
     else:
-        print("Passcode set.")
+        write_secret_file(passcode)
+        print("Passcode set, and saved to STAFF-PASSCODE.local (git-ignored).")
+        print("  python tools/check-passcode.py --show   prints it back to you.")
 
     print("assets/js/config.js updated: PBKDF2, %d iterations, fresh salt." % ITERATIONS)
     print("Now run:  python bump-version.py   then commit and push.")

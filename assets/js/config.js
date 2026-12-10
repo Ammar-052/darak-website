@@ -209,9 +209,9 @@ window.DARAK_CONFIG = {
        actually stops an outsider publishing a listing is push access to the
        repository. */
     staff_passcode: {
-      salt: 'd4f607656d0cb2d418224cd571ed8dd8',
+      salt: '45db740f99dd2ad487523e6d0a30f420',
       iterations: 250000,
-      hash: 'b6d02d52a567bf7cadcb6485f032b03994fa09fa858f08b65c86c56fafb31b0b'
+      hash: '5f9673d792f16fc1e4ef36a02bf978ce416137abaceee57704e384452506037f'
     }
   }
 };
