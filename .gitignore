@@ -9,3 +9,7 @@ desktop.ini
 *.local
 .env
 harvest/
+
+# Python leaves these behind when a tool is imported rather than run.
+__pycache__/
+*.pyc
