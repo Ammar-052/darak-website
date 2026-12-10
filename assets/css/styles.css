@@ -1957,3 +1957,8 @@ input[type="range"] { width: 100%; accent-color: var(--brand-600); }
 }
 .lrow__visit svg { width: 16px; height: 16px; }
 .lrow__msg { margin: .45rem 0 0; font-size: .88rem; color: var(--muted); }
+
+/* Where the passcode actually is. Shown under both gate forms; naming the
+   file turned out not to be enough, because the file name reads like a
+   passcode to anybody who has not opened it. */
+.gate__where { margin: .7rem 0 0; line-height: 1.6; }

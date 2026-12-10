@@ -61,6 +61,7 @@ darak-website/
 │   └── filter-check.js    The filter rules, implemented a second time
 ├── tools/
 │   ├── build-data.py      Rebuilds data.js from the harvested PF adverts
+│   ├── check-passcode.py  Says why the staff passcode will not work (§ 4c)
 │   ├── check-photos.py    Asks the CDN whether the photos still serve
 │   ├── listing-sources.py Rewrites the source list below (§ 3a)
 │   ├── listing-sources.tsv Every listing, with the advert it came from
@@ -466,6 +467,39 @@ which `.gitignore` already excludes — that file is the only copy, so put it
 somewhere you will still have it when you change machines.
 
 Then `python bump-version.py`, commit and push.
+
+### "The passcode is not working"
+
+Run this first. It answers the question without printing the passcode:
+
+```
+python tools/check-passcode.py
+```
+
+It derives the passcode saved in `STAFF-PASSCODE.local` exactly as
+`account.js` derives it in the browser, and says whether that agrees with
+the hash in `config.js`. **MATCH** means the passcode is not the problem and
+it names the three things that are, in order. **DISAGREE** means the two
+files were set at different times, and the fix is to run `set-passcode.py`
+so both are written in one act.
+
+```
+python tools/check-passcode.py --show
+```
+
+prints the passcode line and nothing else, for when the note around it is
+the thing in the way.
+
+**The file name is not the passcode.** `STAFF-PASSCODE.local` is the file;
+the passcode is the single indented line inside it. That caught the owner of
+this site out, which means it will catch out anyone, so both gates now say
+so on the page and a refusal says it again.
+
+**It is forty characters long because a script chose it, not because it
+needed to be.** Nobody types forty hyphenated characters on a phone twice.
+Run `python tools/set-passcode.py` with no flag and pick something you will
+actually remember — ten characters is the floor, and the iteration count is
+what carries the strength, not the length.
 
 #### Why PBKDF2 and not a plain hash
 

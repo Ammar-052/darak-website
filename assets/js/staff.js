@@ -421,7 +421,7 @@
           ? 'المتصفّح لا يتيح التحقق هنا. افتح الصفحة عبر https أو من خادم محلي، لا بفتح الملف مباشرة.'
           : 'The browser will not do the check here. Open the page over https or from a local server, not by opening the file directly.');
       } else {
-        fail(form, ar() ? 'رمز غير صحيح.' : 'That passcode is not right.');
+        fail(form, ar() ? 'رمز غير صحيح. الرمز هو السطر المُزاح داخل ملف STAFF-PASSCODE.local، وليس اسم الملف نفسه.' : 'That passcode is not right. The passcode is the indented line INSIDE STAFF-PASSCODE.local, not the name of the file.');
       }
     });
 
