@@ -160,9 +160,12 @@ drop policy if exists enquiries_staff_all    on public.enquiries;
 -- enquiry; a visitor cannot read anybody's phone number back out, which is
 -- the whole point. There is deliberately no "anon select" policy anywhere in
 -- this file -- do not add one.
-create policy requests_anon_insert on public.requests
-  for insert to anon with check (true);
-
+-- NOTE ON `requests`: there is no anon policy on it at all, not even an
+-- insert one. An owner's request arrives through create_request() below,
+-- which runs as the function's owner. That is deliberate. A direct insert
+-- would let anybody with the public key set `stage` to 'listed' and approve
+-- their own flat; the function accepts the handful of columns an owner is
+-- allowed to fill and ignores every other key it is handed.
 create policy enquiries_anon_insert on public.enquiries
   for insert to anon with check (true);
 
@@ -258,9 +261,98 @@ grant execute on function public.request_by_token(uuid)        to anon, authenti
 grant execute on function public.messages_by_token(uuid)       to anon, authenticated;
 grant execute on function public.post_owner_message(uuid,text) to anon, authenticated;
 
--- An insert needs the new row's ref and token handed back, and nothing else.
--- PostgREST returns what the insert policy allows; the site asks for these
--- two columns by name so no other column can come back by accident.
+-- An owner's request arrives here, and only here.
+--
+-- Three things this does that a plain insert could not:
+--   1. It ISSUES THE REFERENCE. `ref` is not null and has no default, so a
+--      direct insert from the site would simply fail -- the browser has no
+--      reference to send at the moment it sends the request.
+--   2. It HANDS BACK ref and token. An `insert ... returning` is subject to
+--      the table's select policies, and there is deliberately no anon select
+--      policy, so a direct insert could never return the token that is the
+--      owner's only way back to their own request.
+--   3. It DECIDES WHICH COLUMNS AN OWNER MAY FILL. Everything to do with
+--      Darak's judgement -- stage, note, assigned_to, decided_by,
+--      listing_code -- is absent from the insert below, so no caller can set
+--      it, however the request is crafted.
+create or replace function public.create_request(p jsonb)
+returns table (ref text, token uuid)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_ref text;
+  v_try int := 0;
+  v_new public.requests%rowtype;
+begin
+  if p is null or jsonb_typeof(p) <> 'object' then
+    raise exception 'a request must be an object';
+  end if;
+
+  -- The reference is ours to issue. Six digits, and we try again on a clash.
+  loop
+    v_try := v_try + 1;
+    v_ref := 'D-' || lpad((floor(random() * 1000000))::int::text, 6, '0');
+    exit when not exists (select 1 from public.requests r where r.ref = v_ref);
+    if v_try > 25 then
+      raise exception 'could not issue a reference';
+    end if;
+  end loop;
+
+  insert into public.requests (
+    ref, name, phone, email,
+    purpose, type, city, phase, model,
+    area, beds, baths, floor, finishing,
+    budget, paid_to_developer, monthly_instalment, years_left,
+    delivery_date, photos, message, summary, lang
+  ) values (
+    v_ref,
+    left(nullif(btrim(p->>'name'),  ''), 120),
+    left(nullif(btrim(p->>'phone'), ''), 40),
+    left(nullif(btrim(p->>'email'), ''), 160),
+    left(nullif(btrim(p->>'purpose'),   ''), 40),
+    left(nullif(btrim(p->>'type'),      ''), 40),
+    left(nullif(btrim(p->>'city'),      ''), 80),
+    left(nullif(btrim(p->>'phase'),     ''), 40),
+    left(nullif(btrim(p->>'model'),     ''), 80),
+    nullif(p->>'area',   '')::numeric,
+    nullif(p->>'beds',   '')::int,
+    nullif(p->>'baths',  '')::int,
+    left(nullif(btrim(p->>'floor'),     ''), 40),
+    left(nullif(btrim(p->>'finishing'), ''), 40),
+    nullif(p->>'budget',             '')::numeric,
+    nullif(p->>'paid_to_developer',  '')::numeric,
+    nullif(p->>'monthly_instalment', '')::numeric,
+    nullif(p->>'years_left',         '')::int,
+    left(nullif(btrim(p->>'delivery_date'), ''), 40),
+    coalesce(nullif(p->>'photos', '')::int, 0),
+    left(nullif(btrim(p->>'message'), ''), 4000),
+    left(nullif(btrim(p->>'summary'), ''), 1000),
+    left(nullif(btrim(p->>'lang'),    ''), 8)
+  )
+  returning * into v_new;
+
+  ref   := v_new.ref;
+  token := v_new.token;
+  return next;
+end;
+$$;
+
+revoke all on function public.create_request(jsonb) from public, anon;
+grant execute on function public.create_request(jsonb) to anon, authenticated;
+
+
+-- TABLE PRIVILEGES, SPELLED OUT.
+-- Supabase normally grants these to the API roles for you, and there is now
+-- a switch at project creation that can turn that off. Saying it here means
+-- this file stands on its own and the switch cannot change what it does.
+-- Row-level security above still decides every row; these are only the door.
+grant insert on public.enquiries to anon;
+grant select, insert, update, delete on public.requests  to authenticated;
+grant select, insert, update, delete on public.messages  to authenticated;
+grant select, insert, update, delete on public.enquiries to authenticated;
+grant usage, select on all sequences in schema public to anon, authenticated;
 
 
 -- ===========================================================================

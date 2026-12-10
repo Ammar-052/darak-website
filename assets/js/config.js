@@ -191,8 +191,13 @@ window.DARAK_CONFIG = {
      Setup is README § 5c, and it is four steps.
   ----------------------------------------------------------------------- */
   cloud: {
-    url: '',                    // e.g. 'https://abcdefghijkl.supabase.co'
-    anon_key: ''                // the long key marked `anon` `public`
+    url: 'https://uvuvbrxqrljnqazlaqxp.supabase.co',
+    // The PUBLISHABLE key. It is meant to sit in a browser -- it can only do
+    // what the policies in supabase/schema.sql allow, which is to hand Darak
+    // a request or an enquiry and nothing else. It cannot read anybody back
+    // out. The key beginning `sb_secret_` is the opposite of this one: it
+    // ignores every policy, and it must never appear in any file here.
+    anon_key: 'sb_publishable_d5k_5EPDr9IM810XwzuRvA_fRidJjfC'
   },
 
   /* --- Lead capture ------------------------------------------------------

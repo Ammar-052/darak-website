@@ -209,7 +209,7 @@ window.DARAK_CLOUD = (function () {
       later would make Postgres reject the whole insert, so it is dropped
       here rather than losing the request over a spelling. */
   const REQUEST_COLUMNS = [
-    'ref', 'name', 'phone', 'email', 'purpose', 'type', 'city', 'phase',
+    'name', 'phone', 'email', 'purpose', 'type', 'city', 'phase',
     'model', 'area', 'beds', 'baths', 'floor', 'finishing', 'budget',
     'paid_to_developer', 'monthly_instalment', 'years_left', 'delivery_date',
     'photos', 'message', 'summary', 'lang'
@@ -247,11 +247,11 @@ window.DARAK_CLOUD = (function () {
    * owner's only way back to it, so whoever calls this must keep it.
    */
   async function sendRequest(fields) {
-    const rows = await rest('requests?select=ref,token', {
-      method: 'POST',
-      headers: { Prefer: 'return=representation' },
-      body: JSON.stringify(shape(fields, REQUEST_COLUMNS))
-    }, false);
+    /* Through create_request(), not a plain insert on the table. The
+       database issues the reference, hands back the token, and decides for
+       itself which of these columns an owner is allowed to fill -- none of
+       which a POST straight at `requests` could do. See supabase/schema.sql. */
+    const rows = await rpc('create_request', { p: shape(fields, REQUEST_COLUMNS) });
     return (rows && rows[0]) || null;
   }
 
