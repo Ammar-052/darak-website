@@ -282,29 +282,113 @@
   }
 
   /* -------------------------- calculator ------------------------------- */
+
+  /* WHAT AN INSTALMENT PLAN ACTUALLY COSTS.
+     Every instalment advert in Egypt says "no interest", and every one of
+     them is telling the truth: add the payments up and you get the price.
+     The cost is not in a rate, it is in the PRICE -- an instalment unit is
+     simply listed higher than the same unit for cash.
+
+     So rather than invent a rate, we measure the gap in Darak's own
+     catalogue: the median price per square metre of apartments offered for
+     cash, against the median of apartments offered on a plan. It is read
+     from the live data every time, so it cannot drift away from the truth
+     as the catalogue changes, and it returns null rather than guess when
+     there are too few of either to mean anything. */
+  function instalmentPremium() {
+    const props = (DARAK.data() && DARAK.data().properties) || [];
+    const cash = [], inst = [];
+    props.forEach(function (p) {
+      if (p.type !== 'apartment') return;
+      const a = Number(p.area);
+      if (!isFinite(a) || a <= 0) return;
+      const planned = p.installment && Number(p.installment.total);
+      const v = planned ? planned / a : (p.price ? Number(p.price) / a : 0);
+      if (!isFinite(v) || v < 1000 || v > 500000) return;      // typos, not units
+      (planned ? inst : cash).push(v);
+    });
+    if (cash.length < 20 || inst.length < 20) return null;
+    function median(arr) {
+      const s = arr.slice().sort(function (a, b) { return a - b; });
+      const h = s.length >> 1;
+      return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2;
+    }
+    const c = median(cash), i = median(inst);
+    if (!(c > 0) || i <= c) return null;          // no premium worth naming
+    return { share: i / c - 1, cash: c, inst: i, nCash: cash.length, nInst: inst.length };
+  }
+
   function initCalculator() {
     const form = $('#calc-form');
     if (!form) return;
-    const total = $('#c-total'), downPct = $('#c-down'), years = $('#c-years'), delivery = $('#c-delivery');
+    const total = $('#c-total'), downPct = $('#c-down'), years = $('#c-years'),
+          delivery = $('#c-delivery'), rise = $('#c-rise');
 
     function run() {
       const T = Math.max(0, Number(total.value) || 0);
       const pct = Number(downPct.value) || 0;
       const Y = Math.max(1, Number(years.value) || 1);
       const D = Math.min(Math.max(0, Number(delivery.value) || 0), T);
+      const r = Math.max(0, Number(rise && rise.value) || 0) / 100;
       const down = Math.round(T * pct / 100);
       const financed = Math.max(0, T - down - D);
       const months = Y * 12;
-      const monthly = Math.round(financed / months);
+
+      /* A rising instalment does not change what the plan costs; it changes
+         WHEN you pay it. The same `financed` sum is spread over a stream
+         that grows r% a year, so the first year is lighter and the last is
+         heavier. m0 is the monthly figure that makes the stream add up. */
+      const factor = r > 0 ? (Math.pow(1 + r, Y) - 1) / r : Y;
+      const m0 = financed / (12 * factor);
+      const mLast = m0 * Math.pow(1 + r, Math.max(0, Y - 1));
+      const paid = down + D + financed;
 
       $('#c-down-out').textContent = I18N.money(down) + ' — ' + pct + '%';
       $('#c-years-out').textContent = I18N.years(Y);
-      $('#c-monthly').textContent = I18N.money(monthly);
+      if ($('#c-rise-out')) $('#c-rise-out').textContent = Math.round(r * 100) + '%';
+      $('#c-monthly').textContent = I18N.money(Math.round(m0));
       $('#c-r-down').textContent = I18N.money(down);
       $('#c-r-delivery').textContent = I18N.money(D);
       $('#c-r-financed').textContent = I18N.money(financed);
       $('#c-r-count').textContent = months + ' ' + (I18N.lang === 'ar' ? 'قسط' : 'instalments');
-      $('#c-r-yearly').textContent = I18N.money(monthly * 12);
+      $('#c-r-yearly').textContent = I18N.money(Math.round(m0 * 12));
+      if ($('#c-r-total')) $('#c-r-total').textContent = I18N.money(Math.round(paid));
+
+      // The first/last pair only says something once the instalment grows.
+      const riseRows = document.querySelectorAll('[data-rise-only]');
+      for (let i = 0; i < riseRows.length; i++) riseRows[i].hidden = !(r > 0);
+      if (r > 0) {
+        if ($('#c-r-first')) $('#c-r-first').textContent = I18N.money(Math.round(m0));
+        if ($('#c-r-last'))  $('#c-r-last').textContent  = I18N.money(Math.round(mLast));
+      }
+
+      drawTruth(T);
+    }
+
+    function drawTruth(T) {
+      const box = $('#c-truth');
+      if (!box) return;
+      const prem = instalmentPremium();
+      if (!prem || !(T > 0)) { box.hidden = true; return; }
+      box.hidden = false;
+      const pct = Math.round(prem.share * 100);
+      const gap = Math.round(T * prem.share / (1 + prem.share));  // of THIS plan price
+      const ar = I18N.lang === 'ar';
+      $('#c-truth-body').textContent = ar
+        ? 'التقسيط فعلاً بدون فوائد — اجمع الأقساط تطلع نفس السعر. لكن الوحدة المعروضة بالتقسيط '
+          + 'بتكون معروضة أساساً بسعر أعلى: في كتالوج دارك الفرق حوالي ' + pct + '٪ في المتر عن وحدات الكاش. '
+          + 'يعني على سعر زي ده إنت بتدفع تقريباً ' + I18N.money(gap) + ' زيادة مقابل إنك تقسّط. '
+          + 'ده هو ثمن التقسيط، وهو مدفون في السعر نفسه مش في فايدة مكتوبة.'
+        : 'Interest-free is true — add the instalments up and you get the price. But a unit '
+          + 'offered on a plan is listed higher to begin with: across Darak\'s catalogue the gap is about '
+          + pct + '% per square metre against cash units. On a price like this one that is roughly '
+          + I18N.money(gap) + ' more for paying over time. That is what instalments cost, and it sits '
+          + 'in the price itself rather than in a stated rate.';
+      $('#c-truth-src').textContent = ar
+        ? 'محسوبة من ' + I18N.num(prem.nCash) + ' شقة كاش و' + I18N.num(prem.nInst)
+          + ' شقة تقسيط في الكتالوج، بالوسيط. تقدير للاسترشاد، والوحدة نفسها قد تختلف.'
+        : 'Worked out from ' + I18N.num(prem.nCash) + ' cash and ' + I18N.num(prem.nInst)
+          + ' instalment apartments in the catalogue, by median. A guide, not a quote for one unit.';
     }
 
     form.addEventListener('input', run);

@@ -31,7 +31,19 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 # they kept whatever version string happened to be typed into them and went
 # on serving a stale stylesheet after every change -- the one kind of bug
 # this script exists to prevent.
-ASSET = re.compile(r'(?P<attr>(?:src|href)=")(?P<path>(?:\.\./)?assets/(?:js|css)/[A-Za-z0-9_\-./]+\.(?:js|css))(?:\?v=[^"]*)?(?P<close>")')
+# Any LOCAL stylesheet or script: assets/..., ../assets/..., and a bare
+# sibling such as tests/filter-check.html's `src="filter-check.js"`. That
+# last one was missed for a long time, which meant the two check pages went
+# on running whatever copy of the checker the browser had cached -- a test
+# suite quietly testing an old version of itself is worse than none.
+# An absolute URL (https://fonts.googleapis.com/...) has a ':' or '//' in
+# it before the extension and is deliberately not matched.
+ASSET = re.compile(
+    r'(?P<attr>(?:src|href)=")'
+    r'(?P<path>(?!https?:|//)[A-Za-z0-9_\-./]+\.(?:js|css))'
+    r'(?:\?v=[^"]*)?'
+    r'(?P<close>")'
+)
 
 
 def next_version(pages):

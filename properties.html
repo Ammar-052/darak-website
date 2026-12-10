@@ -30,7 +30,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-10.16">
+<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-10.29">
 <!-- The trail the visible breadcrumb draws, in the form a crawler reads.
      Arabic, because that is what this page serves before any script runs
      and therefore what Google indexes as the default. -->
@@ -301,12 +301,29 @@
 
         <!-- =========================== RESULTS =========================== -->
         <div>
+          <!-- Say what you want, in a sentence, or speak it. ask.js turns it
+               into filters and is careful to separate what it really knows
+               from what it merely found written in an advert. -->
+          <form class="ask" id="ask" role="search">
+            <label class="sr-only" for="ask-input" data-en="Say what you are looking for">قل ما تبحث عنه</label>
+            <i class="ask__eye" data-icon="search"></i>
+            <input class="ask__input" id="ask-input" type="search" autocomplete="off"
+                   placeholder="شقة ٣ غرف في بي ١٠ تحت ١٠ مليون جاردن بحري"
+                   data-en-placeholder="3 bed apartment in B10 under 10 million, garden view">
+            <button class="ask__mic" id="ask-mic" type="button" title="تحدّث" aria-label="تحدّث" data-en-title="Speak" data-en-aria-label="Speak">
+              <i data-icon="mic"></i>
+            </button>
+            <button class="btn btn--sm ask__go" type="submit" data-en="Find">ابحث</button>
+          </form>
+          <div class="ask__out" id="ask-out" hidden></div>
+
           <div class="toolbar">
             <button class="btn btn--ghost btn--sm filters-toggle" type="button" id="f-toggle">
               <i data-icon="list"></i><span data-en="Filters">الفلاتر</span>
             </button>
             <span class="toolbar__count" id="count"></span>
             <span class="toolbar__spacer"></span>
+            <span id="watch-save"></span>
             <label class="sr-only" for="sort" data-en="Sort">ترتيب</label>
             <select class="select" id="sort">
               <option value="new" data-en="Newest">الأحدث</option>
@@ -408,16 +425,19 @@
   <i data-icon="whatsapp"></i><span data-en="Chat with us">تحدّث معنا</span>
 </a>
 
-<script src="assets/js/config.js?v=2026-12-10.16"></script>
-<script src="assets/js/i18n.js?v=2026-12-10.16"></script>
-<script src="assets/js/content.js?v=2026-12-10.16"></script>
-<script src="assets/js/data.js?v=2026-12-10.16"></script>
-<script src="assets/js/extras.js?v=2026-12-10.16"></script>
-<script src="assets/js/cloud.js?v=2026-12-10.16"></script>
-<script src="assets/js/account.js?v=2026-12-10.16"></script>
-<script src="assets/js/ui.js?v=2026-12-10.16"></script>
-<script src="assets/js/leads.js?v=2026-12-10.16"></script>
-<script src="assets/js/zones.js?v=2026-12-10.16"></script>
-<script src="assets/js/properties.js?v=2026-12-10.16"></script>
+<script src="assets/js/config.js?v=2026-12-10.29"></script>
+<script src="assets/js/i18n.js?v=2026-12-10.29"></script>
+<script src="assets/js/content.js?v=2026-12-10.29"></script>
+<script src="assets/js/data.js?v=2026-12-10.29"></script>
+<script src="assets/js/extras.js?v=2026-12-10.29"></script>
+<script src="assets/js/cloud.js?v=2026-12-10.29"></script>
+<script src="assets/js/account.js?v=2026-12-10.29"></script>
+<script src="assets/js/ui.js?v=2026-12-10.29"></script>
+<script src="assets/js/ask.js?v=2026-12-10.29"></script>
+<script src="assets/js/watch.js?v=2026-12-10.29"></script>
+<script src="assets/js/shortlist.js?v=2026-12-10.29"></script>
+<script src="assets/js/leads.js?v=2026-12-10.29"></script>
+<script src="assets/js/zones.js?v=2026-12-10.29"></script>
+<script src="assets/js/properties.js?v=2026-12-10.29"></script>
 </body>
 </html>

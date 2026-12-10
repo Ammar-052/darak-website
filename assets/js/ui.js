@@ -240,6 +240,7 @@ const DARAK = (function () {
     checkcircle: '<circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/>',
     arrow:    '<path d="M5 12h14M13 6l6 6-6 6"/>',
     search:   '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+    mic:      '<rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v4"/><path d="M8 22h8"/>',
     grid:     '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>',
     list:     '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
     mail:     '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m2 7 10 6 10-6"/>',
@@ -533,8 +534,12 @@ const DARAK = (function () {
       esc(I18N.t('code')) + ' ' + esc(p.code) + '</span>';
 
     return '' +
-      '<article class="pcard">' +
+      '<article class="pcard" data-code="' + esc(p.code) + '">' +
         galleryMarkup(p, url, title, shots) +
+        // The star that puts this unit on the buyer's shortlist. Written by
+        // shortlist.js so the markup and the store can never disagree; a page
+        // that does not load it simply has no star.
+        (window.DARAK_SHORTLIST ? DARAK_SHORTLIST.button(p.code) : '') +
         '<div class="pcard__body">' +
           priceMarkup(p) +
           offerMarkup(p) +
@@ -816,6 +821,25 @@ const DARAK = (function () {
     if (wanted.length) {
       const has = p.amenities || [];
       if (!wanted.every(a => has.indexOf(a) > -1)) return false;
+    }
+
+    /* WORDS -- the spoken/typed search.
+       SPEC: `words` is a list of terms. A unit matches only if EVERY term
+       appears, case-insensitively, as a plain substring of
+           code + ' ' + title_ar + ' ' + title_en + ' ' + model
+       Empty or whitespace-only terms are ignored. No stemming, no fuzzy
+       matching. Deliberately NOT the city/group/type labels: those are
+       proper filters already, and including them would make the result
+       depend on which language the page happens to be in.
+       tests/filter-check.js implements this again, separately. */
+    const words = asList(f.words).map(function (w) { return String(w).trim().toLowerCase(); })
+                                 .filter(Boolean);
+    if (words.length) {
+      const text = [p.code, p.title_ar, p.title_en, p.model]
+        .filter(Boolean).join(' ').toLowerCase();
+      for (let i = 0; i < words.length; i++) {
+        if (text.indexOf(words[i]) === -1) return false;
+      }
     }
 
     if (given(f.q)) {

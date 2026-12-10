@@ -27,7 +27,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-10.16">
+<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-10.29">
 
 <!-- Structured data. Every value below is taken from Darak's own public
      profiles (Property Finder #4316, Facebook /VillamadinatyDarak,
@@ -466,6 +466,14 @@
               <label for="c-delivery" data-en="Delivery payment (optional)">دفعة الاستلام (اختياري)</label>
               <input class="input" id="c-delivery" type="number" min="0" step="50000" value="0">
             </div>
+            <div class="field">
+              <div class="range-row">
+                <label for="c-rise" data-en="Instalments rise each year">زيادة القسط كل سنة</label>
+                <output id="c-rise-out">0%</output>
+              </div>
+              <input id="c-rise" type="range" min="0" max="15" step="1" value="0">
+              <p class="field__hint" data-en="Many plans do not keep one flat instalment. If yours grows, set it here and see the last year before you sign.">كثير من الأنظمة لا تثبّت القسط. لو قسطك بيزيد، حدّد الزيادة هنا وشوف السنة الأخيرة قبل ما توقّع.</p>
+            </div>
           </form>
         </div>
 
@@ -478,6 +486,15 @@
             <div><span data-en="Financed over instalments">المقسّط على الفترة</span><b id="c-r-financed">—</b></div>
             <div><span data-en="Number of instalments">عدد الأقساط</span><b id="c-r-count">—</b></div>
             <div><span data-en="Yearly total">الإجمالي السنوي</span><b id="c-r-yearly">—</b></div>
+            <div data-rise-only hidden><span data-en="First year, each month">قسط الشهر في السنة الأولى</span><b id="c-r-first">—</b></div>
+            <div data-rise-only hidden><span data-en="Final year, each month">قسط الشهر في السنة الأخيرة</span><b id="c-r-last">—</b></div>
+            <div class="calc__row--total"><span data-en="Paid in the end">الإجمالي المدفوع في النهاية</span><b id="c-r-total">—</b></div>
+          </div>
+
+          <div class="calc__truth" id="c-truth" hidden>
+            <h3 data-en="What instalments really cost">التقسيط بيكلّف كام فعلاً</h3>
+            <p id="c-truth-body"></p>
+            <p class="calc__truth-src" id="c-truth-src"></p>
           </div>
           <p class="calc__note" data-en="Indicative, interest-free estimate for guidance only. Actual developer and resale plans may front-load payments or add delivery and maintenance charges — ask a consultant for the exact schedule on a specific unit.">
             حساب تقديري بدون فوائد، للاسترشاد فقط. أنظمة الشركة أو إعادة البيع قد تضع دفعات أكبر في البداية أو تضيف مصاريف استلام وصيانة — اسأل المستشار عن الجدول الدقيق لوحدة محددة.
@@ -703,15 +720,16 @@
   <i data-icon="whatsapp"></i><span data-en="Chat with us">تحدّث معنا</span>
 </a>
 
-<script src="assets/js/config.js?v=2026-12-10.16"></script>
-<script src="assets/js/i18n.js?v=2026-12-10.16"></script>
-<script src="assets/js/content.js?v=2026-12-10.16"></script>
-<script src="assets/js/data.js?v=2026-12-10.16"></script>
-<script src="assets/js/extras.js?v=2026-12-10.16"></script>
-<script src="assets/js/cloud.js?v=2026-12-10.16"></script>
-<script src="assets/js/account.js?v=2026-12-10.16"></script>
-<script src="assets/js/ui.js?v=2026-12-10.16"></script>
-<script src="assets/js/leads.js?v=2026-12-10.16"></script>
-<script src="assets/js/home.js?v=2026-12-10.16"></script>
+<script src="assets/js/config.js?v=2026-12-10.29"></script>
+<script src="assets/js/i18n.js?v=2026-12-10.29"></script>
+<script src="assets/js/content.js?v=2026-12-10.29"></script>
+<script src="assets/js/data.js?v=2026-12-10.29"></script>
+<script src="assets/js/extras.js?v=2026-12-10.29"></script>
+<script src="assets/js/cloud.js?v=2026-12-10.29"></script>
+<script src="assets/js/account.js?v=2026-12-10.29"></script>
+<script src="assets/js/ui.js?v=2026-12-10.29"></script>
+<script src="assets/js/shortlist.js?v=2026-12-10.29"></script>
+<script src="assets/js/leads.js?v=2026-12-10.29"></script>
+<script src="assets/js/home.js?v=2026-12-10.29"></script>
 </body>
 </html>

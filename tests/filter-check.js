@@ -121,6 +121,22 @@ window.DARAK_FILTER_CHECK = (function () {
     for (let i = 0; i < want.length; i++) {
       if ((u.amenities || []).indexOf(want[i]) < 0) return false;
     }
+
+    /* SPEC, read again: every term in `words` must appear, ignoring case,
+       somewhere inside the unit's code, its two titles and its model. A
+       blank term asks for nothing and is skipped. Plain substring. */
+    const terms = list(f.words);
+    const blob = [];
+    if (u.code !== undefined && u.code !== null) blob.push(String(u.code));
+    if (u.title_ar) blob.push(u.title_ar);
+    if (u.title_en) blob.push(u.title_en);
+    if (u.model)    blob.push(u.model);
+    const joined = blob.join(' ').toLowerCase();
+    for (let i = 0; i < terms.length; i++) {
+      const term = String(terms[i]).trim().toLowerCase();
+      if (term === '') continue;
+      if (joined.indexOf(term) < 0) return false;
+    }
     return true;
   }
 
@@ -220,6 +236,38 @@ window.DARAK_FILTER_CHECK = (function () {
       check('⑤ unit ' + u.code + ' is included at exactly its own area (' + u.area + ' m²)',
         hit.some(x => x.code === u.code));
     });
+
+    /* ---- 5b. the spoken search: every word must be there --------------- */
+    /* These are the words an Egyptian buyer actually says, and the ones
+       ask.js hands over. The point of the check is not that any particular
+       count comes back -- it is that a unit is returned ONLY when the word
+       is really in its own text, and that two words mean both. */
+    ['جاردن', 'فيو', 'بحري', 'مفروش', 't14', 'بنتهاوس'].forEach(w => {
+      const got = DARAK.search({ words: [w] });
+      const lower = w.toLowerCase();
+      check('⑤b "' + w + '" returns only units whose own text says it',
+        got.every(u => [u.code, u.title_ar, u.title_en, u.model]
+          .filter(Boolean).join(' ').toLowerCase().indexOf(lower) > -1),
+        got.length + ' units');
+      check('⑤b "' + w + '" leaves out nothing that does say it',
+        units.filter(u => [u.code, u.title_ar, u.title_en, u.model]
+          .filter(Boolean).join(' ').toLowerCase().indexOf(lower) > -1).length === got.length);
+    });
+    [['جاردن', 'فيو'], ['فيو', 'بحري'], ['جاردن', 'مفروش']].forEach(pair => {
+      const both = DARAK.search({ words: pair });
+      const a = DARAK.search({ words: [pair[0]] }).map(u => u.code);
+      const b = DARAK.search({ words: [pair[1]] }).map(u => u.code);
+      check('⑤b "' + pair.join('" + "') + '" means BOTH, not either',
+        both.every(u => a.indexOf(u.code) > -1 && b.indexOf(u.code) > -1) &&
+        both.length === a.filter(c => b.indexOf(c) > -1).length,
+        both.length + ' units have both');
+    });
+    check('⑤b a blank word asks for nothing',
+      DARAK.search({ words: ['  ', ''] }).length === units.length);
+    check('⑤b a word nobody wrote returns nothing',
+      DARAK.search({ words: ['zzzzqqq'] }).length === 0);
+    check('⑤b case is ignored',
+      DARAK.search({ words: ['T14'] }).length === DARAK.search({ words: ['t14'] }).length);
 
     /* ---- 6. "call for price" cannot satisfy a price range -------------- */
     const priceless = units.filter(u => refPrice(u) === null);

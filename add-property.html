@@ -30,7 +30,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-10.16">
+<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-10.29">
 <!-- The trail the visible breadcrumb draws, in the form a crawler reads.
      Arabic, because that is what this page serves before any script runs
      and therefore what Google indexes as the default. -->
@@ -192,8 +192,37 @@
           <p data-en="We keep a long list of buyers and tenants waiting for specific groups and models. When a unit comes in, it is often matched before it is ever published — which is faster, and keeps your unit off the open market if you prefer that.">
             لدينا قائمة طويلة من المشترين والمستأجرين ينتظرون مجموعات ونماذج محددة. وعندما تدخل وحدة جديدة، كثيراً ما تُطابق قبل نشرها — وهو أسرع، ويُبقي وحدتك بعيدة عن السوق المفتوح إن كنت تفضّل ذلك.
           </p>
+          <!-- The valuation. An owner arrives with a question of their own,
+               gets a real answer from comparable units, and the listing form
+               is immediately below it. value.js does the arithmetic and is
+               careful to say these are asking prices, not sold prices. -->
+          <div class="valu" id="valu">
+            <h3 class="valu__head" data-en="What is your unit worth?">وحدتك تساوي كام؟</h3>
+            <p class="valu__lede" data-en="Tell us the four things that matter and we will show you the range comparable units in Madinaty are being asked for right now.">قُل لنا أربع معلومات فقط ونعرض لك النطاق الذي تُطلب به وحدات مشابهة في مدينتي الآن.</p>
+            <form id="valu-form" class="valu__form">
+              <div class="field">
+                <label for="v-type" data-en="Unit type">نوع الوحدة</label>
+                <select class="select" id="v-type"></select>
+              </div>
+              <div class="field">
+                <label for="v-phase" data-en="Group">المجموعة</label>
+                <select class="select" id="v-phase"></select>
+              </div>
+              <div class="field">
+                <label for="v-area" data-en="Area (m²)">المساحة (م²)</label>
+                <input class="input" id="v-area" type="number" min="30" max="2000" step="1" placeholder="150">
+              </div>
+              <div class="field">
+                <label for="v-beds" data-en="Bedrooms">غرف النوم</label>
+                <input class="input" id="v-beds" type="number" min="0" max="10" step="1" placeholder="3">
+              </div>
+              <button class="btn btn--block" type="submit" data-en="Work it out">احسبها</button>
+            </form>
+            <div id="valu-out" hidden></div>
+          </div>
+
           <ul class="ticks u-mt2">
-            <li><i data-icon="checkcircle"></i><span data-en="A valuation from real contract prices in your phase — not a guess.">تقييم من أسعار تعاقدات حقيقية في مرحلتك — لا تقدير عشوائي.</span></li>
+            <li><i data-icon="checkcircle"></i><span data-en="A price worked out from comparable units in your own group, then checked by a consultant who knows what is actually signing.">سعر محسوب من وحدات مشابهة في مجموعتك نفسها، يراجعه مستشار يعرف ما يُوقَّع فعلاً.</span></li>
             <li><i data-icon="checkcircle"></i><span data-en="We screen enquiries, so only serious buyers reach your door.">نفرز الاستفسارات، فلا يصل إلى بابك إلا الجاد.</span></li>
             <li><i data-icon="checkcircle"></i><span data-en="Professional photography and a full unit write-up at our cost.">تصوير احترافي ووصف كامل للوحدة على حسابنا.</span></li>
             <li><i data-icon="checkcircle"></i><span data-en="We walk the developer transfer through to the end.">نتابع إجراءات النقل مع الشركة حتى النهاية.</span></li>
@@ -220,7 +249,7 @@
                  published. leads.js repeats it on success, owners.html shows
                  the stage, staff.html is where the decision is taken. -->
             <p class="form-lede" data-en="Sending this is a request to list — not a listing. A consultant will call you, usually visit, and confirm the unit, the price and the papers. Nothing goes on the site before that.">إرسال هذا النموذج طلب إدراج — وليس إعلاناً. سيتصل بك مستشار، وغالباً يزور الوحدة، ويؤكّد الوحدة والسعر والأوراق. ولا يُنشَر شيء قبل ذلك.</p>
-            <form data-lead-form="list-unit">
+            <form id="lead-form" data-lead-form="list-unit">
               <div class="field-row">
                 <div class="field">
                   <label for="a-name" data-en="Owner name">اسم المالك</label>
@@ -410,16 +439,17 @@
   <i data-icon="whatsapp"></i><span data-en="Chat with us">تحدّث معنا</span>
 </a>
 
-<script src="assets/js/config.js?v=2026-12-10.16"></script>
-<script src="assets/js/i18n.js?v=2026-12-10.16"></script>
-<script src="assets/js/content.js?v=2026-12-10.16"></script>
-<script src="assets/js/data.js?v=2026-12-10.16"></script>
-<script src="assets/js/extras.js?v=2026-12-10.16"></script>
-<script src="assets/js/cloud.js?v=2026-12-10.16"></script>
-<script src="assets/js/account.js?v=2026-12-10.16"></script>
-<script src="assets/js/ui.js?v=2026-12-10.16"></script>
-<script src="assets/js/photos.js?v=2026-12-10.16"></script>
-<script src="assets/js/leads.js?v=2026-12-10.16"></script>
-<script src="assets/js/home.js?v=2026-12-10.16"></script>
+<script src="assets/js/config.js?v=2026-12-10.29"></script>
+<script src="assets/js/i18n.js?v=2026-12-10.29"></script>
+<script src="assets/js/content.js?v=2026-12-10.29"></script>
+<script src="assets/js/data.js?v=2026-12-10.29"></script>
+<script src="assets/js/extras.js?v=2026-12-10.29"></script>
+<script src="assets/js/cloud.js?v=2026-12-10.29"></script>
+<script src="assets/js/account.js?v=2026-12-10.29"></script>
+<script src="assets/js/ui.js?v=2026-12-10.29"></script>
+<script src="assets/js/value.js?v=2026-12-10.29"></script>
+<script src="assets/js/photos.js?v=2026-12-10.29"></script>
+<script src="assets/js/leads.js?v=2026-12-10.29"></script>
+<script src="assets/js/home.js?v=2026-12-10.29"></script>
 </body>
 </html>

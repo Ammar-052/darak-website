@@ -18,7 +18,10 @@
   const TEXT_FIELDS = ['code', 'city', 'floor', 'finishing', 'model',
                        'max_down', 'min_years'];
   /* Fields that hold a list, stored in the URL comma-separated. */
-  const LIST_FIELDS = ['zones', 'type', 'amenities'];
+  /* `words` comes from the spoken/typed search in ask.js. It is a list like
+     the others so it survives the URL, but it has no form control of its
+     own -- ask.js draws and clears it. */
+  const LIST_FIELDS = ['zones', 'type', 'amenities', 'words'];
   /* Numeric range fields. */
   const RANGE_FIELDS = ['price_min', 'price_max', 'area_min', 'area_max'];
   /* Single-choice chip fields. */
@@ -471,6 +474,12 @@
   }
 
   function render() {
+    /* Anything that wants to know what is currently being searched for --
+       the "save this search" button, for one -- hears it here rather than
+       reaching into this file's state. A copy, so nobody can edit ours. */
+    document.dispatchEvent(new CustomEvent('darak:filters', {
+      detail: JSON.parse(JSON.stringify(state))
+    }));
     const results = DARAK.search(state, sort);
     const per = DARAK.cfg().options.per_page || 9;
     const pages = Math.max(1, Math.ceil(results.length / per));
@@ -717,4 +726,8 @@
       render();
     });
   });
+
+  /* The one thing this page lets the outside read: what is being searched
+     for right now. Returned as a copy. */
+  window.DARAK_PROPS = { state: function () { return JSON.parse(JSON.stringify(state)); } };
 })();

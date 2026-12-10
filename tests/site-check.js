@@ -33,6 +33,9 @@
     'contact.html',
     'add-property.html',
     'owners.html',
+    /* Empty for a visitor who has saved nothing, which is the state it is
+       almost always in -- and the state most likely to render badly. */
+    'saved.html',
     'staff.html',
     /* The publishing tool. Gated now, so what this checks is usually the
        passcode gate rather than the form -- which is the state almost
