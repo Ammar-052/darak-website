@@ -1426,12 +1426,16 @@ input[type="range"] { width: 100%; accent-color: var(--brand-600); }
 .admin-body { background: var(--sand-2); }
 .admin-top {
   position: sticky; top: 0; z-index: 50;
+  /* Wrapping, not nowrap. Signing out and getting back to the team page
+     were added to the right-hand group, and in English the two labels plus
+     the stock count and the language toggle overflow a 360px phone -- the
+     whole-site check caught the page scrolling sideways by nine pixels. */
   display: flex; align-items: center; justify-content: space-between;
-  gap: 1rem; padding: .6rem clamp(.8rem, 3vw, 1.6rem);
+  flex-wrap: wrap; gap: .5rem 1rem; padding: .6rem clamp(.8rem, 3vw, 1.6rem);
   background: rgba(255,255,255,.96); backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--line);
 }
-.admin-top__right { display: flex; align-items: center; gap: .8rem; }
+.admin-top__right { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem .8rem; min-width: 0; }
 .admin-count { font-size: .82rem; color: var(--muted); font-weight: 600; }
 .admin-wrap { max-width: 1240px; margin: 0 auto; padding: 1.2rem clamp(.8rem, 3vw, 1.6rem) 4rem; }
 
@@ -1881,3 +1885,75 @@ input[type="range"] { width: 100%; accent-color: var(--brand-600); }
   .viewtoggle button     { width: 40px; height: 40px; }
   .footer__socials a     { width: 40px; height: 40px; }
 }
+
+/* ==========================================================================
+   22. THE DOORS DIALOG  (the header's "Sign in")
+   ==========================================================================
+   One control that names the three people this site serves, instead of a
+   "Sign in" that silently meant "seller". Opened from the header on any
+   page; see doorsDialog() in assets/js/ui.js.
+   ------------------------------------------------------------------------ */
+.doors {
+  border: 0;
+  padding: 1.4rem 1.3rem 1.2rem;
+  width: min(34rem, calc(100vw - 2rem));
+  border-radius: var(--radius-l);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 24px 60px rgba(6, 6, 8, .34);
+}
+.doors::backdrop { background: rgba(6, 6, 8, .62); }
+.doors h2 { margin: 0 0 .25rem; font-size: 1.22rem; }
+.doors__x { display: flex; justify-content: flex-end; margin-bottom: -.5rem; }
+.doors__grid { display: grid; gap: .55rem; margin: .9rem 0 .8rem; }
+.doors__door {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  grid-template-areas: "i t" ". s";
+  gap: .1rem .7rem;
+  align-items: center;
+  padding: .8rem .9rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--sand);
+  text-decoration: none;
+  color: inherit;
+}
+.doors__door svg { grid-area: i; width: 20px; height: 20px; color: var(--gold-600); }
+.doors__t { grid-area: t; font-weight: 700; }
+.doors__s { grid-area: s; font-size: .84rem; color: var(--muted); }
+.doors__door:hover, .doors__door:focus-visible {
+  border-color: var(--gold-500);
+  background: var(--sand-2);
+}
+.doors__foot { margin: 0; }
+
+/* An approved request handed over from staff.html (admin.js showHandoff). */
+.admin-from {
+  margin: 0 0 1rem;
+  padding: .85rem 1rem;
+  border: 1px solid var(--gold-500);
+  border-inline-start: 4px solid var(--gold-500);
+  border-radius: var(--radius);
+  background: var(--sand);
+}
+.admin-from strong { display: block; margin-bottom: .25rem; }
+.admin-from p { margin: 0; font-size: .88rem; color: var(--muted); }
+
+/* Buyers' enquiries and viewing requests on staff.html (staff.js leadsList). */
+.lgrid { display: grid; gap: .6rem; }
+.lrow {
+  padding: .8rem .95rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+.lrow--visit { border-inline-start: 4px solid var(--gold-500); }
+.lrow__head { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
+.lrow__who { display: flex; flex-wrap: wrap; gap: .3rem .9rem; margin-top: .45rem; font-size: .9rem; }
+.lrow__visit {
+  display: flex; align-items: center; gap: .4rem;
+  margin: .5rem 0 0; font-size: .88rem; font-weight: 700; color: var(--gold-700, var(--gold-600));
+}
+.lrow__visit svg { width: 16px; height: 16px; }
+.lrow__msg { margin: .45rem 0 0; font-size: .88rem; color: var(--muted); }

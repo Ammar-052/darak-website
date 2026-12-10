@@ -467,8 +467,60 @@
   }
 
   /* --------------------------------- boot ------------------------------ */
+  /* =============== AN APPROVED REQUEST ARRIVES ======================
+
+     staff.html writes this when somebody approves an owner's request and
+     asks for it in the publisher. It is the owner's own figures, nothing
+     more: no name, no phone number -- those stay with the request, because
+     a tool that quietly pastes a mobile number into a page about to be
+     published only has to go unnoticed once.
+
+     It is read exactly once and then deleted. Leaving it would mean the
+     next unit typed here starts as a copy of somebody else's flat, which
+     is a worse failure than losing the prefill.
+
+     What arrives is still a CLAIM: the owner's account of the owner's
+     flat, which is why the banner says whose words these are and why the
+     description is not published as it stands.
+  ================================================================== */
+  const HANDOFF = 'darak.admin.handoff';
+
+  function takeHandoff() {
+    let raw = null;
+    try {
+      raw = localStorage.getItem(HANDOFF);
+      localStorage.removeItem(HANDOFF);            // once, whatever happens
+    } catch (e) { return null; }
+    if (!raw) return null;
+    try {
+      const h = JSON.parse(raw);
+      if (!h || !h.fields) return null;
+      Object.keys(h.fields).forEach(k => {
+        const v = h.fields[k];
+        if (v !== '' && v != null && k in draft) draft[k] = v;
+      });
+      draft._from_request = h.ref || '';
+      return h;
+    } catch (e) { return null; }
+  }
+
+  function showHandoff(h) {
+    const box = $('#admin-from');
+    if (!box) return;
+    if (!h) { box.hidden = true; return; }
+    box.hidden = false;
+    box.innerHTML =
+      '<strong>' + t('طلب معتمَد: ', 'Approved request: ') +
+        DARAK.esc(h.ref || '') + '</strong>' +
+      '<p>' + t(
+        'الأرقام أدناه كما كتبها المالك، لا كما تحقّقنا منها. راجع كل حقل، وأعد صياغة الوصف بكلمات دارك قبل النشر. لم يُنقل اسم المالك ولا رقمه إلى هنا.',
+        'The figures below are as the owner typed them, not as anyone verified them. Check every field, and rewrite the description in Darak\'s words before publishing. The owner\'s name and number were not carried across.') +
+      '</p>';
+  }
+
   function boot() {
     load();
+    const handoff = takeHandoff();
     applyLang();
     buildSelects();
     buildAmenities();
@@ -476,6 +528,8 @@
     fillForm();
     wireForm();
     render();
+    showHandoff(handoff);
+    if (handoff) save();
 
     $('[data-stock]').textContent =
       t('المعروض الآن: ', 'In stock: ') +
@@ -566,6 +620,103 @@
     });
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
-  else boot();
+  /* ======================= THE DOOR ===================================
+
+     An owner may APPLY. Only Darak may LIST. This page is where listing
+     actually happens, so this page is where that rule has to hold.
+
+     It did not hold before: admin.html loaded no account module at all and
+     opened its full editor to anyone who typed the address, while
+     staff.html asked for a passcode and called itself "the door to the
+     listing tool". The door was beside the doorway.
+
+     What follows is the same gate staff.html uses -- same passcode, same
+     module, same honest limit, which is that the check runs inside the
+     visitor's own browser and therefore is not security and cannot be. Read
+     the header of account.js. What it buys is that no route into the
+     catalogue skips the question, and that the site's own description of
+     itself is true. The credential that actually stops an outsider is push
+     access to this repository, held by GitHub.
+
+     boot() is called once, and only after the answer is yes: wiring a form
+     nobody can see wastes nothing but confuses the next person to read it.
+  ================================================================== */
+  const A = window.DARAK_ACCOUNT;
+  let booted = false;
+
+  function gateAr() {
+    return !window.I18N || I18N.lang === 'ar';
+  }
+
+  function applyGate() {
+    const gate = $('#admin-gate');
+    const page = $('#admin-page');
+    const inside = A ? A.require(A.STAFF, gate, page) : false;
+
+    /* Without the account module there is no way to ask the question, so
+       the tool stays shut rather than falling open. */
+    if (!A) {
+      if (gate) gate.hidden = false;
+      if (page) page.hidden = true;
+    }
+
+    const out = $('#admin-out');
+    const back = $('#admin-back');
+    if (out) out.hidden = !inside;
+    if (back) back.hidden = !inside;
+
+    if (inside && !booted) { booted = true; boot(); }
+    if (window.DARAK && DARAK.hydrateIcons) DARAK.hydrateIcons();
+  }
+
+  function gateFail(form, message) {
+    const err = form.querySelector('[data-err]');
+    if (!err) return;
+    err.textContent = message;
+    err.hidden = false;
+  }
+
+  function gateBoot() {
+    const form = $('#admin-signin');
+    if (form) {
+      form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const res = await A.signInStaff(form.pass.value);
+        if (res.ok) {
+          form.reset();
+          const err = form.querySelector('[data-err]');
+          if (err) err.hidden = true;
+          applyGate();
+          return;
+        }
+        if (res.why === 'unset') {
+          gateFail(form, gateAr()
+            ? 'لم يُضبط رمز الفريق بعد — شغّل python tools/set-passcode.py'
+            : 'No staff passcode is set — run python tools/set-passcode.py');
+        } else if (res.why === 'nocrypto') {
+          gateFail(form, gateAr()
+            ? 'المتصفّح لا يتيح التحقق هنا. افتح الصفحة عبر https أو من خادم محلي، لا بفتح الملف مباشرة.'
+            : 'The browser will not do the check here. Open the page over https or from a local server, not by opening the file directly.');
+        } else {
+          gateFail(form, gateAr() ? 'رمز غير صحيح.' : 'That passcode is not right.');
+        }
+      });
+    }
+
+    const out = $('#admin-out');
+    if (out) {
+      out.addEventListener('click', function () {
+        A.signOut();
+        /* The draft stays in this browser. Signing out is "not me now", not
+           "throw away the unit I was halfway through typing". */
+        applyGate();
+      });
+    }
+
+    applyGate();
+    document.addEventListener('darak:account', applyGate);
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', gateBoot);
+  else gateBoot();
 })();

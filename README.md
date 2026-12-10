@@ -332,7 +332,7 @@ back. Run it after touching anything to do with photo paths.
 Open **`tests/site-check.html`** and press the button. It takes about a
 minute and it is the answer to "do I have to check everything myself?".
 
-It opens all nine pages in an iframe at two widths (375 px and 1280 px) in
+It opens all ten pages in an iframe at two widths (375 px and 1280 px) in
 both languages — thirty-six runs — and in each one checks that:
 
 - the page does not scroll sideways, and names the widest element if it does
@@ -422,7 +422,7 @@ they listed with and see what they sent, when, the reference to quote, and
 a way to send more photographs. `add-property.html` writes the record.
 
 **3. Whoever publishes the listings.** `staff.html`, behind a passcode, and
-the way in to `admin.html`. It also shows the catalogue counted live and —
+the way in to `admin.html` — which is behind the same passcode (§ 4f). It also shows the catalogue counted live and —
 the useful part — the queue of listings whose price the build refused to
 publish.
 
@@ -585,6 +585,99 @@ The stage belongs on the server, set by an authenticated staff account, and
 the owner's area should fetch it rather than read it locally. Section 5C has
 the note on Supabase. Until then, the honest limit is the one the pages state:
 these records live in the browser that made them.
+
+## 4f. The three pillars, and the door each one uses
+
+Three different people use this site and they want opposite things. The site
+only makes sense if it says so out loud, and for a long time it did not.
+
+| | Who | Where they go | Sign in? |
+|---|---|---|---|
+| **Buyers** | anyone looking for a flat | the whole public site | **never** — and nothing should ever ask them to |
+| **Owners** | somebody with a unit to offer | `add-property.html`, then `owners.html` | a phone number, to find their own records on their own device |
+| **Darak** | you, and your staff | `staff.html`, and `admin.html` behind it | the staff passcode |
+
+**Admin and staff are one role.** You said so, and the site now agrees: one
+passcode opens both pages, signing out of either signs you out of both, and
+each links to the other.
+
+### Finding the way in
+
+The header control used to say "Sign in" and go straight to `owners.html` —
+the *seller's* page. A buyer who pressed it was asked to list a flat, and
+Darak's own team had no visible way in at all: `staff.html` was a link in the
+footer, below everything, on a page nobody scrolls to the bottom of.
+
+It now opens a dialog naming all three doors, on every page. The buyer's door
+is listed first and says it needs no sign-in, because implying otherwise loses
+visitors.
+
+**The passcode is in `STAFF-PASSCODE.local`** in the project folder — never in
+the repository, and `.gitignore` covers it. `python tools/set-passcode.py`
+sets a new one; § 4c says what is stored and why.
+
+### Nothing reaches the catalogue except through the door
+
+`admin.html` — the tool that writes `assets/js/extras.js`, which decides what
+the public sees — **opened for anyone who typed its address**. It did not even
+load the account module. `staff.html` asked for a passcode and called itself
+"the door to the listing tool", but the door was beside the doorway.
+
+It is gated now, on the same passcode, and `boot()` does not wire the form
+until the answer is yes. The honest limit has not changed and is worth
+repeating: the check runs in the visitor's own browser, so it is not security
+and cannot be on a static site. What it buys is that the rule the site states
+is true of the site. What actually stops an outsider publishing is push access
+to this repository.
+
+### Approved, then published — joined up
+
+Approving a request used to record a decision and stop there. Whoever approved
+it then retyped the flat into `admin.html` out of the owner's message, which is
+slow and is how a 140 m² becomes 410.
+
+An **approved** request now carries a button: *Open in the publisher*. It hands
+the owner's own figures to `admin.html`, which opens with them in the form
+under a banner naming the request. Only `listed` requests offer it.
+
+What is deliberately **not** carried across is the owner's name and phone
+number. Those belong to the request, not to the advert. A tool that quietly
+pastes a mobile number into a page about to be published only has to go
+unnoticed once.
+
+What arrives is still the owner's *claim*. The banner says so, the description
+is marked as their words, and a person has to check every field — which is the
+entire reason the approval step exists.
+
+### Buyers can ask for a viewing
+
+The unit page offered to "arrange a viewing" and then gave the buyer nowhere to
+say when they were free, so arranging one took a phone call to ask the question
+the form was already asking. It now takes a day and a time of day, both
+optional, and both travel in the WhatsApp message. The form says it asks for a
+time rather than booking one.
+
+Those requests, and every other enquiry, are listed on `staff.html` under
+**Enquiries and viewings** — newest first, viewing requests at the top with the
+date against them, each with a tap-to-dial number and a link to the unit. They
+have been saved in the browser since `leads.js` was written and nothing had
+ever shown one.
+
+### The limit that still matters
+
+All of this is **one browser's copy**. `config.js` has `leads.mode: 'local'`,
+so nothing is sent anywhere: an owner's request lives in the owner's phone and
+reaches Darak only if they also tap the WhatsApp hand-off. The queue on your
+screen is your worklist, not a shared inbox, and an empty one does not mean
+nobody is waiting. Both pages say this rather than letting you assume
+otherwise.
+
+Approving something on your laptop changes nothing on the owner's phone.
+Connecting a lead destination (§ 5, "Connecting the cloud") is what turns this
+from one person's notebook into a queue the whole office shares, and it is the
+single most valuable thing left to do.
+
+---
 
 ## 5. Where enquiries go
 

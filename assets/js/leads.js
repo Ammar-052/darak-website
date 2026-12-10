@@ -36,6 +36,28 @@ const DARAK_LEADS = (function () {
       localStorage.setItem(KEY, JSON.stringify(all.slice(0, 500)));
     } catch (e) { /* private mode / storage full — the send still happens */ }
   }
+  /** Add fields to a lead already written to storage.
+
+      save() runs before the network send so that nothing is lost when the
+      send fails, which means the stored copy is written before the owner's
+      reference exists. Rather than delay the save, the stored copy is
+      amended afterwards. Matched on received_at, which is this browser's
+      own clock at the moment of collection and is unique in practice. */
+  function stamp(lead, fields) {
+    Object.assign(lead, fields);
+    try {
+      const all = list();
+      for (let i = 0; i < all.length; i++) {
+        if (all[i] && all[i].received_at === lead.received_at &&
+            all[i].form === lead.form) {
+          all[i] = lead;
+          localStorage.setItem(KEY, JSON.stringify(all));
+          return;
+        }
+      }
+    } catch (e) { /* storage is already best-effort here */ }
+  }
+
   function clear() { try { localStorage.removeItem(KEY); } catch (e) {} return 'cleared'; }
 
   function exportCsv() {
@@ -104,6 +126,26 @@ const DARAK_LEADS = (function () {
   }
 
   /* --------------------------- WhatsApp text ---------------------------- */
+  /* The viewing the buyer asked for, as one readable phrase. Returns ''
+     when they did not ask for one, so the row is left out entirely rather
+     than printing an empty "Viewing requested:" line. */
+  const VISIT_TIMES = {
+    any:       { ar: 'أي وقت',      en: 'any time' },
+    morning:   { ar: 'صباحاً',      en: 'morning' },
+    afternoon: { ar: 'بعد الظهر',   en: 'afternoon' },
+    evening:   { ar: 'مساءً',       en: 'evening' }
+  };
+
+  function visitWhen(lead) {
+    if (!lead || !lead.visit_date) return '';
+    let when = lead.visit_date;
+    try {
+      if (!isNaN(new Date(lead.visit_date))) when = I18N.date(lead.visit_date);
+    } catch (e) { /* keep the raw yyyy-mm-dd, which is still readable */ }
+    const slot = VISIT_TIMES[lead.visit_time];
+    return slot ? (when + ' — ' + I18N.pick(slot)) : when;
+  }
+
   function whatsappText(lead) {
     const L = I18N.lang === 'ar';
     const lines = [L ? 'طلب جديد من موقع دارك' : 'New enquiry from the Darak website', ''];
@@ -112,6 +154,9 @@ const DARAK_LEADS = (function () {
     row('الموبايل', 'Phone', lead.phone);
     row('البريد', 'Email', lead.email);
     row('كود الوحدة', 'Unit ref', lead.property_code);
+    /* A requested viewing, if they asked for one. It goes high in the
+       message because it is the only part with a deadline on it. */
+    row('موعد مقترح', 'Viewing requested', visitWhen(lead));
     row('الغرض', 'Purpose', lead.purpose && DARAK.label(DARAK.data().purposes, lead.purpose));
     row('المدينة', 'City', lead.city && DARAK.label(DARAK.data().cities, lead.city));
     row('النوع', 'Type', lead.type && DARAK.typeLabel(lead.type));
@@ -334,6 +379,13 @@ const DARAK_LEADS = (function () {
        reference the panel shows is the one owners.html will show too. */
     const mine = rememberForOwner(form, lead, state);
 
+    /* Tie the two records together. The owner's unit record carries only a
+       reference and a one-line summary; everything they actually typed --
+       area, floor, what the developer has been paid -- is in the lead. The
+       team page needs both to turn an approved request into a listing, and
+       a shared reference is the whole of what makes that possible. */
+    if (mine) stamp(lead, { unit_ref: mine.ref });
+
     showSuccess(form, lead, state, mine);
     return true;
   }
@@ -354,7 +406,7 @@ const DARAK_LEADS = (function () {
     });
   }
 
-  return { init, submit, list, clear, exportCsv, validPhone, whatsappText };
+  return { init, submit, list, clear, exportCsv, validPhone, whatsappText, visitWhen };
 })();
 
 window.DARAK_LEADS = DARAK_LEADS;

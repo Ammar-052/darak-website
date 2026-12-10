@@ -1027,8 +1027,32 @@ const DARAK = (function () {
         signin.href = 'staff.html';
         if (label) label.textContent = ar ? 'أدوات الفريق' : 'Staff tools';
       } else {
-        signin.href = 'owners.html';
-        if (label) label.textContent = ar ? 'تسجيل الدخول' : 'Sign in';
+        /* SIGNED OUT, which is almost everyone almost always.
+
+           This used to go to owners.html -- the SELLER's page -- so a
+           control labelled "Sign in" answered only one of the three people
+           the site serves, and answered the other two wrongly. Darak's own
+           team had no visible way in at all: staff.html was a footer link
+           under everything else. The site's owner could not find his own
+           sign-in, which settles whether that was discoverable.
+
+           Now it asks which of the three you are. The question is cheap,
+           it is the honest one, and it puts the team door on the screen
+           instead of at the bottom of a page nobody scrolls. */
+        signin.href = 'owners.html';     // still works without JavaScript
+        if (label) label.textContent = ar ? 'الدخول' : 'Sign in';
+        if (!signin.__doors) {
+          signin.__doors = true;
+          signin.addEventListener('click', function (e) {
+            /* A new tab, or a middle click, should still just follow the
+               href -- hijacking those is how a site feels broken. */
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
+            const dlg = doorsDialog();
+            if (!dlg || !dlg.showModal) return;   // no <dialog>: follow the link
+            e.preventDefault();
+            dlg.showModal();
+          });
+        }
       }
       /* data-en would fight with what we just wrote the next time the
          language is switched. */
@@ -1125,6 +1149,81 @@ const DARAK = (function () {
         D.phases.filter(p => p.city === 'madinaty' && /^B/.test(p.id))
           .map(p => '<a href="properties.html?city=madinaty&phase=' + p.id + '">' + esc(I18N.pick(p)) + '</a>').join('');
     }
+  }
+
+  /* ======================== THE THREE DOORS ============================
+
+     Darak's site serves three people who want different things, and the
+     site is only comprehensible if it says so out loud:
+
+       a BUYER     wants to look, and must never be asked to sign in
+       an OWNER    wants to offer a unit, and to see what became of it
+       DARAK       decides what is published, and nobody else does
+
+     This dialog is that sentence, as a control. It is built once, lazily,
+     the first time somebody asks to sign in, and it lives on whatever page
+     they were on, so nobody loses their place to find out where to go.
+
+     Note the buyer's door is listed FIRST and says it needs no sign-in.
+     Leaving it out would imply that looking requires an account, which is
+     the opposite of true and the sort of thing that loses a visitor.
+  ================================================================== */
+  function doorsDialog() {
+    let dlg = document.getElementById('doors-dialog');
+    if (dlg) return dlg;
+    if (!window.HTMLDialogElement) return null;
+
+    const ar = I18N.lang === 'ar';
+    const door = (href, icon, title, sub) =>
+      '<a class="doors__door" href="' + href + '">' +
+        '<i data-icon="' + icon + '"></i>' +
+        '<span class="doors__t">' + esc(title) + '</span>' +
+        '<span class="doors__s">' + esc(sub) + '</span>' +
+      '</a>';
+
+    dlg = document.createElement('dialog');
+    dlg.id = 'doors-dialog';
+    dlg.className = 'doors';
+    dlg.setAttribute('aria-labelledby', 'doors-title');
+    dlg.innerHTML =
+      '<form method="dialog" class="doors__x">' +
+        '<button class="drawer__close" aria-label="' +
+          (ar ? 'إغلاق' : 'Close') + '">&times;</button>' +
+      '</form>' +
+      '<h2 id="doors-title">' + (ar ? 'من أنت؟' : 'Which one are you?') + '</h2>' +
+      '<div class="doors__grid">' +
+        door('properties.html', 'search',
+             ar ? 'أبحث عن وحدة' : "I'm looking for a unit",
+             ar ? 'تصفّح كل الوحدات — بدون تسجيل دخول'
+                : 'Browse every unit — no sign-in needed') +
+        door('add-property.html', 'user',
+             ar ? 'عندي وحدة أعرضها' : 'I have a unit to offer',
+             ar ? 'أرسل طلب إدراج، وتابعه بعد ذلك'
+                : 'Send a listing request, then follow it') +
+        door('staff.html', 'keys',
+             ar ? 'فريق دارك' : 'Darak team',
+             ar ? 'مراجعة الطلبات والموافقة والنشر'
+                : 'Review requests, approve, publish') +
+      '</div>' +
+      '<p class="doors__foot u-small u-muted">' + (ar
+        ? 'الطلب شيء والإدراج شيء آخر: ما يرسله المالك لا يظهر على الموقع قبل أن يراجعه فريق دارك ويوافق عليه.'
+        : 'A request is not a listing: nothing an owner sends appears on the site until Darak has checked it and approved it.') +
+      '</p>';
+
+    document.body.appendChild(dlg);
+    hydrateIcons(dlg);
+
+    /* Clicking the backdrop closes it. A modal with no obvious way out is
+       the commonest way to trap somebody on a phone. */
+    dlg.addEventListener('click', function (e) {
+      if (e.target === dlg) dlg.close();
+    });
+    /* The language can change under it; the simplest correct answer is to
+       throw it away and build the next one in the new language. */
+    document.addEventListener('darak:lang', function () {
+      if (dlg.parentNode) dlg.parentNode.removeChild(dlg);
+    });
+    return dlg;
   }
 
   /* Render any <i data-icon="pin"></i> placeholders in static HTML. */

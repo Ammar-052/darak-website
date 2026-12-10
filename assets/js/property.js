@@ -276,14 +276,54 @@
           '<input class="input" id="e-name" name="name" type="text" required></div>' +
         '<div class="field"><label for="e-phone">' + (I18N.lang === 'ar' ? 'الموبايل / واتساب' : 'Mobile / WhatsApp') + '</label>' +
           '<input class="input" id="e-phone" name="phone" type="tel" required dir="ltr" placeholder="01xxxxxxxxx"></div>' +
+        /* WHEN. The heading offered to arrange a viewing and then gave the
+           buyer nowhere to say when they were free, so arranging it took a
+           phone call to ask the question the form was already asking. Both
+           fields are optional: somebody who only wants the payment plan
+           should not have to invent a date to get it. */
+        '<div class="field-row">' +
+          '<div class="field"><label for="e-date">' +
+            (I18N.lang === 'ar' ? 'يوم يناسبك (اختياري)' : 'A day that suits you (optional)') + '</label>' +
+            '<input class="input" id="e-date" name="visit_date" type="date" min="' + today() + '"></div>' +
+          '<div class="field"><label for="e-time">' +
+            (I18N.lang === 'ar' ? 'الوقت' : 'Time of day') + '</label>' +
+            '<select class="select" id="e-time" name="visit_time">' +
+              visitTimes().map(o => '<option value="' + o[0] + '">' + esc(o[1]) + '</option>').join('') +
+            '</select></div>' +
+        '</div>' +
         '<div class="field"><label for="e-msg">' + (I18N.lang === 'ar' ? 'رسالتك' : 'Your message') + '</label>' +
           '<textarea class="textarea" id="e-msg" name="message" rows="3">' +
           esc((I18N.lang === 'ar' ? 'مهتم بالوحدة كود ' : 'Interested in unit ref ') + p.code) + '</textarea></div>' +
         '<button class="btn btn--block" type="submit">' +
           (I18N.lang === 'ar' ? 'أرسل' : 'Send') + '</button>' +
+        '<p class="u-small u-muted form-lede">' + (I18N.lang === 'ar'
+          ? 'طلب موعد وليس حجزاً: سيتصل بك مستشار ليؤكّد الوقت.'
+          : 'This asks for a time, it does not book one — a consultant will call to confirm.') + '</p>' +
       '</form>' +
       '<div class="form-ok" data-show="false"></div>' +
     '</div>';
+  }
+
+  /** Today in the yyyy-mm-dd the date input wants, in LOCAL time.
+      toISOString() is UTC, which in Cairo hands back yesterday for the first
+      two or three hours of every morning -- and a date field that refuses
+      today is a form that looks broken. */
+  function today() {
+    const d = new Date();
+    const p = n => String(n).padStart(2, '0');
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  }
+
+  /* Darak's hours are 10:00-21:00, so the three slots are named rather than
+     asking for a clock time nobody can promise to keep. "Any time" is first
+     and selected by default: most people genuinely do not mind, and making
+     them pick is friction for nothing. */
+  function visitTimes() {
+    return I18N.lang === 'ar'
+      ? [['any', 'أي وقت'], ['morning', 'صباحاً (10 - 1)'],
+         ['afternoon', 'بعد الظهر (1 - 5)'], ['evening', 'مساءً (5 - 9)']]
+      : [['any', 'Any time'], ['morning', 'Morning (10am - 1pm)'],
+         ['afternoon', 'Afternoon (1pm - 5pm)'], ['evening', 'Evening (5pm - 9pm)']];
   }
 
   /* -------------------------------- render ----------------------------- */

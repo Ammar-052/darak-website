@@ -143,10 +143,95 @@
                 'placeholder="' + (ar() ? 'مثلاً: السعر أعلى من السوق بكثير' : 'e.g. the price is far above the market') + '">' +
             '</label>'
           : '<div class="qrow__acts">' +
+              (stage === 'listed'
+                ? '<button class="btn btn--sm btn--gold" type="button" data-publish>' +
+                    (ar() ? 'افتح في أداة النشر' : 'Open in the publisher') + '</button>'
+                : '') +
               '<button class="btn btn--sm btn--ghost" type="button" data-stage="checking">' +
                 (ar() ? 'أعد فتح المراجعة' : 'Reopen') + '</button>' +
-            '</div>') +
+            '</div>' +
+            (stage === 'listed'
+              ? '<p class="qrow__by u-small u-muted">' + (ar()
+                  ? 'الموافقة قرار، وليست نشراً. الوحدة تظهر على الموقع بعد النشر ورفع الملف.'
+                  : 'Approving is a decision, not a publication. The unit appears on the site after it is published and the file is committed.') + '</p>'
+              : '')) +
       '</article>';
+  }
+
+  /* ===================== APPROVED -> THE PUBLISHER ====================
+
+     The decision and the listing were two unconnected acts: somebody
+     approved a request here and then retyped the flat into admin.html out
+     of the owner's message. Retyping is where a 140 m2 becomes 410.
+
+     The owner's own figures travel across; the owner's name and phone do
+     not. Those belong to the request, not to the advert, and a tool that
+     pastes a mobile number into a page about to be published only has to
+     be unnoticed once.
+
+     Everything carried is still the OWNER's claim. The publisher opens it
+     as a draft for a person to check, which is the entire point of the
+     approval step existing at all.
+  ================================================================== */
+  const HANDOFF = 'darak.admin.handoff';
+
+  function leadFor(ref) {
+    if (!window.DARAK_LEADS) return null;
+    const all = DARAK_LEADS.list() || [];
+    for (let i = 0; i < all.length; i++) {
+      if (all[i] && all[i].unit_ref === ref) return all[i];
+    }
+    return null;
+  }
+
+  function num(v) {
+    const n = Number(v);
+    return isFinite(n) && n > 0 ? String(n) : '';
+  }
+
+  /** The owner's figures, in the shape admin.js keeps a draft in. */
+  function draftFrom(lead, rec) {
+    const rent = String(lead.purpose || '').indexOf('rent') === 0;
+    return {
+      ref: rec.ref,
+      owner_name: rec.name || lead.name || '',
+      fields: {
+        purpose: lead.purpose || 'sale_cash',
+        type: lead.type || 'apartment',
+        city: lead.city || 'madinaty',
+        phase: lead.phase || '',
+        area: num(lead.area),
+        beds: num(lead.beds),
+        baths: num(lead.baths),
+        floor: lead.floor || '',
+        finishing: lead.finishing || '',
+        /* One figure, two meanings. The owner's form calls it "budget"
+           whatever they are offering; which box it belongs in here depends
+           on whether they are selling or letting. */
+        price: rent ? '' : num(lead.budget),
+        rent_monthly: rent ? num(lead.budget) : '',
+        inst_down: num(lead.paid_to_developer),
+        inst_monthly: num(lead.monthly_instalment),
+        inst_years: num(lead.years_left),
+        /* The owner's own words, kept as a starting point and marked as
+           theirs. Nobody should publish this sentence unedited, and the
+           line above it says so in the tool. */
+        desc_ar: lead.message || ''
+      }
+    };
+  }
+
+  function handOff(ref) {
+    const all = A.allUnits();
+    const rec = all.filter(u => u.ref === ref)[0];
+    if (!rec) return false;
+    if (A.stageOf(rec) !== 'listed') return false;      // approved only
+    const lead = leadFor(ref);
+    if (!lead) return 'nolead';
+    try {
+      localStorage.setItem(HANDOFF, JSON.stringify(draftFrom(lead, rec)));
+    } catch (e) { return false; }
+    return true;
   }
 
   function queueList() {
@@ -167,6 +252,89 @@
     return note + '<div class="qgrid">' + sorted.map(queueCard).join('') + '</div>';
   }
 
+  /* ==================== WHAT BUYERS ASKED FOR =========================
+
+     leads.js has been saving every enquiry since it was written and
+     nothing ever showed one. A viewing request is the only message on this
+     page with a deadline attached to it -- somebody is asking to come on
+     Thursday -- so it belongs where the team looks, not only in a CSV
+     nobody exports.
+
+     Same limit as the queue above, and said as plainly: this is one
+     browser's copy. Until a lead destination is connected in config.js,
+     requests reach Darak over WhatsApp and this list is a convenience, not
+     an inbox.
+  ================================================================== */
+  const FORM_NAMES = {
+    'unit-enquiry':     { ar: 'سؤال عن وحدة',  en: 'About a unit' },
+    'list-unit':        { ar: 'طلب إدراج',      en: 'Listing request' },
+    'request-property': { ar: 'طلب بحث',        en: 'Looking for a unit' },
+    'contact':          { ar: 'تواصل',          en: 'Contact' }
+  };
+
+  function leadName(f) {
+    const n = FORM_NAMES[f];
+    return n ? I18N.pick(n) : (f || (ar() ? 'طلب' : 'enquiry'));
+  }
+
+  function leadRow(l) {
+    const when = l.received_at && !isNaN(new Date(l.received_at))
+      ? I18N.date(l.received_at) : '';
+    const visit = window.DARAK_LEADS && DARAK_LEADS.visitWhen
+      ? DARAK_LEADS.visitWhen(l) : '';
+    /* tel: so a phone dials it and a desktop hands it to whatever makes
+       calls. Reading a number off a screen and typing it is where the
+       digit gets dropped. */
+    const phone = l.phone
+      ? '<a href="tel:' + DARAK.esc(String(l.phone).replace(/[^\d+]/g, '')) + '">' +
+          DARAK.esc(l.phone) + '</a>'
+      : '';
+
+    return '' +
+      '<article class="lrow' + (visit ? ' lrow--visit' : '') + '">' +
+        '<div class="lrow__head">' +
+          '<span class="badge badge--stage">' + DARAK.esc(leadName(l.form)) + '</span>' +
+          (when ? '<span class="u-small u-muted">' + when + '</span>' : '') +
+        '</div>' +
+        '<div class="lrow__who">' +
+          (l.name ? '<b>' + DARAK.esc(l.name) + '</b>' : '') +
+          (phone ? '<span>' + phone + '</span>' : '') +
+          (l.property_code
+            ? '<a href="' + DARAK.propertyUrl(l.property_code) + '">' +
+                I18N.t('code') + ' ' + DARAK.esc(l.property_code) + '</a>'
+            : '') +
+        '</div>' +
+        (visit
+          ? '<p class="lrow__visit">' + DARAK.icon('calendar') +
+              (ar() ? 'طلب معاينة: ' : 'Viewing requested: ') + DARAK.esc(visit) + '</p>'
+          : '') +
+        (l.message ? '<p class="lrow__msg">' + DARAK.esc(l.message) + '</p>' : '') +
+      '</article>';
+  }
+
+  function leadsList() {
+    const all = (window.DARAK_LEADS && DARAK_LEADS.list()) || [];
+    if (!all.length) {
+      return '<p class="u-muted">' + (ar()
+        ? 'لا توجد طلبات محفوظة على هذا الجهاز.'
+        : 'No enquiries are stored on this device.') + '</p>';
+    }
+    /* A viewing request has a date on it; everything else can wait. */
+    const visits = all.filter(l => l && l.visit_date);
+    const rest = all.filter(l => !l || !l.visit_date);
+    return '<div class="lgrid">' + visits.concat(rest).slice(0, 60).map(leadRow).join('') +
+      '</div>' +
+      '<div class="qrow__acts u-mt1">' +
+        '<button class="btn btn--sm btn--ghost" type="button" id="staff-csv">' +
+          (ar() ? 'نزّلها كملف Excel' : 'Download them as a spreadsheet') + '</button>' +
+      '</div>';
+  }
+
+  function wireLeads() {
+    const btn = $('#staff-csv');
+    if (btn) btn.addEventListener('click', function () { DARAK_LEADS.exportCsv(); });
+  }
+
   /* One listener for the whole queue: the cards are redrawn constantly and
      per-button listeners would leak with them. */
   function wireQueue() {
@@ -174,6 +342,17 @@
     if (!host || host.__wired) return;
     host.__wired = true;
     host.addEventListener('click', function (e) {
+      const pub = e.target.closest('[data-publish]');
+      if (pub) {
+        const card = pub.closest('[data-ref]');
+        const res = card && handOff(card.getAttribute('data-ref'));
+        if (res === true) { location.href = 'admin.html'; return; }
+        DARAK.toast(res === 'nolead'
+          ? (ar() ? 'لم يعد هذا المتصفّح يحتفظ بتفاصيل هذا الطلب — افتح الأداة واملأها يدوياً.'
+                  : 'This browser no longer holds the details of that request — open the tool and fill it in by hand.')
+          : (ar() ? 'تعذّر فتح الطلب في الأداة.' : 'That request could not be opened in the tool.'));
+        return;
+      }
       const btn = e.target.closest('[data-stage]');
       if (!btn) return;
       const card = btn.closest('[data-ref]');
@@ -203,7 +382,9 @@
       $('#staff-stats').innerHTML = stats();
       $('#staff-ask').innerHTML = askList();
       $('#staff-queue').innerHTML = queueList();
+      $('#staff-leads').innerHTML = leadsList();
       wireQueue();
+      wireLeads();
     }
     DARAK.hydrateIcons();
   }

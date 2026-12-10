@@ -34,6 +34,11 @@
     'add-property.html',
     'owners.html',
     'staff.html',
+    /* The publishing tool. Gated now, so what this checks is usually the
+       passcode gate rather than the form -- which is the state almost
+       every visitor who reaches it will see, and was the one page nobody
+       was checking at all. */
+    'admin.html',
     '404.html'
   ];
 

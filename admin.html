@@ -10,7 +10,7 @@
 <link rel="icon" href="assets/img/favicon.ico" sizes="any">
 <link rel="icon" href="assets/img/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-09.8">
+<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-10.5">
 </head>
 <body class="admin-body">
 
@@ -24,11 +24,58 @@
   </a>
   <div class="admin-top__right">
     <span class="admin-count" data-stock></span>
+    <a class="btn btn--sm btn--ghost" href="staff.html" id="admin-back" hidden
+       data-en="Team page">صفحة الفريق</a>
+    <button class="btn btn--sm btn--ghost" type="button" id="admin-out" hidden
+            data-en="Sign out">خروج</button>
     <button class="btn btn--sm btn--ghost" type="button" data-lang-toggle>EN</button>
   </div>
 </header>
 
 <main class="admin-wrap">
+
+  <!-- ===================== THE DOOR =====================================
+       This page writes the file that decides what the public sees. It used
+       to open for anybody who typed the URL -- staff.html held a passcode
+       and called itself "the door to the listing tool", but the tool itself
+       had no lock on it at all.
+
+       Same sign-in as staff.html, same passcode, same honest limit: this is
+       a static site, so the check runs in the visitor's own browser and
+       cannot be security. What it does is make the rule the site states
+       actually true of the site -- nothing reaches the catalogue except
+       through a door marked Darak staff. The credential that really stops
+       an outsider is push access to the repository.
+  =================================================================== -->
+  <div id="admin-gate" class="gate gate--admin" hidden>
+    <div class="gate__grid">
+      <div class="gate__intro">
+        <h2 data-en="Darak staff only">لفريق دارك فقط</h2>
+        <p data-en="This is the tool that adds a unit to the catalogue, or changes one of the imported listings. Nothing an owner sends in becomes a listing except through here.">هذه هي الأداة التي تضيف وحدة إلى الكتالوج أو تغيّر إحدى الوحدات المستوردة. لا يتحول أي طلب من مالك إلى إعلان إلا من هنا.</p>
+        <div class="note note--plain">
+          <strong data-en="Why you are being asked">لماذا نسألك الرمز</strong>
+          <p data-en="An owner may apply. Only Darak may list. That rule is worth nothing if the publishing tool opens for whoever finds its address, so it asks for the same passcode as the team page.">المالك يستطيع أن يتقدّم بطلب. دارك وحدها تستطيع أن تُدرج. هذه القاعدة بلا قيمة إن كانت أداة النشر تُفتح لمن يعرف عنوانها، فهي تسأل عن رمز صفحة الفريق نفسه.</p>
+        </div>
+        <p class="u-small u-muted" data-en="Forgotten it? It is in STAFF-PASSCODE.local in the project folder, and python tools/set-passcode.py sets a new one.">نسيته؟ إنه في ملف STAFF-PASSCODE.local داخل مجلد المشروع، و python tools/set-passcode.py يضبط رمزاً جديداً.</p>
+      </div>
+
+      <form class="gate__form card" id="admin-signin" novalidate>
+        <h2 data-en="Passcode">رمز الدخول</h2>
+        <label class="field">
+          <span data-en="Enter the staff passcode">أدخل رمز الفريق</span>
+          <input class="input" type="password" name="pass" autocomplete="current-password" required>
+          <small class="err" data-err hidden></small>
+        </label>
+        <button class="btn btn--lg btn--block" type="submit" data-en="Open the tool">افتح الأداة</button>
+        <a class="btn btn--ghost btn--block btn--sm" href="staff.html" data-en="Back to the team page">عودة إلى صفحة الفريق</a>
+      </form>
+    </div>
+  </div>
+
+  <div id="admin-page" hidden>
+
+    <!-- Filled by admin.js when staff.html hands over an approved request. -->
+    <div class="admin-from" id="admin-from" hidden></div>
 
   <!-- ===================== how this works ===================== -->
   <details class="admin-help" open>
@@ -204,14 +251,17 @@
       </div>
     </div>
   </div>
+
+  </div><!-- /#admin-page -->
 </main>
 
-<script src="assets/js/config.js?v=2026-12-09.8"></script>
-<script src="assets/js/i18n.js?v=2026-12-09.8"></script>
-<script src="assets/js/content.js?v=2026-12-09.8"></script>
-<script src="assets/js/data.js?v=2026-12-09.8"></script>
-<script src="assets/js/extras.js?v=2026-12-09.8"></script>
-<script src="assets/js/ui.js?v=2026-12-09.8"></script>
-<script src="assets/js/admin.js?v=2026-12-09.8"></script>
+<script src="assets/js/config.js?v=2026-12-10.5"></script>
+<script src="assets/js/i18n.js?v=2026-12-10.5"></script>
+<script src="assets/js/content.js?v=2026-12-10.5"></script>
+<script src="assets/js/data.js?v=2026-12-10.5"></script>
+<script src="assets/js/extras.js?v=2026-12-10.5"></script>
+<script src="assets/js/account.js?v=2026-12-10.5"></script>
+<script src="assets/js/ui.js?v=2026-12-10.5"></script>
+<script src="assets/js/admin.js?v=2026-12-10.5"></script>
 </body>
 </html>
