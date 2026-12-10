@@ -94,7 +94,21 @@ window.DARAK_ACCOUNT = (function () {
 
   function role() {
     const r = get(KEY_ROLE);
-    return (r === OWNER || r === STAFF) ? r : VISITOR;
+    if (r !== OWNER && r !== STAFF) return VISITOR;
+    /* A staff session that came from the shared database is only as good as
+       that database still says it is. If the Supabase session has gone --
+       expired, signed out in another tab, the account removed -- then this
+       browser is not staff any more, whatever this one key says. Without
+       this, a flag in localStorage would outlive the credential it stands
+       for, which is the whole failure mode real authentication exists to
+       avoid. */
+    if (r === STAFF) {
+      const w = who();
+      if (w && w.cloud && !(window.DARAK_CLOUD && DARAK_CLOUD.signedIn())) {
+        return VISITOR;
+      }
+    }
+    return r;
   }
 
   function who() {
@@ -222,8 +236,21 @@ window.DARAK_ACCOUNT = (function () {
       photos: Number(entry.photos) || 0,
       sent: !!entry.sent,
       /* Never higher than 'sent'. Only Darak moves it past that. */
-      stage: entry.sent ? 'sent' : 'draft'
+      stage: entry.sent ? 'sent' : 'draft',
+      /* The token the shared database issued, when there is one. It is the
+         owner's only way back to their own request and their thread with
+         Darak, it is kept on this device and nowhere else, and it is never
+         shown on screen: a reference is for quoting down a phone, a token
+         is not. Absent when no database is connected, and then everything
+         below falls back to what this browser remembers. */
+      token: entry.token || ''
     };
+    /* One record per reference. The reference used to be made here and was
+       new every time, so a collision was impossible; now it can come from
+       the database, and a resubmitted form would otherwise leave an owner
+       looking at the same flat twice with two different stages on it. */
+    const seen = list.findIndex(function (u) { return u && u.ref === rec.ref; });
+    if (seen >= 0) list.splice(seen, 1);
     list.unshift(rec);
     // A browser is not a filing cabinet. Fifty is far more than any owner
     // will ever have and keeps the entry well clear of the storage quota.
@@ -347,9 +374,46 @@ window.DARAK_ACCOUNT = (function () {
     return { ok: true };
   }
 
+  /* ----------------------------------------------------------------------
+     THE STAFF DOOR, WHEN THERE IS A DATABASE BEHIND IT
+
+     This is the real one. Supabase checks the email and password on its own
+     servers and hands back a signed token; Postgres decides what that token
+     may read. Nothing about it happens in the visitor's browser, which is
+     the one thing the passcode above could never manage.
+
+     The passcode does not go away: it is what an unconnected site uses, and
+     it still keeps a passer-by out of admin.html. But where both exist, this
+     is the door, and it is the one that means something.
+
+     One account per person -- Authentication -> Users in Supabase. A shared
+     login makes "decided_by" a lie, and the reason an owner was declined is
+     worth being able to attribute to somebody.
+     ------------------------------------------------------------------- */
+  async function signInStaffCloud(email, password) {
+    if (!window.DARAK_CLOUD || !DARAK_CLOUD.on()) return { ok: false, why: 'nocloud' };
+    const res = await DARAK_CLOUD.signIn(email, password);
+    if (!res.ok) return res;
+    set(KEY_ROLE, STAFF);
+    set(KEY_WHO, JSON.stringify({
+      display: res.email,
+      name: res.email,
+      email: res.email,
+      cloud: true,
+      since: new Date().toISOString()
+    }));
+    announce();
+    return { ok: true };
+  }
+
   function signOut() {
     drop(KEY_ROLE);
     drop(KEY_WHO);
+    /* Let go of the database session too, or signing out of the page would
+       leave a live credential sitting in the same browser. */
+    if (window.DARAK_CLOUD && DARAK_CLOUD.on()) {
+      try { DARAK_CLOUD.signOut(); } catch (e) { /* already gone */ }
+    }
     announce();
   }
 
@@ -381,10 +445,150 @@ window.DARAK_ACCOUNT = (function () {
     return ok;
   }
 
+
+  /* ----------------------------------------------------------------------
+     ONE GATE, TWO KINDS OF CREDENTIAL
+
+     staff.html and admin.html ask the same question. They used to ask it
+     in two files with two copies of the same error messages, and adding
+     the database sign-in would have made that three. So the decision --
+     which fields to show, which door to knock on, what to say when it
+     does not open -- lives here, once.
+
+     With a database configured the gate asks for an email and a password
+     and Supabase checks them on its servers. Without one it asks for the
+     passcode and this browser checks it, which is weaker and the comment
+     at the top of this file says how much weaker.
+     ------------------------------------------------------------------- */
+  function wireStaffGate(form, onSignedIn) {
+    if (!form) return;
+
+    const ar = function () { return !!(window.I18N && I18N.lang === 'ar'); };
+    const cloudOn = function () {
+      return !!(window.DARAK_CLOUD && DARAK_CLOUD.on());
+    };
+
+    const cloudFields = form.querySelector('[data-cloud-fields]');
+    const passField = form.querySelector('[data-passcode-field]');
+    const err = form.querySelector('[data-err]');
+    const head = form.querySelector('h2');
+    const where = form.querySelector('.gate__where');
+    const button = form.querySelector('[type="submit"]');
+
+    function say(msg) {
+      if (!err) return;
+      err.textContent = msg;
+      err.hidden = !msg;
+    }
+
+    /* Show the pair that matches reality. The unused one is hidden AND
+       its inputs are disabled: a hidden input that is still submitted is
+       how a form ends up refusing itself over a field nobody can see. */
+    function paint() {
+      const cloud = cloudOn();
+      if (cloudFields) {
+        cloudFields.hidden = !cloud;
+        Array.prototype.forEach.call(cloudFields.querySelectorAll('input'),
+          function (i) { i.disabled = !cloud; });
+      }
+      if (passField) {
+        passField.hidden = cloud;
+        Array.prototype.forEach.call(passField.querySelectorAll('input'),
+          function (i) { i.disabled = cloud; });
+      }
+      if (head) {
+        head.textContent = cloud
+          ? (ar() ? 'تسجيل الدخول' : 'Sign in')
+          : (ar() ? 'رمز الدخول' : 'Passcode');
+      }
+      if (button) {
+        button.textContent = ar() ? 'افتح الأدوات' : 'Open the tools';
+      }
+      /* The note about where the passcode lives is about the passcode.
+         With a database it is answering a question nobody asked. */
+      if (where) {
+        where.hidden = cloud;
+        if (cloud) {
+          where.hidden = false;
+          where.textContent = ar()
+            ? 'بحسابك في دارك — نفس البريد وكلمة المرور على كل جهاز. لا يوجد حساب؟ اطلب من المسؤول إضافتك.'
+            : 'Your own Darak account — the same email and password on every device. No account yet? Ask whoever set this up to add you.';
+        }
+      }
+    }
+
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      say('');
+      if (button) button.disabled = true;
+
+      let res;
+      try {
+        if (cloudOn()) {
+          const email = (form.email && form.email.value || '').trim();
+          const pw = (form.password && form.password.value) || '';
+          if (!email || !pw) {
+            say(ar() ? 'أدخل بريدك وكلمة المرور.'
+                     : 'Enter your email and your password.');
+            if (button) button.disabled = false;
+            return;
+          }
+          res = await signInStaffCloud(email, pw);
+        } else {
+          res = await signInStaff((form.pass && form.pass.value) || '');
+        }
+      } catch (ex) {
+        res = { ok: false, why: 'offline' };
+      }
+
+      if (button) button.disabled = false;
+
+      if (res && res.ok) {
+        form.reset();
+        say('');
+        if (typeof onSignedIn === 'function') onSignedIn();
+        return;
+      }
+
+      const why = (res && res.why) || 'wrong';
+      if (why === 'wrong') {
+        say(ar() ? 'البريد أو كلمة المرور غير صحيحة.'
+                 : 'That email and password do not match.');
+      } else if (why === 'offline') {
+        say(ar() ? 'لا يوجد اتصال بالإنترنت الآن. حاول مرة أخرى.'
+                 : 'No connection right now. Try again in a moment.');
+      } else if (why === 'badsetup') {
+        /* Reaching Supabase and being turned away by it are different
+           problems with different owners, and telling somebody their
+           password is wrong when the project URL is wrong sends them
+           looking in the only place the answer is not. */
+        say(ar() ? 'تعذّر الوصول إلى قاعدة البيانات. راجع cloud.url و cloud.anon_key في config.js.'
+                 : 'The database could not be reached. Check cloud.url and cloud.anon_key in config.js.');
+      } else if (why === 'unset') {
+        say(ar() ? 'لم يُضبط رمز الفريق بعد — شغّل python tools/set-passcode.py'
+                 : 'No staff passcode is set yet — run python tools/set-passcode.py');
+      } else if (why === 'nocrypto') {
+        /* crypto.subtle exists only over https and on localhost. Opening
+           the file with file:// gives none at all, and "wrong passcode"
+           would be a misleading thing to say about a check that never ran. */
+        say(ar() ? 'المتصفّح لا يتيح التحقق هنا. افتح الصفحة عبر https أو من خادم محلي، لا بفتح الملف مباشرة.'
+                 : 'The browser will not run the check here. Open the page over https or from a local server, not by opening the file directly.');
+      } else {
+        say(ar() ? 'رمز غير صحيح. الرمز هو السطر المُزاح داخل ملف STAFF-PASSCODE.local، وليس اسم الملف نفسه.'
+                 : 'That passcode is not right. It is the indented line INSIDE STAFF-PASSCODE.local, not the name of the file.');
+      }
+    });
+
+    paint();
+    document.addEventListener('darak:lang', paint);
+  }
+
   return {
     VISITOR: VISITOR, OWNER: OWNER, STAFF: STAFF,
     role: role, who: who, available: available,
-    signInOwner: signInOwner, signInStaff: signInStaff, signOut: signOut,
+    signInOwner: signInOwner, signInStaff: signInStaff,
+    signInStaffCloud: signInStaffCloud, signOut: signOut,
+    wireStaffGate: wireStaffGate,
     rememberUnit: rememberUnit, unitsFor: unitsFor, allUnits: allUnits,
     stageOf: stageOf, setStage: setStage,
     STAGES: STAGES, STAFF_STAGES: STAFF_STAGES,

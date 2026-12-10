@@ -24,7 +24,90 @@
   /* ----------------------------------------------------------------------
      One submitted unit, as a card.
      ------------------------------------------------------------------- */
-  function unitCard(u) {
+  /* ===================== WHAT DARAK ACTUALLY DECIDED ===================
+
+     This page used to show an owner what their own browser remembered,
+     which on the day they sent the request is the truth and a week later
+     is nothing at all. If a consultant declined it on Tuesday because the
+     price was far over the market, the owner's phone still said "sent".
+
+     When a database is configured, their request is fetched back by the
+     token their browser was given when they sent it -- see
+     request_by_token in supabase/schema.sql -- and what Darak decided
+     replaces what this device happens to remember. The thread underneath
+     is the same conversation the team sees on staff.html.
+
+     No token, or no database: everything falls back to the local record,
+     exactly as before.
+  ================================================================== */
+  const C = window.DARAK_CLOUD;
+
+  function cloudOn() { return !!(C && C.on()); }
+
+  /* ref -> the row the database returned. Checked by unitCard. */
+  const live = {};
+  let asked = false;
+
+  /* The database is the authority on the stage, the note and who has it.
+     Everything else on the card -- the summary, the photographs, when it
+     was sent -- was typed on this device and is already right here. */
+  function merge(u) {
+    const l = live[u.ref];
+    if (!l) return u;
+    return Object.assign({}, u, {
+      stage: l.stage || u.stage,
+      note: l.note || u.note,
+      decided_at: l.decided_at || u.decided_at,
+      assigned_to: l.assigned_to,
+      listing_code: l.listing_code,
+      fresh: true
+    });
+  }
+
+  async function pull(units) {
+    if (!cloudOn() || asked) return;
+    asked = true;
+    const withToken = units.filter(function (u) { return u.token; });
+    if (!withToken.length) return;
+    /* One request each. An owner has one flat, or three; this is not a
+       page that needs batching, and a single failure should not take the
+       others down with it. */
+    await Promise.all(withToken.map(async function (u) {
+      try {
+        const row = await C.myRequest(u.token);
+        if (row) live[u.ref] = row;
+      } catch (e) {
+        /* Offline, or the request was deleted. The local card still draws
+           and still says what this device knows, which is the honest
+           answer when the server cannot be reached. */
+        console.warn('[Darak] could not refresh', u.ref, e);
+      }
+    }));
+    draw();
+  }
+
+  /* The owner's side of the conversation. Mounted when they open it. */
+  function wireThreads(host) {
+    Array.prototype.forEach.call(host.querySelectorAll('[data-thread-token]'),
+      function (box) {
+        const det = box.closest('details');
+        if (!det || det.__wired) return;
+        det.__wired = true;
+        det.addEventListener('toggle', function () {
+          if (!det.open || box.__mounted) return;
+          box.__mounted = true;
+          const token = box.getAttribute('data-thread-token');
+          DARAK_THREAD.mount(box, {
+            me: 'owner',
+            load: function () { return C.myMessages(token); },
+            post: function (body) { return C.reply(token, body); }
+          });
+        });
+      });
+  }
+
+  function unitCard(raw) {
+    const u = merge(raw);
     const when = new Date(u.at);
     const dateText = isNaN(when) ? '' : I18N.date(u.at);
     const photos = u.photos
@@ -70,6 +153,24 @@
             DARAK.waLink(waText(u)) + '">' + DARAK.icon('whatsapp') +
             (ar() ? 'اسأل عن هذا الطلب' : 'Ask about this one') + '</a>' +
         '</div>' +
+        /* THE CONVERSATION WITH DARAK.
+
+           A consultant checking this flat will have questions, and this is
+           where they ask them and where the answer goes. It is the same
+           thread the team sees against the same request, so neither side
+           has to remember what was agreed on WhatsApp.
+
+           Only when there is a database and this device holds the token
+           for it: without one there is no second party to write to, and a
+           message box that goes nowhere is worse than none. */
+        (u.token && cloudOn()
+          ? '<details class="myunit__talk">' +
+              '<summary>' + DARAK.icon('chat') +
+                (ar() ? 'المحادثة مع دارك' : 'Messages with Darak') +
+              '</summary>' +
+              '<div data-thread-token="' + DARAK.esc(u.token) + '"></div>' +
+            '</details>'
+          : '') +
       '</article>';
   }
 
@@ -126,6 +227,10 @@
     DARAK.hydrateIcons();
     if (window.DARAK_PHOTOS) DARAK_PHOTOS.mountAll(page);
     wirePhotoSend();
+    wireThreads(page);
+    /* Ask the database what Darak actually decided. pull() draws again
+       when the answers land, and only ever runs once a page. */
+    pull(mine);
   }
 
   /* ----------------------------------------------------------------------

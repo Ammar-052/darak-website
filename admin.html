@@ -10,7 +10,7 @@
 <link rel="icon" href="assets/img/favicon.ico" sizes="any">
 <link rel="icon" href="assets/img/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-10.7">
+<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-10.10">
 </head>
 <body class="admin-body">
 
@@ -61,12 +61,24 @@
 
       <form class="gate__form card" id="admin-signin" novalidate>
         <h2 data-en="Passcode">رمز الدخول</h2>
-        <label class="field">
+        <div data-cloud-fields hidden>
+          <label class="field">
+            <span data-en="Your work email">بريدك في العمل</span>
+            <input class="input" type="email" name="email" autocomplete="username"
+                   autocapitalize="none" autocorrect="off" spellcheck="false" dir="ltr">
+          </label>
+          <label class="field">
+            <span data-en="Your password">كلمة المرور</span>
+            <input class="input" type="password" name="password" autocomplete="current-password"
+                   autocapitalize="none" autocorrect="off" spellcheck="false">
+          </label>
+        </div>
+        <label class="field" data-passcode-field>
           <span data-en="Enter the staff passcode">أدخل رمز الفريق</span>
-          <input class="input" type="password" name="pass" autocomplete="current-password" required
+          <input class="input" type="password" name="pass" autocomplete="current-password"
                  autocapitalize="none" autocorrect="off" spellcheck="false">
-          <small class="err" data-err hidden></small>
         </label>
+        <small class="err" data-err hidden></small>
         <button class="btn btn--lg btn--block" type="submit" data-en="Open the tool">افتح الأداة</button>
         <a class="btn btn--ghost btn--block btn--sm" href="staff.html" data-en="Back to the team page">عودة إلى صفحة الفريق</a>
       </form>
@@ -256,13 +268,14 @@
   </div><!-- /#admin-page -->
 </main>
 
-<script src="assets/js/config.js?v=2026-12-10.7"></script>
-<script src="assets/js/i18n.js?v=2026-12-10.7"></script>
-<script src="assets/js/content.js?v=2026-12-10.7"></script>
-<script src="assets/js/data.js?v=2026-12-10.7"></script>
-<script src="assets/js/extras.js?v=2026-12-10.7"></script>
-<script src="assets/js/account.js?v=2026-12-10.7"></script>
-<script src="assets/js/ui.js?v=2026-12-10.7"></script>
-<script src="assets/js/admin.js?v=2026-12-10.7"></script>
+<script src="assets/js/config.js?v=2026-12-10.10"></script>
+<script src="assets/js/i18n.js?v=2026-12-10.10"></script>
+<script src="assets/js/content.js?v=2026-12-10.10"></script>
+<script src="assets/js/data.js?v=2026-12-10.10"></script>
+<script src="assets/js/extras.js?v=2026-12-10.10"></script>
+<script src="assets/js/cloud.js?v=2026-12-10.10"></script>
+<script src="assets/js/account.js?v=2026-12-10.10"></script>
+<script src="assets/js/ui.js?v=2026-12-10.10"></script>
+<script src="assets/js/admin.js?v=2026-12-10.10"></script>
 </body>
 </html>

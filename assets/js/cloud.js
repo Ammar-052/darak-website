@@ -1,0 +1,365 @@
+/* =============================================================================
+   DARAK — THE SHARED DATABASE
+   دارك — القاعدة المشتركة
+   =============================================================================
+
+   Everything on this site until now lived in one browser. An owner's request
+   was in the owner's phone, an approval was in whoever approved it, and the
+   two never met. The team page said so honestly and that did not make it
+   less useless: a queue only one person can see is a notebook.
+
+   This file is the join. It talks to Supabase over plain fetch -- no SDK,
+   because a zero-dependency site stays a zero-dependency site -- and every
+   other module asks it whether there is a database and gets on with its life
+   if there is not. Nothing here is required for the public site to work.
+
+   -----------------------------------------------------------------------
+   WHY THIS IS THE FIRST REAL AUTHENTICATION IN THE PROJECT
+   -----------------------------------------------------------------------
+
+   The passcode on staff.html is checked in the visitor's own browser, so it
+   is not security and the header of account.js says so at length. This is
+   different in kind: Supabase checks an email and password on its servers
+   and hands back a signed token, and Postgres decides what that token may
+   read. A browser cannot argue with either.
+
+   So when a database is connected, the staff door uses it. The passcode
+   stays as the fallback for an unconnected site, and as the thing that
+   stops a passer-by opening a confusing form -- which is all it ever was.
+
+   -----------------------------------------------------------------------
+   THE KEY IN config.js IS PUBLIC AND THAT IS FINE
+   -----------------------------------------------------------------------
+
+   Every visitor downloads it. It is allowed to do exactly one thing:
+   INSERT a request or an enquiry. It cannot read one row back. Reading is
+   for a signed-in member of staff, or for an owner holding the token their
+   own browser was given. supabase/schema.sql is where that is enforced, and
+   it is enforced in Postgres, not here.
+
+   NEVER put the service_role key in this file or any other file the browser
+   sees. It ignores every policy in that schema.
+   ========================================================================== */
+
+window.DARAK_CLOUD = (function () {
+  'use strict';
+
+  const KEY_SESSION = 'darak.cloud.session';
+
+  function cfg() {
+    const c = window.DARAK_CONFIG || {};
+    return c.cloud || {};
+  }
+
+  /** Is there a database to talk to at all? Everything else checks this. */
+  function on() {
+    const c = cfg();
+    return !!(c.url && c.anon_key);
+  }
+
+  function base() {
+    return String(cfg().url || '').replace(/\/+$/, '');
+  }
+
+  /* ----------------------------------------------------------------------
+     THE SESSION
+
+     Supabase hands back an access token that expires in an hour and a
+     refresh token that does not. Both live in localStorage, which is the
+     same place the SDK would put them: a static site has nowhere better,
+     and an httpOnly cookie needs a server to set it.
+     ------------------------------------------------------------------- */
+  function session() {
+    try {
+      const s = JSON.parse(localStorage.getItem(KEY_SESSION) || 'null');
+      return s && s.access_token ? s : null;
+    } catch (e) { return null; }
+  }
+
+  function keepSession(s) {
+    try {
+      if (s && s.access_token) {
+        s.expires_at = Date.now() + ((Number(s.expires_in) || 3600) * 1000);
+        localStorage.setItem(KEY_SESSION, JSON.stringify(s));
+      } else {
+        localStorage.removeItem(KEY_SESSION);
+      }
+    } catch (e) { /* private mode: the session lasts the page, which is fine */ }
+  }
+
+  function signedIn() {
+    return !!session();
+  }
+
+  function whoAmI() {
+    const s = session();
+    return (s && s.user && s.user.email) || '';
+  }
+
+  /** Swap the refresh token for a fresh access token, if the old one is
+      near its end. Called before anything that needs to be signed in. */
+  async function fresh() {
+    const s = session();
+    if (!s) return null;
+    if (s.expires_at && Date.now() < s.expires_at - 60000) return s;
+    if (!s.refresh_token) { keepSession(null); return null; }
+    try {
+      const r = await fetch(base() + '/auth/v1/token?grant_type=refresh_token', {
+        method: 'POST',
+        headers: { apikey: cfg().anon_key, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refresh_token: s.refresh_token })
+      });
+      if (!r.ok) { keepSession(null); return null; }
+      const next = await r.json();
+      keepSession(next);
+      return next;
+    } catch (e) {
+      /* Offline. Keep what we have: it may still be inside its hour, and
+         throwing the session away would sign somebody out of a tool because
+         their train went into a tunnel. */
+      return s;
+    }
+  }
+
+  async function signIn(email, password) {
+    if (!on()) return { ok: false, why: 'nocloud' };
+    let r;
+    try {
+      r = await fetch(base() + '/auth/v1/token?grant_type=password', {
+        method: 'POST',
+        headers: { apikey: cfg().anon_key, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: String(email || '').trim(), password: password })
+      });
+    } catch (e) {
+      return { ok: false, why: 'offline' };
+    }
+    if (!r.ok) {
+      /* 400 is "wrong email or password" and is the only one worth
+         distinguishing: everything else is the project being unreachable or
+         misconfigured, and telling somebody their password is wrong when it
+         is not sends them hunting for an hour. */
+      return { ok: false, why: r.status === 400 ? 'wrong' : 'badsetup' };
+    }
+    const s = await r.json();
+    keepSession(s);
+    return { ok: true, email: whoAmI() };
+  }
+
+  async function signOut() {
+    const s = session();
+    keepSession(null);
+    if (!s || !on()) return;
+    try {
+      await fetch(base() + '/auth/v1/logout', {
+        method: 'POST',
+        headers: {
+          apikey: cfg().anon_key,
+          Authorization: 'Bearer ' + s.access_token
+        }
+      });
+    } catch (e) { /* the local session is already gone, which is what counts */ }
+  }
+
+  /* ----------------------------------------------------------------------
+     TALKING TO POSTGREST
+     ------------------------------------------------------------------- */
+  async function headers(authed, extra) {
+    const h = Object.assign({
+      apikey: cfg().anon_key,
+      'Content-Type': 'application/json'
+    }, extra || {});
+    if (authed) {
+      const s = await fresh();
+      if (!s) return null;                       // not signed in: do not try
+      h.Authorization = 'Bearer ' + s.access_token;
+    } else {
+      h.Authorization = 'Bearer ' + cfg().anon_key;
+    }
+    return h;
+  }
+
+  async function rest(path, options, authed) {
+    if (!on()) throw new Error('no cloud configured');
+    const h = await headers(authed, (options || {}).headers);
+    if (!h) throw new Error('not signed in');
+    const r = await fetch(base() + '/rest/v1/' + path,
+      Object.assign({}, options, { headers: h }));
+    if (!r.ok) {
+      const body = await r.text();
+      throw new Error('supabase ' + r.status + ': ' + body.slice(0, 300));
+    }
+    if (r.status === 204) return null;
+    const text = await r.text();
+    return text ? JSON.parse(text) : null;
+  }
+
+  /** Call one of the three token functions in schema.sql. */
+  function rpc(name, args) {
+    return rest('rpc/' + name, {
+      method: 'POST',
+      body: JSON.stringify(args || {})
+    }, false);
+  }
+
+  /* ----------------------------------------------------------------------
+     WHAT THE PUBLIC KEY MAY DO: hand something in
+     ------------------------------------------------------------------- */
+
+  /** Columns the requests table actually has. Anything else the form grows
+      later would make Postgres reject the whole insert, so it is dropped
+      here rather than losing the request over a spelling. */
+  const REQUEST_COLUMNS = [
+    'ref', 'name', 'phone', 'email', 'purpose', 'type', 'city', 'phase',
+    'model', 'area', 'beds', 'baths', 'floor', 'finishing', 'budget',
+    'paid_to_developer', 'monthly_instalment', 'years_left', 'delivery_date',
+    'photos', 'message', 'summary', 'lang'
+  ];
+
+  const ENQUIRY_COLUMNS = [
+    'form', 'name', 'phone', 'email', 'property_code', 'message', 'purpose',
+    'city', 'type', 'budget', 'beds', 'lang', 'page', 'visit_date', 'visit_time'
+  ];
+
+  /** Keep the named columns, drop empty strings, and turn the numeric ones
+      into numbers. An empty string in a numeric column is an error from
+      Postgres, and the form sends empty strings for everything untouched. */
+  const NUMERIC = {
+    area: 1, beds: 1, baths: 1, budget: 1, paid_to_developer: 1,
+    monthly_instalment: 1, years_left: 1, photos: 1
+  };
+
+  function shape(src, columns) {
+    const out = {};
+    columns.forEach(function (k) {
+      let v = src[k];
+      if (v === undefined || v === null || v === '') return;
+      if (NUMERIC[k]) {
+        v = Number(v);
+        if (!isFinite(v)) return;
+      }
+      out[k] = v;
+    });
+    return out;
+  }
+
+  /**
+   * Send an owner's request. Returns { ref, token } -- the token is the
+   * owner's only way back to it, so whoever calls this must keep it.
+   */
+  async function sendRequest(fields) {
+    const rows = await rest('requests?select=ref,token', {
+      method: 'POST',
+      headers: { Prefer: 'return=representation' },
+      body: JSON.stringify(shape(fields, REQUEST_COLUMNS))
+    }, false);
+    return (rows && rows[0]) || null;
+  }
+
+  async function sendEnquiry(fields) {
+    await rest('enquiries', {
+      method: 'POST',
+      headers: { Prefer: 'return=minimal' },
+      body: JSON.stringify(shape(fields, ENQUIRY_COLUMNS))
+    }, false);
+    return true;
+  }
+
+  /* ----------------------------------------------------------------------
+     WHAT AN OWNER MAY DO: see their own, and answer
+     ------------------------------------------------------------------- */
+  async function myRequest(token) {
+    const rows = await rpc('request_by_token', { p_token: token });
+    return (rows && rows[0]) || null;
+  }
+
+  function myMessages(token) {
+    return rpc('messages_by_token', { p_token: token });
+  }
+
+  function reply(token, body) {
+    return rpc('post_owner_message', { p_token: token, p_body: body });
+  }
+
+  /* ----------------------------------------------------------------------
+     WHAT DARAK MAY DO: everything, once signed in
+     ------------------------------------------------------------------- */
+  function requests(limit) {
+    return rest('requests?select=*&order=created_at.desc&limit=' +
+      (Number(limit) || 200), {}, true);
+  }
+
+  function enquiries(limit) {
+    return rest('enquiries?select=*&order=created_at.desc&limit=' +
+      (Number(limit) || 200), {}, true);
+  }
+
+  function messagesFor(requestId) {
+    return rest('messages?select=*&request_id=eq.' + Number(requestId) +
+      '&order=created_at.asc', {}, true);
+  }
+
+  /** Move a request to a new stage, with the reason that goes to the owner. */
+  function decide(id, stage, note) {
+    return rest('requests?id=eq.' + Number(id), {
+      method: 'PATCH',
+      headers: { Prefer: 'return=minimal' },
+      body: JSON.stringify({
+        stage: stage,
+        note: note || '',
+        decided_at: new Date().toISOString(),
+        decided_by: whoAmI()
+      })
+    }, true);
+  }
+
+  /** Darak's side of the conversation. `sender` is fixed here, and the
+      policy in schema.sql is what makes it mean anything. */
+  function say(requestId, body) {
+    return rest('messages', {
+      method: 'POST',
+      headers: { Prefer: 'return=minimal' },
+      body: JSON.stringify({
+        request_id: Number(requestId),
+        sender: 'staff',
+        author: whoAmI(),
+        body: String(body || '').trim()
+      })
+    }, true);
+  }
+
+  /** Where a buyer's enquiry has got to, and the viewing it asked for. */
+  function updateEnquiry(id, fields) {
+    return rest('enquiries?id=eq.' + Number(id), {
+      method: 'PATCH',
+      headers: { Prefer: 'return=minimal' },
+      body: JSON.stringify(Object.assign({
+        handled_at: new Date().toISOString()
+      }, fields))
+    }, true);
+  }
+
+  /** A one-line answer for the setup page: can we reach it, and is the key
+      the right one? Asks for nothing and reads nothing. */
+  async function ping() {
+    if (!on()) return { ok: false, why: 'nocloud' };
+    try {
+      const r = await fetch(base() + '/rest/v1/', {
+        headers: { apikey: cfg().anon_key }
+      });
+      if (r.status === 401 || r.status === 403) return { ok: false, why: 'badkey' };
+      if (!r.ok) return { ok: false, why: 'badsetup' };
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, why: 'offline' };
+    }
+  }
+
+  return {
+    on: on, ping: ping,
+    signIn: signIn, signOut: signOut, signedIn: signedIn, whoAmI: whoAmI,
+    sendRequest: sendRequest, sendEnquiry: sendEnquiry,
+    myRequest: myRequest, myMessages: myMessages, reply: reply,
+    requests: requests, enquiries: enquiries, messagesFor: messagesFor,
+    decide: decide, say: say, updateEnquiry: updateEnquiry
+  };
+})();

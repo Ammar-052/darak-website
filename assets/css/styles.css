@@ -294,6 +294,15 @@ html[dir="rtl"] .has-mega[data-open="true"] .mega { transform: translateX(50%) t
   position: fixed; inset: 0; z-index: 150;
   background: rgba(10, 10, 12, .5);
   opacity: 0; visibility: hidden; transition: opacity .2s var(--ease), visibility .2s;
+  /* The closed panel is parked off-canvas by a PHYSICAL transform, flipped
+     for Arabic by the rule below. Between `dir` changing and that rule
+     taking effect, the panel sticks out of the opposite side of the page
+     for a frame -- long enough for a horizontal scrollbar to flash, and
+     long enough for the whole-site check to catch it on properties.html in
+     Arabic. Clipping to this overlay, which is exactly the viewport, makes
+     the parked panel unable to widen the page in either direction at any
+     instant. The panel keeps its own overflow-y, so it still scrolls. */
+  overflow: hidden;
 }
 .drawer[data-open="true"] { opacity: 1; visibility: visible; }
 .drawer__panel {
@@ -1962,3 +1971,80 @@ input[type="range"] { width: 100%; accent-color: var(--brand-600); }
    file turned out not to be enough, because the file name reads like a
    passcode to anybody who has not opened it. */
 .gate__where { margin: .7rem 0 0; line-height: 1.6; }
+
+/* ===========================================================================
+   THE CONVERSATION ABOUT ONE REQUEST
+   Mounted by thread.js, used on both sides: an owner on owners.html and a
+   consultant on staff.html see the same thread, so it is styled once. Logical
+   properties throughout -- the whole thing mirrors in Arabic, and "your"
+   messages sit on the end side in both directions.
+   ======================================================================== */
+
+/* The fold it lives behind. Closed by default on both pages: a card is a
+   summary, and twelve open threads is not a queue you can scan. */
+.qrow__talk,
+.myunit__talk { margin-block-start: .8rem; border-block-start: 1px solid var(--line-2); padding-block-start: .6rem; }
+
+.qrow__talk > summary,
+.myunit__talk > summary {
+  display: flex; align-items: center; gap: .4rem;
+  cursor: pointer; font-size: .88rem; font-weight: 600; color: var(--gold-700);
+  padding: .3rem 0; list-style: none;
+}
+.qrow__talk > summary::-webkit-details-marker,
+.myunit__talk > summary::-webkit-details-marker { display: none; }
+.qrow__talk > summary:hover,
+.myunit__talk > summary:hover { color: var(--gold-600); }
+.qrow__talk > summary .ico,
+.myunit__talk > summary .ico { flex: none; }
+
+.thread { margin-block-start: .5rem; }
+
+.thread__list {
+  list-style: none; margin: 0 0 .7rem; padding: 0;
+  display: flex; flex-direction: column; gap: .55rem;
+  max-height: 17rem; overflow-y: auto;
+  /* A hard rule rather than a shadow: the list scrolls inside a card that
+     also scrolls, and a soft edge makes it impossible to tell which. */
+  border: 1px solid var(--line-2); border-radius: var(--radius-s);
+  background: var(--sand); padding: .6rem;
+}
+
+.thread__note { color: var(--muted); font-size: .86rem; line-height: 1.6; margin: 0; }
+
+.thread__msg {
+  max-width: 85%; padding: .5rem .7rem;
+  border-radius: var(--radius-s); border: 1px solid var(--line);
+  background: var(--paper);
+}
+/* Yours on the end side, theirs on the start side -- which swaps with the
+   language, because `margin-inline-start: auto` means "push to the end" in
+   English and "push to the left" in Arabic without a second rule. */
+.thread__msg--mine   { margin-inline-start: auto; background: var(--gold-050); border-color: #EBDFBE; }
+.thread__msg--theirs { margin-inline-end: auto; }
+
+.thread__who {
+  display: flex; align-items: baseline; gap: .5rem; flex-wrap: wrap;
+  font-size: .74rem; font-weight: 600; color: var(--muted);
+  margin-block-end: .2rem;
+}
+.thread__at { font-size: .72rem; font-weight: 400; color: var(--muted); }
+.thread__body { font-size: .9rem; line-height: 1.65; color: var(--body); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.thread__form { display: flex; flex-wrap: wrap; gap: .5rem; align-items: flex-start; }
+.thread__input { flex: 1 1 12rem; min-height: 2.6rem; resize: vertical; font-size: .9rem; }
+.thread__form .btn { flex: none; }
+.thread__err { flex: 1 1 100%; margin: 0; font-size: .82rem; color: var(--bad); }
+
+/* An extra-small button, for "try again" inside a message. */
+.btn--xs { padding: .3em .7em; font-size: .78rem; }
+
+/* The queue's own note about which list you are reading. The cloud version
+   is good news and is allowed to look like it. */
+.qnote--cloud { color: var(--ok); }
+.qnote__act { margin: 0 0 .8rem; }
+
+@media (max-width: 480px) {
+  .thread__msg { max-width: 95%; }
+  .thread__list { max-height: 14rem; }
+}

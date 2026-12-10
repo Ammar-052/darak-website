@@ -111,7 +111,8 @@
     const open = stage === 'draft' || stage === 'sent' || stage === 'checking';
 
     return '' +
-      '<article class="qrow qrow--' + stage + '" data-ref="' + DARAK.esc(u.ref) + '">' +
+      '<article class="qrow qrow--' + stage + '" data-ref="' + DARAK.esc(u.ref) + '"' +
+        (u.cloud ? ' data-id="' + Number(u.id) + '"' : '') + '>' +
         '<div class="qrow__head">' +
           '<span class="qrow__ref">' + DARAK.esc(u.ref) + '</span>' +
           '<span class="badge badge--stage badge--' + stage + '">' +
@@ -155,6 +156,24 @@
                   ? 'الموافقة قرار، وليست نشراً. الوحدة تظهر على الموقع بعد النشر ورفع الملف.'
                   : 'Approving is a decision, not a publication. The unit appears on the site after it is published and the file is committed.') + '</p>'
               : '')) +
+        /* THE CONVERSATION.
+
+           Approving or declining a flat you have not asked a question
+           about is guessing. This is where "is the 140 m2 built or net?"
+           gets asked, against the request it is about, in a thread the
+           owner sees on their own page.
+
+           Only for a request that lives in the database: a local record
+           has no second party to talk to. Closed by default, and the
+           messages are fetched when it is opened. */
+        (u.cloud
+          ? '<details class="qrow__talk">' +
+              '<summary>' + DARAK.icon('chat') +
+                (ar() ? 'المحادثة مع المالك' : 'Talk to the owner') +
+              '</summary>' +
+              '<div data-thread-for="' + Number(u.id) + '"></div>' +
+            '</details>'
+          : '') +
       '</article>';
   }
 
@@ -234,7 +253,126 @@
     return true;
   }
 
+  /* ===================== THE QUEUE, SHARED =============================
+
+     This page's honest complaint, until now, was that it read one
+     browser. A consultant opened it, saw nothing, and concluded nobody
+     was waiting -- while a request sat in an owner's phone.
+
+     With supabase/schema.sql run and the two values in config.js filled
+     in, the same queue reads a table every member of staff sees, a
+     decision made here reaches the owner's own page, and there is a
+     thread against each request to ask the questions that decide it.
+
+     Without them everything below falls back to the local list, and the
+     note at the top of the queue says which of the two you are looking
+     at. It has always said so and it still does: a tool that overstates
+     what it knows is worse than one that knows less.
+  ================================================================== */
+  const C = window.DARAK_CLOUD;
+
+  function cloudOn() { return !!(C && C.on()); }
+
+  /* Filled by pull(); null means "not fetched yet", [] means "fetched, and
+     there is genuinely nothing waiting" -- a distinction worth keeping,
+     because the two want different words on screen. */
+  let cloudRows = null;
+  let cloudErr = false;
+  let pulling = false;
+
+  /* A database row, in the shape the cards already understand. Keeping one
+     renderer for both sources is what stops the shared queue and the local
+     one drifting into two different pages that look alike. */
+  function fromCloud(r) {
+    return {
+      id: r.id,
+      ref: r.ref,
+      summary: r.summary,
+      name: r.name,
+      phone: r.phone,
+      at: r.created_at,
+      photos: r.photos,
+      note: r.note,
+      stage: r.stage,
+      decided_at: r.decided_at,
+      decided_by: r.decided_by,
+      assigned_to: r.assigned_to,
+      cloud: true
+    };
+  }
+
+  async function pull() {
+    if (!cloudOn() || pulling) return;
+    pulling = true;
+    try {
+      const rows = await C.requests(200);
+      cloudRows = (rows || []).map(fromCloud);
+      cloudErr = false;
+    } catch (e) {
+      /* Signed in to the page but not to the database, or the project is
+         unreachable. Either way: say so, do not draw an empty queue that
+         means "nothing is waiting". */
+      console.warn('[Darak] the shared queue could not be read:', e);
+      cloudErr = true;
+    }
+    pulling = false;
+    draw();
+  }
+
+  /* The thread under one card. Mounted when the card is opened rather than
+     with the list: twelve threads fetched to read one is twelve requests
+     nobody asked for. */
+  function wireThreads(host) {
+    Array.prototype.forEach.call(host.querySelectorAll('[data-thread-for]'),
+      function (box) {
+        const det = box.closest('details');
+        if (!det || det.__wired) return;
+        det.__wired = true;
+        det.addEventListener('toggle', function () {
+          if (!det.open || box.__mounted) return;
+          box.__mounted = true;
+          const id = Number(box.getAttribute('data-thread-for'));
+          DARAK_THREAD.mount(box, {
+            me: 'staff',
+            load: function () { return C.messagesFor(id); },
+            post: function (body) { return C.say(id, body); }
+          });
+        });
+      });
+  }
+
   function queueList() {
+    /* THE SHARED QUEUE, when there is one. */
+    if (cloudOn()) {
+      const head = '<p class="u-muted u-small qnote qnote--cloud">' + (ar()
+        ? 'هذه القائمة تقرأ قاعدة البيانات المشتركة — يراها كل الفريق، وأي قرار هنا يظهر لصاحب الوحدة في صفحته.'
+        : 'This list reads the shared database — the whole team sees it, and a decision here shows up on the owner\'s own page.') + '</p>';
+
+      if (cloudErr) {
+        return head + '<p class="u-muted">' + (ar()
+          ? 'تعذّر قراءة القائمة. سجّل الخروج والدخول مرة أخرى، أو تحقّق من الاتصال. قائمة فارغة لم تكن ستعني أن لا أحد ينتظر.'
+          : 'The list could not be read. Sign out and in again, or check the connection. An empty list would not have meant nobody is waiting.') +
+          '</p><p><button class="btn btn--sm btn--ghost" type="button" data-requeue>' +
+          (ar() ? 'أعد المحاولة' : 'Try again') + '</button></p>';
+      }
+      if (cloudRows === null) {
+        return head + '<p class="u-muted">' + (ar() ? 'جارٍ التحميل…' : 'Loading…') + '</p>';
+      }
+      if (!cloudRows.length) {
+        return head + '<p class="u-muted">' + (ar()
+          ? 'لا توجد طلبات في الانتظار. هذه المرة تعني ذلك فعلاً.'
+          : 'No requests are waiting. This time that genuinely means nobody is.') + '</p>';
+      }
+      const order = { sent: 0, checking: 1, draft: 2, listed: 3, declined: 4 };
+      const sorted = cloudRows.slice().sort(function (a, b) {
+        return (order[A.stageOf(a)] - order[A.stageOf(b)]) ||
+               (b.at || '').localeCompare(a.at || '');
+      });
+      return head + '<p class="qnote__act"><button class="btn btn--sm btn--ghost" ' +
+        'type="button" data-requeue>' + (ar() ? 'تحديث' : 'Refresh') + '</button></p>' +
+        '<div class="qgrid">' + sorted.map(queueCard).join('') + '</div>';
+    }
+
     const all = A.allUnits();
     const note = '<p class="u-muted u-small qnote">' + (ar()
       ? 'هذه القائمة تقرأ من هذا المتصفّح فقط. الطلبات تصل على واتساب، ولا يوجد صندوق مشترك حتى يُوصَل خادم. قائمة فارغة لا تعني أن لا أحد ينتظر.'
@@ -342,6 +480,13 @@
     if (!host || host.__wired) return;
     host.__wired = true;
     host.addEventListener('click', function (e) {
+      if (e.target.closest('[data-requeue]')) {
+        cloudRows = null;
+        cloudErr = false;
+        draw();
+        pull();
+        return;
+      }
       const pub = e.target.closest('[data-publish]');
       if (pub) {
         const card = pub.closest('[data-ref]');
@@ -366,12 +511,31 @@
                          : 'Write the reason before declining.');
         return;
       }
+      /* A shared request is decided in the database, where the owner can
+         see it. The local path below stays for an unconnected site. */
+      const row = card.getAttribute('data-id');
+      if (row) {
+        btn.disabled = true;
+        C.decide(Number(row), stage, note).then(function () {
+          DARAK.toast(DARAK.stageLabel(stage) + ' \u00b7 ' +
+            card.getAttribute('data-ref'));
+          return pull();
+        }).catch(function (err) {
+          btn.disabled = false;
+          console.warn('[Darak] the decision did not save:', err);
+          DARAK.toast(ar()
+            ? 'لم يُسجَّل القرار. تحقّق من الاتصال وحاول مرة أخرى.'
+            : 'That decision did not save. Check the connection and try again.');
+        });
+        return;
+      }
+
       const rec = A.setStage(card.getAttribute('data-ref'), stage, note);
       if (!rec) {
         DARAK.toast(ar() ? 'تعذّر تسجيل القرار.' : 'That decision could not be recorded.');
         return;
       }
-      DARAK.toast(DARAK.stageLabel(stage) + ' · ' + rec.ref);
+      DARAK.toast(DARAK.stageLabel(stage) + ' \u00b7 ' + rec.ref);
       draw();
     });
   }
@@ -385,45 +549,20 @@
       $('#staff-leads').innerHTML = leadsList();
       wireQueue();
       wireLeads();
+      wireThreads($('#staff-queue'));
+      /* First draw after signing in: ask the database for the queue. pull()
+         calls draw() again when the answer lands, and guards against being
+         asked twice at once. */
+      if (cloudOn() && cloudRows === null && !cloudErr) pull();
     }
     DARAK.hydrateIcons();
   }
 
-  function fail(form, message) {
-    const err = form.querySelector('[data-err]');
-    if (!err) return;
-    err.textContent = message;
-    err.hidden = false;
-  }
-
   DARAK.boot(function () {
-    const form = $('#staff-signin');
-
-    form.addEventListener('submit', async function (e) {
-      e.preventDefault();
-      const res = await A.signInStaff(form.pass.value);
-      if (res.ok) {
-        form.reset();
-        const err = form.querySelector('[data-err]');
-        if (err) err.hidden = true;
-        draw();
-        return;
-      }
-      if (res.why === 'unset') {
-        fail(form, ar()
-          ? 'لم يُضبط رمز الفريق بعد — شغّل python tools/set-passcode.py'
-          : 'No staff passcode is set — run python tools/set-passcode.py');
-      } else if (res.why === 'nocrypto') {
-        /* crypto.subtle is only available over https (and on localhost).
-           Opening the file with file:// gives no SubtleCrypto at all, and
-           "wrong passcode" would be a misleading thing to say. */
-        fail(form, ar()
-          ? 'المتصفّح لا يتيح التحقق هنا. افتح الصفحة عبر https أو من خادم محلي، لا بفتح الملف مباشرة.'
-          : 'The browser will not do the check here. Open the page over https or from a local server, not by opening the file directly.');
-      } else {
-        fail(form, ar() ? 'رمز غير صحيح. الرمز هو السطر المُزاح داخل ملف STAFF-PASSCODE.local، وليس اسم الملف نفسه.' : 'That passcode is not right. The passcode is the indented line INSIDE STAFF-PASSCODE.local, not the name of the file.');
-      }
-    });
+    /* Which fields this gate shows, and which door it knocks on, is
+       account.js's business: admin.html has the same gate and had its own
+       copy of all of this. */
+    A.wireStaffGate($('#staff-signin'), draw);
 
     $('#staff-out').addEventListener('click', function () {
       A.signOut();

@@ -167,10 +167,41 @@ window.DARAK_CONFIG = {
     { value: '5',    label_ar: 'مجتمعات نغطيها',     label_en: 'Communities covered' }     // [IG] Madinaty, Rehab, Noor, South Med, Celia
   ],
 
+  /* --- The shared database ----------------------------------------------
+     THE TWO VALUES THAT TURN THIS SITE INTO ONE THE WHOLE OFFICE SHARES.
+
+     Empty, everything still works, and everything stays inside whichever
+     browser it happened in: an owner's request lives on the owner's phone,
+     your approval lives on your laptop, and the two never meet. Filled in,
+     requests arrive in a queue every member of staff sees, approvals reach
+     the owner, and the two of you can talk about a flat in one thread.
+
+       url       Supabase → Settings → API → Project URL
+       anon_key  the same page → Project API keys → `anon` `public`
+
+     THE ANON KEY IS MEANT TO BE PUBLIC. Every visitor downloads it, and the
+     policies in supabase/schema.sql let it do exactly one thing: hand in a
+     request or an enquiry. It cannot read a single row back.
+
+     NEVER PUT THE service_role KEY HERE, or anywhere else the browser can
+     reach. It ignores every one of those policies. If it ever lands in this
+     file, rotate it in Supabase immediately -- the repository is public and
+     git remembers.
+
+     Setup is README § 5c, and it is four steps.
+  ----------------------------------------------------------------------- */
+  cloud: {
+    url: '',                    // e.g. 'https://abcdefghijkl.supabase.co'
+    anon_key: ''                // the long key marked `anon` `public`
+  },
+
   /* --- Lead capture ------------------------------------------------------
      Where enquiry forms send their data. Until a cloud backend is connected,
      mode 'local' saves every lead in the browser (localStorage) and offers to
      open WhatsApp with the message pre-filled, so no enquiry is ever lost.
+
+     When `cloud` above is filled in, forms go there as well as here, and
+     this setting is only about the extra places a copy is sent.
 
      To go live, change `mode` and fill in the matching block:
        'local'     – no backend (default, works offline, nothing is sent)

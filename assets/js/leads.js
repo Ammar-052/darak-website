@@ -168,6 +168,29 @@ const DARAK_LEADS = (function () {
   }
 
   /* ------------------------------ senders ------------------------------- */
+
+  /* THE SHARED DATABASE COMES FIRST, AND IS NOT A `mode`.
+
+     The modes below are each one place a copy of a lead can be posted. The
+     database is different in kind: it is where the request LIVES, where the
+     team queue reads from, and where the owner's thread hangs. So it runs
+     for every form whenever it is configured, and the chosen mode still
+     runs afterwards -- somebody who wants an email as well as a row should
+     get both.
+
+     An owner's request goes to `requests` and comes back with the token
+     that is their only way to see it again. Everything else is an enquiry. */
+  async function toCloud(form, lead) {
+    if (!window.DARAK_CLOUD || !DARAK_CLOUD.on()) return null;
+    const isUnit = form.getAttribute('data-lead-form') === 'list-unit';
+    if (!isUnit) {
+      await DARAK_CLOUD.sendEnquiry(lead);
+      return { kind: 'enquiry' };
+    }
+    const row = await DARAK_CLOUD.sendRequest(lead);
+    return row ? { kind: 'request', ref: row.ref, token: row.token } : null;
+  }
+
   async function send(lead) {
     const c = cfg();
 
@@ -272,7 +295,7 @@ const DARAK_LEADS = (function () {
      and holds nothing that was not typed into this browser; the long note
      at the top of account.js explains why it cannot be otherwise on a
      static site. */
-  function rememberForOwner(form, lead, state) {
+  function rememberForOwner(form, lead, state, cloud) {
     if (!window.DARAK_ACCOUNT) return null;
     /* Only the "list your unit" form. A buyer's enquiry is not a unit and
        has no business in the owner area. */
@@ -296,8 +319,15 @@ const DARAK_LEADS = (function () {
       /* Whether it actually reached us, not whether the form was filled in.
          With no lead endpoint configured every submission is 'local', and
          telling an owner it was "sent" would be the one lie this whole
-         area is built to avoid. */
-      sent: state === 'sent'
+         area is built to avoid. A row in the shared database is the
+         strongest possible version of "it reached us". */
+      sent: state === 'sent' || !!(cloud && cloud.kind === 'request'),
+      /* The reference the database gave it, and the token that is this
+         owner's only way back to their own thread. Both are kept on this
+         device and nowhere else; losing them means losing the way back,
+         which is why the reference is also shown to them to write down. */
+      ref: cloud && cloud.ref,
+      token: cloud && cloud.token
     });
   }
 
@@ -365,19 +395,34 @@ const DARAK_LEADS = (function () {
     const lead = collect(form, extra);
     save(lead);                      // always keep a local copy first
 
-    let state = 'local';
+    /* The shared database first, because its answer carries the reference
+       and the token everything afterwards is built on. It is attempted
+       before the chosen mode so that a broken Formspree ID cannot stop a
+       request reaching the queue. */
+    let cloud = null;
     try {
-      state = await send(lead);
+      cloud = await toCloud(form, lead);
+    } catch (err) {
+      /* The local copy is already saved and the WhatsApp hand-off still
+         works, so this is a degraded send rather than a lost one. Say so
+         once, in the console, where the person who can fix it will look. */
+      console.warn('[Darak] the shared database refused this one:', err);
+    }
+
+    let state = cloud ? 'sent' : 'local';
+    try {
+      const mode = await send(lead);
+      if (mode === 'sent') state = 'sent';
     } catch (err) {
       console.warn('[Darak] lead send failed, kept locally:', err);
-      DARAK.toast(I18N.t('lead_err'));
+      if (!cloud) DARAK.toast(I18N.t('lead_err'));
     }
 
     if (btn) { btn.disabled = false; btn.innerHTML = original; }
 
     /* Record an owner's unit before the success panel is drawn, so the
        reference the panel shows is the one owners.html will show too. */
-    const mine = rememberForOwner(form, lead, state);
+    const mine = rememberForOwner(form, lead, state, cloud);
 
     /* Tie the two records together. The owner's unit record carries only a
        reference and a one-line summary; everything they actually typed --

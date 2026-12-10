@@ -451,7 +451,7 @@ It is survivable because of what is behind each door:
 
 **Do not put anything private behind these gates** — client lists, prices
 not yet public, contracts, documents. That needs a real backend first;
-section 5C has the note on Supabase, which is where that starts.
+section 5c is the four steps that set that up.
 
 ### Changing the staff passcode
 
@@ -715,13 +715,22 @@ single most valuable thing left to do.
 
 ## 5. Where enquiries go
 
-Right now (`config.js` → `leads.mode: 'local'`) every submitted form is:
+**Start at § 5c.** Filling in the two `cloud:` values in `config.js` is what
+turns every form on this site into something the whole office shares, and it
+is free. Everything in this section is about the extra places a *copy* of a
+form can be sent on top of that — an email, a spreadsheet — and about what
+happens while the database is not connected.
+
+With `cloud:` empty and `leads.mode: 'local'` (how it ships), every submitted
+form is:
 
 1. validated (including Egyptian mobile format),
 2. saved in the visitor's browser, and
 3. offered as a pre-written WhatsApp message to your number.
 
-So nothing is lost during the demo, but **nothing reaches a server yet**. To read what has been collected in a browser, open the console (F12) and run:
+So nothing is lost, but **nothing reaches a server** — the request is on the
+owner's phone and the team page reads only its own browser. To see what a
+browser has collected, open the console (F12) and run:
 
 ```js
 DARAK_LEADS.list()        // show the leads
@@ -787,6 +796,148 @@ script can never be served to a new page. Run it, then commit.
 
 ---
 
+## 5c. Connecting the shared database — the four steps
+
+This is the one that changes what the site *is*. Until it is done, an owner's
+request lives in the owner's phone and your approval lives in your laptop, and
+the two never meet. After it, requests arrive in a queue the whole team sees,
+a decision reaches the owner's own page, and there is a thread against each
+request for the questions that decide it.
+
+**It is free.** Not a trial — Supabase's free plan covers 500 MB of database,
+two projects and 50,000 users a month, and this site will not come close to
+any of those. You do not need the $6/month you were expecting to pay. The one
+real catch is at the end of this section.
+
+### Step 1 — make the project (3 minutes, no card)
+
+1. Go to **supabase.com** and sign up (GitHub sign-in is quickest).
+2. **New project.** Name it `darak`. Choose a strong database password and let
+   your password manager keep it — you will not need it for the website.
+3. Region: **Frankfurt (eu-central-1)** is the closest to Egypt of the ones
+   offered, so it is the fastest for Madinaty.
+4. Wait about two minutes while it builds.
+
+### Step 2 — create the tables (one paste)
+
+1. In the left sidebar: **SQL Editor** → **New query**.
+2. Open `supabase/schema.sql` from this project, copy **all** of it, paste it
+   in, press **Run**.
+3. It should say *Success. No rows returned.* That file is safe to run twice,
+   so if you are not sure it worked, run it again.
+
+That created three tables — `requests`, `messages`, `enquiries` — and, more
+importantly, the rules about who may read them. Read the comments in that file
+once; they are the security model, and they are written to be read.
+
+### Step 3 — paste two values into `config.js`
+
+1. In Supabase: the **gear icon** (Project Settings) → **API keys**.
+2. Copy the **Project URL** and the key marked **`anon`** / **`public`**.
+3. Open `assets/js/config.js`, find the `cloud:` block near the bottom, and
+   fill both in:
+
+   ```js
+   cloud: {
+     url: 'https://abcdefghijkl.supabase.co',
+     anon_key: 'eyJhbGciOi…'            // the long one marked anon / public
+   },
+   ```
+
+> **The `anon` key is meant to be public.** Every visitor downloads it. The
+> rules in `schema.sql` let it do exactly one thing — hand in a request or an
+> enquiry — and it cannot read a single row back.
+>
+> **Never paste the `service_role` key anywhere.** It ignores every one of
+> those rules, this repository is public, and git remembers. If it ever lands
+> in a file here, rotate it in Supabase immediately.
+
+### Step 4 — make the staff accounts, and shut the door behind them
+
+1. **Authentication** → **Users** → **Add user** → *Create new user*. One
+   account per person at Darak who needs the tools, with their own email and
+   their own password. Not a shared login: a shared login makes "who approved
+   this" meaningless, and that is the one thing the approval step exists for.
+2. **Authentication** → **Sign In / Providers** → **Email**: turn **off**
+   *Allow new users to sign up*.
+
+**Step 4.2 is not optional.** With sign-ups left on, anyone who reads the
+public key out of the page can create themselves a staff account and read
+every phone number in the database. With it off, only you can add people.
+
+Then run `python bump-version.py`, commit, and push. The gate on `staff.html`
+and `admin.html` will now ask for an email and a password instead of the
+passcode — and that one is real: Supabase checks it on its servers, and
+Postgres decides what the answer may read. The passcode stays as the fallback
+for a site with no database connected.
+
+### The one real catch
+
+A free Supabase project **pauses after about a week with no database
+activity**. For Darak that means: if nobody submits a form and nobody opens
+the team page for a week, the next person to try gets an error until you
+un-pause it from the dashboard (one click, nothing is lost).
+
+Three ways out, cheapest first:
+
+- **Ignore it.** A working brokerage gets an enquiry most weeks. If you are
+  only paused over Eid, un-pausing is one click.
+- **Keep it awake for free.** `.github/workflows/keep-awake.yml` in this
+  project pings the database every three days using GitHub's own scheduler.
+  It is committed but does nothing until you add the two values as repository
+  secrets — the file's own comments say exactly how.
+- **Pay.** Supabase **Pro** is **$25/month** and never pauses. There is no
+  $6 tier. Do not pay this until the free plan has actually got in your way.
+
+---
+
+## 5d. Putting it on a real .com
+
+The site is live at `ammar-052.github.io/darak-website` and works. A domain
+makes it `darak.com` — the thing you can say down a phone.
+
+**What it costs:** about **$10–15 a year** for a `.com`. You mentioned $50;
+you were being overcharged by whoever quoted that. Cloudflare Registrar sells
+at cost (about $10.44) with no first-year discount and no renewal jump, which
+is the honest way to buy one. Namecheap and Porkbun are similar. **Hosting
+stays free** — GitHub Pages serves custom domains, with HTTPS, at no cost.
+
+Expect `darak.com` itself to be taken. Good alternatives that are usually
+free: `darakmadinaty.com`, `darak-eg.com`, `darakrealestate.com`, or the
+Egyptian `darak.com.eg`.
+
+### The steps, in order
+
+1. **Buy the domain** at Cloudflare, Namecheap or Porkbun. This one is yours
+   to do — it needs your card.
+2. **At the registrar's DNS page, add five records:**
+
+   | Type | Name | Value |
+   |---|---|---|
+   | A | `@` | `185.199.108.153` |
+   | A | `@` | `185.199.109.153` |
+   | A | `@` | `185.199.110.153` |
+   | A | `@` | `185.199.111.153` |
+   | CNAME | `www` | `ammar-052.github.io` |
+
+   The CNAME value has **no** `/darak-website` on the end. Delete any parking
+   or "for sale" records the registrar added, or the certificate will not
+   issue.
+3. **Tell GitHub:** repository → **Settings** → **Pages** → **Custom domain**
+   → type the domain → **Save**. That writes a `CNAME` file to the repository
+   root; leave it there.
+4. **Wait.** DNS takes minutes to a few hours. The **Enforce HTTPS** tick box
+   appears once the certificate is issued — up to 24 hours. Tick it when it
+   appears.
+5. **Tell me the domain** and I will update `config.js` → `site.url`, the
+   `og:` tags, `sitemap.xml` and `robots.txt` in one commit. That part is mine.
+
+If HTTPS is still unavailable after a day, remove the custom domain in
+settings, save, add it again, save. That re-triggers the certificate and is
+GitHub's own advice.
+
+---
+
 ## 6. Publishing on GitHub
 
 From this folder:
@@ -840,18 +991,24 @@ Three routes, cheapest first:
 
 ## 8. Known limits of this stage
 
-- **Listings are a file, not a database.** Fine up to a few hundred units, and perfect for launch; past that, move to Supabase (section 5C) so staff can add units without editing code.
+- **Listings are a file, not a database.** Fine up to a few hundred units, and perfect for launch; past that, the same Supabase project from § 5c can serve the listings too, so staff can add a unit without anybody editing code.
 - **No admin panel on a server.** `admin.html` does the job in the browser and hands you the files to commit; it cannot publish by itself.
 - **Unit pages are rendered in the browser.** Google runs the page before indexing it, and `property.js` sets each unit's own canonical URL and title, so the 901 units are indexed separately rather than collapsing into one page — `sitemap.xml` lists every one of them. **WhatsApp and Facebook do not run scripts**, so a shared unit link previews with the Darak card instead of that unit's photograph. The only real fix is writing one HTML file per unit at build time (`tools/build-data.py` already has everything it needs to do it); worth doing when links start being shared unit by unit.
 - **Map is a link, not an embedded map.** A Google Maps embed needs an API key; the code spot for it is marked in `property.js`.
-- **The owner and staff gates are not authentication.** They cannot be on a
-  static site. § 4c says exactly what each one does and does not do; the
-  pages themselves say it too. Nothing private sits behind either, and
-  nothing private should be put there without a backend first.
-- **An owner's units live in their browser.** Change phone, clear the
-  browser, use a different device — the owner area starts empty. We still
-  have the unit; the record of it on their side is gone. A real account
-  needs § 5C.
+- **The staff gate is real authentication once § 5c is done, and not before.**
+  Connected, `staff.html` and `admin.html` ask for an email and a password
+  that Supabase checks on its servers, and Postgres decides what the answer
+  may read. Not connected, they fall back to the passcode, which is checked
+  in the visitor's own browser and is therefore not authentication at all —
+  § 4c spells out the difference. The owner gate is a phone number either
+  way: it is a convenience, never a lock, and nothing private sits behind it.
+- **An owner's units live in their browser.** Even with the database
+  connected, the token that reaches their own request is kept on the device
+  that sent it. Change phone, clear the browser, use a different device, and
+  their page starts empty — we still have the unit and the team queue still
+  shows it, but their way back to the thread is gone. They can quote the
+  `D-XXXXXX` reference down the phone instead. A real owner account, with a
+  login of their own, is the next step after § 5c.
 - The site is light-theme only, which is deliberate for property photography.
 
 ---

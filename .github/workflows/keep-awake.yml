@@ -1,0 +1,88 @@
+# =============================================================================
+# KEEP THE FREE DATABASE AWAKE
+# =============================================================================
+# A Supabase project on the free plan pauses after about a week with no
+# database activity. For Darak that means a quiet week -- Eid, a slow
+# fortnight -- could leave the next owner who tries to send a request
+# looking at an error.
+#
+# This asks the database one harmless question every three days, using
+# GitHub's own scheduler, which costs nothing.
+#
+# WHAT IT ACTUALLY DOES
+# It calls request_by_token() with a random UUID. That is a real read of the
+# requests table -- enough to count as activity -- and it returns zero rows,
+# because no request has that token. It writes nothing, reads nobody's data,
+# and could not leak a row if it tried.
+#
+# -----------------------------------------------------------------------------
+# IT DOES NOTHING UNTIL YOU ADD TWO SECRETS
+# -----------------------------------------------------------------------------
+# In the repository: Settings -> Secrets and variables -> Actions ->
+# New repository secret. Add these two, named exactly:
+#
+#   SUPABASE_URL        https://xxxxxxxx.supabase.co
+#   SUPABASE_ANON_KEY   the long key marked `anon` / `public`
+#
+# These are the same two values as in assets/js/config.js, and the anon key
+# is public anyway -- they are secrets here only so the URL of your project
+# is not advertised in the Actions log. NEVER put the service_role key here.
+#
+# Without the secrets, each run exits quietly having done nothing. That is
+# deliberate: the file is committed so it is ready, not so it nags.
+# =============================================================================
+
+name: Keep the database awake
+
+on:
+  schedule:
+    # 06:20 UTC every third day. Not on the hour: every cron job in the world
+    # fires at :00 and GitHub's shared runners queue accordingly.
+    - cron: '20 6 */3 * *'
+  # So you can prove it works without waiting three days.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ask the database one question
+        env:
+          URL: ${{ secrets.SUPABASE_URL }}
+          KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$URL" ] || [ -z "$KEY" ]; then
+            echo "No SUPABASE_URL / SUPABASE_ANON_KEY secret is set."
+            echo "Nothing to ping. See the comments at the top of this file."
+            exit 0
+          fi
+
+          # A token that matches nothing. uuidgen is on the runner image.
+          TOKEN="$(uuidgen)"
+
+          CODE=$(curl -s -o /tmp/reply.json -w '%{http_code}' \
+            -X POST "${URL%/}/rest/v1/rpc/request_by_token" \
+            -H "apikey: $KEY" \
+            -H "Authorization: Bearer $KEY" \
+            -H 'Content-Type: application/json' \
+            --max-time 30 \
+            --data "{\"p_token\":\"$TOKEN\"}")
+
+          echo "HTTP $CODE"
+          if [ "$CODE" = "200" ]; then
+            # Expected: []  -- a real read of the table that found nothing.
+            echo "The database answered. It will not pause this week."
+            exit 0
+          fi
+
+          echo "--- what came back ---"
+          cat /tmp/reply.json || true
+          echo
+          echo "The database did not answer as expected."
+          echo "Most likely: the project is already paused (un-pause it in the"
+          echo "Supabase dashboard), the secrets are wrong, or supabase/schema.sql"
+          echo "has not been run yet."
+          exit 1

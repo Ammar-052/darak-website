@@ -246,6 +246,8 @@ const DARAK = (function () {
     clock:    '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
     share:    '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>',
     copy:     '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+    /* The thread between an owner and the team. */
+    chat:     '<path d="M21 12a8 8 0 0 1-8 8H8l-5 3 1.2-4.2A8 8 0 0 1 11 4h2a8 8 0 0 1 8 8Z"/>',
     close:    '<path d="M18 6 6 18M6 6l12 12"/>',
     camera:   '<path d="M3 8a2 2 0 0 1 2-2h2.2l1.2-2h7.2l1.2 2H19a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><circle cx="12" cy="12.5" r="3.4"/>',
     expand:   '<path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/>',

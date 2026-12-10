@@ -644,10 +644,6 @@
   const A = window.DARAK_ACCOUNT;
   let booted = false;
 
-  function gateAr() {
-    return !window.I18N || I18N.lang === 'ar';
-  }
-
   function applyGate() {
     const gate = $('#admin-gate');
     const page = $('#admin-page');
@@ -669,39 +665,11 @@
     if (window.DARAK && DARAK.hydrateIcons) DARAK.hydrateIcons();
   }
 
-  function gateFail(form, message) {
-    const err = form.querySelector('[data-err]');
-    if (!err) return;
-    err.textContent = message;
-    err.hidden = false;
-  }
-
   function gateBoot() {
-    const form = $('#admin-signin');
-    if (form) {
-      form.addEventListener('submit', async function (e) {
-        e.preventDefault();
-        const res = await A.signInStaff(form.pass.value);
-        if (res.ok) {
-          form.reset();
-          const err = form.querySelector('[data-err]');
-          if (err) err.hidden = true;
-          applyGate();
-          return;
-        }
-        if (res.why === 'unset') {
-          gateFail(form, gateAr()
-            ? 'لم يُضبط رمز الفريق بعد — شغّل python tools/set-passcode.py'
-            : 'No staff passcode is set — run python tools/set-passcode.py');
-        } else if (res.why === 'nocrypto') {
-          gateFail(form, gateAr()
-            ? 'المتصفّح لا يتيح التحقق هنا. افتح الصفحة عبر https أو من خادم محلي، لا بفتح الملف مباشرة.'
-            : 'The browser will not do the check here. Open the page over https or from a local server, not by opening the file directly.');
-        } else {
-          gateFail(form, gateAr() ? 'رمز غير صحيح. الرمز هو السطر المُزاح داخل ملف STAFF-PASSCODE.local، وليس اسم الملف نفسه.' : 'That passcode is not right. The passcode is the indented line INSIDE STAFF-PASSCODE.local, not the name of the file.');
-        }
-      });
-    }
+    /* The gate is account.js's, not this file's. staff.html has the very
+       same one and used to carry its own copy of every message in it, so
+       a fix to either landed on one of them. */
+    if (A) A.wireStaffGate($('#admin-signin'), applyGate);
 
     const out = $('#admin-out');
     if (out) {
