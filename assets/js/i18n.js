@@ -112,7 +112,7 @@ const I18N = (function () {
     ask_written:       { ar: 'بحثنا عنها في نص الإعلان',  en: 'Looked for in the advert text' },
     ask_recorded:      { ar: 'خانة مسجّلة في دارك',       en: 'Recorded as a Darak field' },
     unsure:            { ar: 'مش متأكد',                  en: 'Not sure' },
-    zmap_undrawn:      { ar: 'مناطق تقدر تفلتر بيها لكنها مش على الخريطة — إما صغيرة أوي ترسم أو لسه ملهاش حدود:', en: 'Also filterable, but not on the map — either too small to draw or no outline yet:' },
+    zmap_undrawn: { ar: 'فلتر بالاسم كمان — مناطق صغيرة على الخريطة، ومجموعات لسه من غير حدود:', en: 'Also filter by name \u2014 areas too small to label on the map, and groups with no outline yet:' },
     the_view:          { ar: 'الفيو',                      en: 'View' },
     the_aspect:        { ar: 'الاتجاه',                    en: 'Faces' },
     the_furnished:     { ar: 'الفرش',                      en: 'Furnishing' },

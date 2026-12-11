@@ -1496,13 +1496,11 @@ input[type="range"] { width: 100%; accent-color: var(--brand-600); }
 .zmap-host { margin-block-start: .85rem; }
 .zmap {
   /* A plan of a real place must not mirror itself when the page flips to
-     Arabic — the groups would swap sides and stop matching the ground.
-     The tiles stay put; only their labels change language. */
+     Arabic -- the groups would swap sides and stop matching the ground.
+     The drawing stays put; only its labels change language. */
   direction: ltr;
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  grid-auto-rows: minmax(44px, auto);
-  gap: 5px;
+  width: 100%;
+  margin-block-end: .5rem;
   padding: 10px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -1510,56 +1508,6 @@ input[type="range"] { width: 100%; accent-color: var(--brand-600); }
     radial-gradient(120% 90% at 50% 0%, var(--gold-050) 0%, transparent 60%),
     var(--sand);
 }
-.zmap__tile {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1px;
-  min-width: 0;
-  padding: .3rem .15rem;
-  border: 1px solid var(--line);
-  border-radius: 7px;
-  background: var(--paper);
-  font: inherit;
-  font-size: .78rem;
-  font-weight: 700;
-  color: var(--ink);
-  cursor: pointer;
-  text-align: center;
-  line-height: 1.15;
-  transition: background .15s var(--ease), border-color .15s var(--ease), transform .12s var(--ease);
-}
-.zmap__tile:hover:not(:disabled) { border-color: var(--gold-500); transform: translateY(-1px); }
-.zmap__tile.is-on {
-  background: var(--brand-800);
-  border-color: var(--brand-800);
-  color: var(--gold-300);
-}
-.zmap__tile.is-empty { opacity: .45; cursor: not-allowed; }
-.zmap__tile--landmark {
-  background: var(--sand-2);
-  font-size: .68rem;
-  font-weight: 600;
-}
-.zmap__tile--landmark.is-on { background: var(--brand-800); }
-.zmap__tile--context {
-  background: linear-gradient(140deg, #E8F0E4, #DCE9D6);
-  border-color: #CFE0C7;
-  color: #3C5A33;
-  font-size: .68rem;
-  font-weight: 600;
-  cursor: default;
-}
-.zmap__name  { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.zmap__count {
-  font-size: .68rem;
-  font-weight: 600;
-  color: var(--muted);
-  direction: ltr;
-  unicode-bidi: isolate;
-}
-.zmap__tile.is-on .zmap__count { color: var(--gold-400); }
 .zmap__note { margin-block-start: .5rem; line-height: 1.55; }
 
 /* ---- "more filters" disclosure ---- */
@@ -1593,15 +1541,12 @@ input[type="range"] { width: 100%; accent-color: var(--brand-600); }
    Only the type scale comes down; long landmark names wrap to two lines. */
 @media (max-width: 560px) {
   .zmap { gap: 4px; padding: 7px; grid-auto-rows: minmax(40px, auto); }
-  .zmap__tile { font-size: .7rem; padding: .25rem .1rem; }
-  .zmap__tile--landmark, .zmap__tile--context { font-size: .56rem; line-height: 1.1; }
 }
 
 /* ---- the real map of Madinaty ----------------------------------------
    Drawn from OpenStreetMap outlines by geo.js. --heat runs 0 (cheapest
    group) to 1 (dearest) and zones.js sets it per zone; the tint is the
    brand gold at a low alpha so the labels stay readable at every step. */
-.zmap { width: 100%; margin-block-end: .5rem; }
 .zmap__svg { display: block; width: 100%; height: auto; overflow: visible; }
 
 .zmap__ctx { fill: var(--sand-2); stroke: none; pointer-events: none; }
@@ -1618,20 +1563,32 @@ input[type="range"] { width: 100%; accent-color: var(--brand-600); }
   fill: color-mix(in srgb, var(--gold-500) calc(8% + var(--heat, 0) * 46%), var(--paper));
 }
 .zmap__zone:hover path, .zmap__zone:focus-visible path { stroke: var(--gold-600); stroke-width: 3; }
+/* A zone is an SVG <a>, so it is focusable and the browser draws its own
+   focus ring -- around the whole shape's bounding box, which on a zone
+   shaped like B14 is mostly empty map. Ours follows the outline itself. */
+.zmap__zone:focus { outline: none; }
+.zmap__zone:focus-visible path {
+  stroke: var(--brand-700); stroke-width: 4;
+  paint-order: stroke; filter: drop-shadow(0 0 3px var(--paper));
+}
+.zmap__zone:focus-visible .zmap__lbl { fill: var(--brand-900); }
 .zmap__zone:focus-visible { outline: none; }
 .zmap__zone.is-on path { fill: var(--brand-800); stroke: var(--brand-900); stroke-width: 2.5; }
 .zmap__zone.is-empty { cursor: default; }
 .zmap__zone.is-empty path { opacity: .5; }
 
-.zmap__lbl, .zmap__cnt {
+.zmap__lbl {
   text-anchor: middle; pointer-events: none;
   font-family: inherit; font-weight: 700; fill: var(--ink);
   paint-order: stroke; stroke: var(--paper); stroke-width: 3.5; stroke-linejoin: round;
 }
-.zmap__lbl { font-size: 23px; }
-.zmap__cnt { font-size: 19px; font-weight: 600; fill: var(--muted); }
-.zmap__zone.is-on .zmap__lbl,
-.zmap__zone.is-on .zmap__cnt { fill: #fff; stroke: var(--brand-900); }
+/* Sized in viewBox units, not screen pixels. The map draws into a
+   1000-unit box and renders about 216px wide in the desktop filter rail,
+   a scale of roughly 0.22 -- so 23 units came out at 5px on screen. 48
+   units reads at about 10px there and 17px on a phone, where the filter
+   panel is full width. Measure the rendered size, not the number here. */
+.zmap__lbl { font-size: 48px; }
+.zmap__zone.is-on .zmap__lbl { fill: #fff; stroke: var(--brand-900); }
 
 .zmap__offs { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-block: .6rem; }
 .zmap__offs-h { flex: 1 0 100%; font-size: .74rem; color: var(--muted); }
@@ -1673,10 +1630,7 @@ html[dir="rtl"] .zmap__ramp { background: linear-gradient(to left, rgba(201,153,
 .check__n { font-size: .74rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 [data-pick-note] { margin: .3rem 0 .9rem; line-height: 1.75; }
 
-.zmap__legend-cap { flex: 1 0 100%; color: var(--muted); opacity: .85;
-  .zmap__tile--landmark .zmap__name, .zmap__tile--context .zmap__name { white-space: normal; }
-  .zmap__count { font-size: .62rem; }
-}
+.zmap__legend-cap { flex: 1 0 100%; color: var(--muted); opacity: .85; }
 
 /* ==========================================================================
    17. ADMIN (internal tool — admin.html)

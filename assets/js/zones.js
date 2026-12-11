@@ -201,28 +201,55 @@ window.DARAK_ZONES = (function () {
                   ' \u2014 ' + I18N.num(n);
       const empty = n === 0;
 
-      return '<g class="zmap__zone' + (on ? ' is-on' : '') + (empty ? ' is-empty' : '') +
+      /* An <a>, not a <g role="button" tabindex="0">. I wrote it the other
+         way first and it tested dead: an SVG <g> takes the tabindex
+         attribute, reports a focus() method, and still will not take
+         focus -- activeElement stays on <body>. So the twelve zones were
+         reachable with a mouse and by nobody else.
+
+         SVG <a> is focusable and operable from the keyboard natively, with
+         no handler to get wrong, and it earns three things besides: the
+         zone has a real URL, so it can be copied, opened in a new tab and
+         followed by a crawler; a screen reader announces it as a link with
+         a name; and if the script that filters in place ever fails, the
+         link still works, because it goes where it says it goes. */
+      const href = 'properties.html?zones=' + encodeURIComponent(id);
+      return '<a class="zmap__zone' + (on ? ' is-on' : '') + (empty ? ' is-empty' : '') +
              (h === null ? '' : ' has-heat') + '"' +
              (h === null ? '' : ' style="--heat:' + h.toFixed(3) + '"') +
              ' data-zone="' + id + '"' +
-             ' role="button" tabindex="0"' +
-             ' aria-pressed="' + (on ? 'true' : 'false') + '"' +
+             ' href="' + href + '"' +
              ' aria-label="' + DARAK.esc(tip) + '">' +
              '<title>' + DARAK.esc(tip) + '</title>' +
              sh.d.map(d => '<path d="' + d + '"/>').join('') +
              '<text class="zmap__lbl" x="' + sh.at[0].toFixed(1) + '" y="' + sh.at[1].toFixed(1) + '">' +
                DARAK.esc(shortFor(id)) +
              '</text>' +
-             '<text class="zmap__cnt" x="' + sh.at[0].toFixed(1) + '" y="' + (sh.at[1] + 26).toFixed(1) + '">' +
-               I18N.num(n) +
-             '</text>' +
-             '</g>';
+             /* No unit count on the map face. The map lives in a 238px
+                filter rail, so a 1000-unit viewBox renders at about a
+                fifth of scale: the count sat at 4px, which is not small
+                type, it is a smudge. The number is in the zone's tooltip
+                and aria-label, in the chips beside the map, and in the
+                result count the moment you click. */
+             '</a>';
     }).join('');
 
-    /* Groups Darak has units in but OpenStreetMap has no outline for. They
-       filter exactly like the drawn ones -- they just have no shape. */
+    /* Everything you can filter by that the map cannot say out loud.
+
+       Two kinds end up here. Groups OpenStreetMap has no outline for --
+       B6 and B11 -- which have no shape to click at all. And the named
+       areas: Villa Gardens, Privado, Craft Zone, East Hub, the Open Air
+       Mall. Those are drawn, but their shapes are small and their names
+       are long, so the label either shrinks hard or is dropped to stop it
+       sprawling over its neighbours. Villa Gardens holds 37 units; a
+       buyer should not have to find it by hovering unlabelled shapes.
+
+       So every named place is reachable by name, whether or not the map
+       has room to write it. This is decided by kind, not by measuring,
+       because a chip that came and went as the window resized would be a
+       worse thing than a duplicate. */
     const undrawn = filterable()
-      .filter(id => drawn.indexOf(id) === -1)
+      .filter(id => drawn.indexOf(id) === -1 || kindOf(id) === 'landmark')
       /* An undrawn group with no units is noise twice over: no shape AND
          nothing to click. Keep it only while it is selected, so clearing
          a filter never makes its own chip vanish under the cursor. */
@@ -251,31 +278,101 @@ window.DARAK_ZONES = (function () {
           '</div>'
         : '') +
       legend() +
-      '<p class="zmap__note u-small u-muted" data-en="Outlines from OpenStreetMap, to scale. The big number is how many units match your other filters; the small one is the median asking price per square metre for cash sales, and the shading ranks the groups from cheapest to dearest by that figure. Groups with fewer than four priced units are left blank rather than guessed at." ' +
-        'data-ar="الحدود من OpenStreetMap وبمقياس رسم حقيقي. الرقم الكبير هو عدد الوحدات المطابقة لباقي اختياراتك، والصغير هو وسيط سعر المتر المطلوب للبيع كاش، وتدرّج اللون يرتّب المجموعات من الأرخص إلى الأغلى بهذا الرقم. المجموعات التي بها أقل من أربع وحدات مسعّرة تُترك فارغة بدل تخمينها.">' +
-        'الحدود من OpenStreetMap وبمقياس رسم حقيقي. الرقم الكبير هو عدد الوحدات المطابقة لباقي اختياراتك، ' +
-        'والصغير هو وسيط سعر المتر المطلوب للبيع كاش، وتدرّج اللون يرتّب المجموعات من الأرخص إلى الأغلى بهذا الرقم. ' +
-        'المجموعات التي بها أقل من أربع وحدات مسعّرة تُترك فارغة بدل تخمينها.' +
+      '<p class="zmap__note u-small u-muted" data-en="Outlines from OpenStreetMap, to scale. Shading is the median asking price per square metre for cash sales, ranking the groups from cheapest to dearest; groups with fewer than four priced units are left blank rather than guessed at. Point at a group, or read its chip, for how many units match your other filters." ' +
+        'data-ar="الحدود من OpenStreetMap وبمقياس رسم حقيقي. تدرّج اللون هو وسيط سعر المتر المطلوب للبيع كاش، ويرتّب المجموعات من الأرخص إلى الأغلى، والمجموعات التي بها أقل من أربع وحدات مسعّرة تُترك فارغة بدل تخمينها. قرّب المؤشر من أي مجموعة لتعرف عدد الوحدات المطابقة لباقي اختياراتك.">' +
+        'الحدود من OpenStreetMap وبمقياس رسم حقيقي. تدرّج اللون هو وسيط سعر المتر المطلوب للبيع كاش، ويرتّب المجموعات من الأرخص إلى الأغلى، والمجموعات التي بها أقل من أربع وحدات مسعّرة تُترك فارغة بدل تخمينها. قرّب المؤشر من أي مجموعة لتعرف عدد الوحدات المطابقة لباقي اختياراتك.' +
       '</p>' +
       '<p class="zmap__credit u-small u-muted">' +
         '\u00a9 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> ' +
         DARAK.esc(I18N.lang === 'ar' ? 'والمساهمون فيها' : 'contributors') +
       '</p>';
 
+    fitLabels(host);
+
     const fire = el => o.onToggle(el.getAttribute('data-zone'));
     host.querySelectorAll('[data-zone]').forEach(el => {
       if (el.hasAttribute('disabled')) return;
-      el.addEventListener('click', () => fire(el));
-      /* An <svg><g> is not a button, so give it a button's keyboard. */
-      if (el.tagName.toLowerCase() === 'g') {
-        el.addEventListener('keydown', ev => {
-          if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); fire(el); }
-        });
-      }
+      el.addEventListener('click', ev => {
+        /* A drawn zone is a link to properties.html?zones=<id>. That is
+           what makes it work from the keyboard and what a new-tab click
+           or a crawler follows. But we are already ON that page, so for
+           an ordinary click do the filtering here instead of reloading.
+
+           Ctrl/Cmd/shift/middle-click are left alone: somebody asking for
+           a new tab or window should get one. */
+        if (el.tagName.toLowerCase() === 'a') {
+          if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button) return;
+          ev.preventDefault();
+        }
+        fire(el);
+      });
     });
 
     const live = host.querySelector('[data-zmap-total]');
     if (live) live.textContent = I18N.num(total);
+  }
+
+  /* ------------------ make every label fit the shape it names ----------
+     The labels are drawn at one size, but the shapes are not one size:
+     "Village G." at 48 units is nearly four times wider than Village
+     Gardens is on the map, so it sprawled across its neighbours. Rather
+     than hand-tuning each name, measure: getBBox() gives the real drawn
+     width of the text and of the paths under it, and each label is shrunk
+     to fit its own shape, down to 30 units. Below that it would be the
+     4px smudge again, so the label is hidden and the shape keeps its
+     tooltip, its chip and its colour.
+
+     Two things this has to survive:
+
+     1. Being measured before it is on screen. The map sits inside the
+        filter panel, which is collapsed on a phone, and getBBox() in a
+        display:none subtree returns zeros -- so an early version of this
+        "ran" on every render and silently did nothing at exactly the
+        width where the labels collided worst. It now bails out on a zero
+        measurement and a ResizeObserver calls it again when the map
+        actually gets a size.
+
+     2. Being run more than once. Everything is reset before measuring, so
+        a second pass sees the original 48 units rather than compounding
+        its own shrink. */
+  const FIT_FULL = 48;
+  const FIT_MIN  = 30;
+
+  function fitLabels(host) {
+    const svg = host.querySelector('.zmap__svg');
+    if (!svg) return;
+
+    host.querySelectorAll('.zmap__zone').forEach(function (z) {
+      const t = z.querySelector('.zmap__lbl');
+      if (!t || !t.getBBox) return;
+      t.style.fontSize = '';          // measure the original, every time
+      t.style.display = '';
+      let room = 0, tw = 0;
+      try {
+        z.querySelectorAll('path').forEach(function (p) {
+          const b = p.getBBox();
+          if (b.width > room) room = b.width;
+        });
+        tw = t.getBBox().width;
+      } catch (e) { return; }
+      if (!tw || !room) return;       // not laid out yet; the observer retries
+      room *= 0.92;
+      if (tw <= room) return;
+      const size = FIT_FULL * (room / tw);
+      if (size < FIT_MIN) { t.style.display = 'none'; return; }
+      t.style.fontSize = size.toFixed(1) + 'px';
+    });
+
+    /* One observer per map, not one per render. */
+    if (!svg.__fitWatched && window.ResizeObserver) {
+      svg.__fitWatched = true;
+      new ResizeObserver(function () { fitLabels(host); }).observe(svg);
+    }
+  }
+
+  function kindOf(id) {
+    const row = LAYOUT.find(z => z.id === id);
+    return row ? (row.kind || 'group') : null;
   }
 
   /** Cheapest and dearest, so the shading means something specific. */
