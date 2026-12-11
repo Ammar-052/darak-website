@@ -803,6 +803,10 @@
       $('#staff-leads').innerHTML = leadsList();
       $('#staff-diary').innerHTML = diary();
       $('#staff-book').innerHTML = agents();
+
+      /* The desk draws itself: it has its own re-render for when the view
+         counts arrive from Supabase, and its own language listener. */
+      if (window.DARAK_DESK_UI) window.DARAK_DESK_UI.start();
       wireQueue();
       wireLeads();
       wireFind();

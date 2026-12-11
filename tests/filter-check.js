@@ -106,7 +106,61 @@ window.DARAK_FILTER_CHECK = (function () {
       if (set(f.price_max) && v > Number(f.price_max)) return false;
     }
 
-    if (f.featured && !u.featured) return false;
+    /* ---- tiers, written from the spec, not from ui.js -------------------
+       SPEC, as agreed when tiers went in:
+
+         * A listing with no `tier` is Standard. Absence is a value here,
+           not missing data.
+         * A PAID tier (featured, premium) that is past its `tier_until`
+           counts as Standard again from the next day. tier_until is the
+           LAST day it runs, so it is still paid ON that date.
+         * A paid tier with NO `tier_until` keeps running for ever. This
+           is deliberate: assuming it lapsed would silently demote an
+           advert somebody paid for.
+         * ?featured=1 is the old URL and now means "any paid tier, in
+           force today" -- so it includes Premium.
+         * ?tier=a,b matches the tier IN FORCE TODAY, not the one bought.
+         * ?status=a,b matches the status; absent means live.
+         * Anything whose status is not open is hidden unless show_closed.
+       ------------------------------------------------------------------ */
+    const refToday = (function () {
+      const d = new Date();
+      return d.getFullYear() + '-' +
+             String(d.getMonth() + 1).padStart(2, '0') + '-' +
+             String(d.getDate()).padStart(2, '0');
+    })();
+
+    function refTierRow(id) {
+      return (DARAK.data().tiers || []).filter(x => x.id === id)[0] || null;
+    }
+    function refTierBought(u) {
+      return refTierRow(u.tier) ? u.tier : 'standard';
+    }
+    function refTierPaid(u) {
+      const row = refTierRow(refTierBought(u));
+      return !!(row && row.paid);
+    }
+    function refTierLapsed(u) {
+      if (!refTierPaid(u)) return false;
+      if (!u.tier_until) return false;
+      return String(u.tier_until) < refToday;
+    }
+    function refTierNow(u) {
+      return refTierLapsed(u) ? 'standard' : refTierBought(u);
+    }
+    function refStatus(u) {
+      const row = (DARAK.data().statuses || []).filter(x => x.id === u.status)[0];
+      return row ? u.status : 'live';
+    }
+    function refOpen(u) {
+      const row = (DARAK.data().statuses || []).filter(x => x.id === refStatus(u))[0];
+      return row ? row.open !== false : true;
+    }
+
+    if (f.featured && !(refTierPaid(u) && !refTierLapsed(u))) return false;
+    if (f.tier && f.tier.length && f.tier.indexOf(refTierNow(u)) === -1) return false;
+    if (f.status && f.status.length && f.status.indexOf(refStatus(u)) === -1) return false;
+    if (!f.show_closed && !refOpen(u)) return false;
 
     if (set(f.max_down)) {
       if (!u.installment || u.installment.down === undefined || u.installment.down === null) return false;
@@ -472,7 +526,10 @@ window.DARAK_FILTER_CHECK = (function () {
         max_down: maybe(String(pick([1000000, 3000000])), 0.12),
         min_years: maybe(String(pick([3, 5, 7])), 0.12),
         amenities: maybe([pick(amenIds)], 0.2),
-        featured: maybe('1', 0.1)
+        featured: maybe('1', 0.1),
+        tier: maybe([pick(['standard', 'featured', 'premium'])], 0.12),
+        status: maybe([pick(['live', 'sold', 'reserved'])], 0.08),
+        show_closed: maybe(true, 0.1)
       };
       Object.keys(f).forEach(k => { if (f[k] === undefined) delete f[k]; });
 

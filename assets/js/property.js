@@ -701,7 +701,7 @@
             '<div class="dtitle__badges">' +
               '<span class="' + DARAK.purposeBadgeClass(p.purpose) + '">' + esc(DARAK.label(D.purposes, p.purpose)) + '</span>' +
               '<span class="badge badge--light">' + esc(DARAK.typeLabel(p.type)) + '</span>' +
-              (p.featured ? '<span class="badge badge--feat">' + (I18N.lang === 'ar' ? 'مميزة' : 'Featured') + '</span>' : '') +
+              DARAK.tierBadge(p) + DARAK.statusBadge(p) +
             '</div>' +
             '<h1>' + esc(title) + '</h1>' +
             (DARAK.offerText(p)
@@ -850,13 +850,45 @@
       .then(done);
   }
 
+  /* ---------------------- count one look at this flat -------------------
+     Darak buys Featured and Premium upgrades in 7, 15 and 30 day windows,
+     and the only question worth asking about that money is whether anyone
+     looked at the flat while it was being paid for. The desk page cannot
+     answer it without somebody counting, and a static site has no server
+     to count on, so the count goes to Supabase: one row per listing per
+     day with a number on it, and nothing else. No identifier of any kind
+     is sent -- see supabase/0003-views.sql.
+
+     Once per browser per day per listing. A buyer who opens the same flat
+     six times in an evening is one interested person, not six, and
+     counting them six times would make a quiet advert look busy, which is
+     the exact decision this number exists to inform.
+
+     Everything here fails silently. Nothing about a counter justifies
+     slowing down or breaking a page for somebody who wanted to look at
+     a flat. */
+  function countView(p) {
+    const C = window.DARAK_CLOUD;
+    if (!C || !C.on || !C.on() || !p || !p.code) return;
+    const key = 'darak.seen.' + p.code;
+    const day = DARAK.today();
+    try {
+      if (localStorage.getItem(key) === day) return;
+      localStorage.setItem(key, day);
+    } catch (e) {
+      /* Private browsing, or storage full. Count it rather than lose it;
+         the worst case is one extra view from one person in one session. */
+    }
+    C.logView(p.code);
+  }
+
   DARAK.boot(function () {
     const code = DARAK.params().get('code');
     unit = DARAK.data().properties.find(p => String(p.code) === String(code));
 
     const draw = () => (unit ? renderUnit(unit) : notFound());
     draw();
-    if (unit) loadDetail(unit, draw);
+    if (unit) { loadDetail(unit, draw); countView(unit); }
     document.addEventListener('darak:lang', draw);
   });
 })();

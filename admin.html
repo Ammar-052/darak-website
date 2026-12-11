@@ -10,7 +10,7 @@
 <link rel="icon" href="assets/img/favicon.ico" sizes="any">
 <link rel="icon" href="assets/img/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-11.22">
+<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-11.30">
 </head>
 <body class="admin-body">
 
@@ -220,14 +220,49 @@
             </select></label>
         </div>
 
-        <label class="admin-check">
-          <input type="checkbox" data-f="featured">
-          <span data-en="Show as a featured unit on the home page">اعرضها كوحدة مميزة على الصفحة الرئيسية</span>
-        </label>
+      </section>
+
+      <!-- ============================================================
+           What the advert costs, and how long it runs.
+
+           Separated from the unit's own facts on purpose: everything
+           above describes the flat, everything here describes what Darak
+           is paying to show it. The two change for different reasons and
+           by different people.
+           ============================================================ -->
+      <section class="admin-card">
+        <h2 data-en="5 · The advert">٥ · الإعلان</h2>
+
+        <div class="admin-two">
+          <label class="field"><span data-en="Tier">مستوى الإعلان</span>
+            <select data-f="tier" data-opts="tiers"></select></label>
+          <label class="field"><span data-en="Paid from">مدفوع من</span>
+            <input type="date" data-f="tier_from"></label>
+        </div>
+        <div class="admin-two">
+          <label class="field"><span data-en="Paid until (last day it runs)">مدفوع لغاية (آخر يوم)</span>
+            <input type="date" data-f="tier_until"></label>
+          <label class="field"><span data-en="&nbsp;">&nbsp;</span>
+            <span class="u-small u-muted" data-en="Upgrades are sold in 7, 15 and 30 day windows."
+              >الترقية بتتباع لمدة ٧ أو ١٥ أو ٣٠ يوم.</span></label>
+        </div>
+        <p class="u-small u-muted" data-tier-note
+           data-en="Standard is free and needs no date. A paid tier with no end date keeps running and keeps costing — the desk page will keep asking you for one."
+           >العادي مجاني ومش محتاج تاريخ. المستوى المدفوع من غير تاريخ نهاية بيفضل شغال وبيفضل بيتكلّف — وصفحة الفريق هتفضل تطلب منك التاريخ.</p>
+
+        <div class="admin-two">
+          <label class="field"><span data-en="Where it is up to">الحالة</span>
+            <select data-f="status" data-opts="statuses"></select></label>
+          <label class="field"><span data-en="Closed on">اتقفلت يوم</span>
+            <input type="date" data-f="closed_on"></label>
+        </div>
+        <p class="u-small u-muted"
+           data-en="Mark a unit sold the day it sells. A sold flat still running a paid advert is money going out for a flat nobody can buy, and the desk page lists those first."
+           >علّم الوحدة إنها اتباعت يوم ما تتباع. شقة اتباعت ولسه عليها إعلان مدفوع معناها فلوس بتضيع على حاجة محدش يقدر يشتريها، وصفحة الفريق بتعرض دي في الأول.</p>
       </section>
 
       <section class="admin-card">
-        <h2 data-en="5 · Words">٥ · النصوص</h2>
+        <h2 data-en="10 · Words">٦ · النصوص</h2>
         <div class="admin-two">
           <label class="field"><span data-en="Title — Arabic">العنوان — بالعربية</span>
             <input type="text" data-f="title_ar" maxlength="120"></label>
@@ -276,14 +311,14 @@
   </div><!-- /#admin-page -->
 </main>
 
-<script src="assets/js/config.js?v=2026-12-11.22"></script>
-<script src="assets/js/i18n.js?v=2026-12-11.22"></script>
-<script src="assets/js/content.js?v=2026-12-11.22"></script>
-<script src="assets/js/data.js?v=2026-12-11.22"></script>
-<script src="assets/js/extras.js?v=2026-12-11.22"></script>
-<script src="assets/js/cloud.js?v=2026-12-11.22"></script>
-<script src="assets/js/account.js?v=2026-12-11.22"></script>
-<script src="assets/js/ui.js?v=2026-12-11.22"></script>
-<script src="assets/js/admin.js?v=2026-12-11.22"></script>
+<script src="assets/js/config.js?v=2026-12-11.30"></script>
+<script src="assets/js/i18n.js?v=2026-12-11.30"></script>
+<script src="assets/js/content.js?v=2026-12-11.30"></script>
+<script src="assets/js/data.js?v=2026-12-11.30"></script>
+<script src="assets/js/extras.js?v=2026-12-11.30"></script>
+<script src="assets/js/cloud.js?v=2026-12-11.30"></script>
+<script src="assets/js/account.js?v=2026-12-11.30"></script>
+<script src="assets/js/ui.js?v=2026-12-11.30"></script>
+<script src="assets/js/admin.js?v=2026-12-11.30"></script>
 </body>
 </html>

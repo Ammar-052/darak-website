@@ -40,10 +40,16 @@
   function renderFeatured() {
     const box = $('[data-featured]');
     if (!box) return;
-    let items = DARAK.data().properties.filter(p => p.featured);
+    /* Paid adverts, dearest tier first. Premium before Featured, because
+       the homepage shelf is the most-seen strip on the site and that is
+       the order the money bought. Lapsed upgrades drop out on their own:
+       tierNow reports what is in force today. */
+    let items = DARAK.data().properties
+      .filter(p => DARAK.tierPaid(p) && !DARAK.tierExpired(p) && DARAK.isOpen(p))
+      .sort((a, b) => DARAK.tierRank(b) - DARAK.tierRank(a));
     if (items.length < 6) {
       // top up with the newest units so the row never looks half-empty
-      const extra = DARAK.search({}, 'new').filter(p => !p.featured);
+      const extra = DARAK.search({}, 'new').filter(p => !DARAK.tierPaid(p));
       items = items.concat(extra).slice(0, 6);
     } else {
       items = items.slice(0, 6);

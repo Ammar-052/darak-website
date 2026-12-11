@@ -642,7 +642,18 @@ html[dir="rtl"] .drawer__panel { transform: translateX(-100%); }
 .badge--gold   { background: var(--gold-500); color: #2A1F06; }
 .badge--rent   { background: #1D5B7A; }
 .badge--light  { background: rgba(255,255,255,.94); color: var(--ink); }
-.badge--feat   { background: #fff; color: var(--gold-600); border: 1px solid var(--gold-400); }
+/* --- what tier an advert sits on -------------------------------------
+   Three steps that read as three steps at a glance: Featured is the old
+   outlined gold badge, Premium is filled, so Premium is plainly the
+   dearer one without anybody having to learn the words first. Standard
+   has no badge at all -- a badge every listing carries says nothing. */
+.badge--feat    { background: #fff; color: var(--gold-600); border: 1px solid var(--gold-400); }
+.badge--tier    { font-weight: 700; letter-spacing: .01em; }
+.badge--featured{ background: #fff; color: var(--gold-700); border: 1px solid var(--gold-400); }
+.badge--premium { background: var(--gold-600); color: #fff; border: 1px solid var(--gold-700); }
+/* Sold, reserved, withdrawn: the unit is not available. Deliberately
+   flat grey -- this is information, not something to advertise. */
+.badge--gone    { background: var(--ink); color: #fff; border: 1px solid var(--ink); }
 .pcard__code {
   position: absolute; inset-block-start: .65rem; inset-inline-end: .65rem;
   padding: .22em .6em; border-radius: 6px;
@@ -1634,6 +1645,95 @@ html[dir="rtl"] .zmap__ramp { background: linear-gradient(to left, rgba(201,153,
 [data-pick-note] { margin: .3rem 0 .9rem; line-height: 1.75; }
 
 .zmap__legend-cap { flex: 1 0 100%; color: var(--muted); opacity: .85; }
+
+/* ==========================================================================
+   16b. THE DESK (staff.html) — the office's own figures
+   ========================================================================== */
+
+/* An alert folds shut. Five open alerts would be five walls of listings;
+   the count in the summary is the part anybody reads at a glance. */
+.dpanel {
+  border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--paper); margin-block-end: .5rem; overflow: hidden;
+}
+.dpanel > summary {
+  cursor: pointer; padding: .65rem .8rem; font-size: .9rem;
+  display: flex; align-items: center; gap: .5rem;
+}
+.dpanel > summary b { font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.dpanel > summary::marker { color: var(--muted); }
+.dpanel--bad  { border-inline-start: 4px solid var(--bad); }
+.dpanel--warn { border-inline-start: 4px solid var(--gold-600); }
+.dpanel__body { padding: 0 .8rem .7rem; display: grid; gap: .3rem; }
+
+.dchip {
+  display: block; padding: .4rem .55rem; border-radius: var(--radius-s);
+  background: var(--sand); color: inherit; text-decoration: none;
+  border: 1px solid transparent;
+}
+.dchip:hover { border-color: var(--gold-400); }
+.dchip b { display: block; font-size: .86rem; font-weight: 600; }
+.dchip__meta { display: block; }
+
+.dwell {
+  margin: 0; padding: .7rem .85rem; border-radius: var(--radius);
+  background: rgba(30, 125, 69, .08); border: 1px solid rgba(30, 125, 69, .25);
+  color: var(--ok); font-size: .88rem;
+}
+.dnote {
+  margin: 0 0 .3rem; padding: .7rem .85rem; border-radius: var(--radius);
+  background: var(--sand); border: 1px solid var(--line); font-size: .88rem;
+}
+
+/* The scoreboard. Ten columns do not fit a phone, and shrinking the type
+   until they do is how a table becomes unreadable -- so it scrolls, and
+   the first column stays put so a row never loses its name. */
+.dtable-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius); }
+.dtable { width: 100%; border-collapse: collapse; font-size: .84rem; white-space: nowrap; }
+.dtable th, .dtable td { padding: .5rem .6rem; text-align: start; border-block-end: 1px solid var(--line); }
+.dtable thead th {
+  position: sticky; inset-block-start: 0; background: var(--sand-2);
+  font-size: .74rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted);
+}
+.dtable tbody th {
+  position: sticky; inset-inline-start: 0; background: var(--paper);
+  font-weight: 600; z-index: 1;
+}
+.dtable tbody tr:hover td, .dtable tbody tr:hover th { background: var(--sand); }
+.dtable td { font-variant-numeric: tabular-nums; }
+.dtable a { color: inherit; }
+
+/* One pip carries both the number and the verdict, so a column of them
+   can be read down without stopping to compare figures. */
+.qpip {
+  display: inline-block; min-width: 2.1em; padding: .1rem .4rem;
+  border-radius: var(--radius-pill); text-align: center;
+  font-size: .78rem; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.qpip--good { background: rgba(30, 125, 69, .14); color: var(--ok); }
+.qpip--ok   { background: var(--gold-050); color: var(--gold-700); }
+.qpip--weak { background: rgba(201, 153, 47, .22); color: var(--gold-700); }
+.qpip--bad  { background: rgba(179, 38, 30, .12); color: var(--bad); }
+.qpip--na   { background: var(--sand-2); color: var(--muted); }
+
+/* The rewrite queue: the faults are the point, so they are a list and not
+   a sentence -- which is the same thing the score is asking the adverts
+   themselves to do. */
+.dfix { display: grid; gap: .55rem; }
+.dfix__row {
+  display: grid; gap: .15rem .5rem; padding: .6rem .7rem;
+  grid-template-columns: 1fr auto auto;
+  border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper);
+}
+.dfix__t { font-weight: 600; font-size: .88rem; color: inherit; }
+.dfix__who { grid-column: 3; }
+.dfix__list { grid-column: 1 / -1; margin: .25rem 0 0; padding-inline-start: 1.1rem; color: var(--muted); }
+.dfix__list li { margin-block-end: .15rem; }
+
+@media (max-width: 640px) {
+  .dfix__row { grid-template-columns: 1fr auto; }
+  .dfix__who { grid-column: 1 / -1; }
+}
 
 /* ==========================================================================
    17. ADMIN (internal tool — admin.html)

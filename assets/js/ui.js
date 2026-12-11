@@ -303,10 +303,120 @@ const DARAK = (function () {
     amenity:   id => byId(DATA().amenities, id),
     view:      id => byId(DATA().views, id),
     aspect:    id => byId(DATA().aspects, id),
-    furnished: id => byId(DATA().furnishings, id)
+    furnished: id => byId(DATA().furnishings, id),
+    tier:      id => byId(DATA().tiers, id),
+    status:    id => byId(DATA().statuses, id)
   };
 
   const label = (list, id) => { const r = byId(list, id); return r ? I18N.pick(r) : ''; };
+
+  /* ======================================================================
+     WHAT TIER AN ADVERT IS ON, AND WHETHER IT IS STILL RUNNING
+
+     Every question about a paid advert goes through here rather than
+     reading p.tier directly, because three of them are easy to get subtly
+     wrong and getting them wrong costs Darak money:
+
+       * A missing tier is Standard, not "no tier". Nothing had to be
+         rewritten to add tiers, and a listing can never fall out of the
+         sort because a field is absent.
+       * A paid tier has an END. tier_until is the last day it runs,
+         inclusive -- an upgrade bought to the 31st is live ON the 31st.
+       * A paid tier with NO end date is treated as still running, and
+         flagged elsewhere as needing a date. The alternative is assuming
+         it lapsed, which would silently demote an advert somebody paid
+         for. Err towards the thing that does not quietly lose money.
+
+     Dates are plain yyyy-mm-dd and compare correctly as strings, so there
+     is no timezone to get wrong: "is today past the last day" is the same
+     question in Cairo as anywhere else.
+  ====================================================================== */
+  function today() {
+    const d = new Date();
+    return d.getFullYear() + '-' +
+           String(d.getMonth() + 1).padStart(2, '0') + '-' +
+           String(d.getDate()).padStart(2, '0');
+  }
+
+  /** The tier as bought, ignoring whether it has lapsed. */
+  function tierOf(p) {
+    const id = p && p.tier;
+    return (id && byId(DATA().tiers, id)) ? id : 'standard';
+  }
+
+  /** The tier in force TODAY: a lapsed upgrade is back to Standard. */
+  function tierNow(p) {
+    const id = tierOf(p);
+    if (id === 'standard') return id;
+    return tierExpired(p) ? 'standard' : id;
+  }
+
+  function tierRank(p) {
+    const row = byId(DATA().tiers, tierNow(p));
+    return row ? (row.rank || 0) : 0;
+  }
+
+  /** Was this upgrade paid for? Asks the lookup, not a list of names. */
+  function tierPaid(p) {
+    const row = byId(DATA().tiers, tierOf(p));
+    return !!(row && row.paid);
+  }
+
+  /** Past its last day. No date means no, deliberately -- see above. */
+  function tierExpired(p) {
+    if (!tierPaid(p)) return false;
+    const until = p && p.tier_until;
+    if (!until) return false;
+    return String(until) < today();
+  }
+
+  /** The day the upgrade was bought. Needed for two questions the desk
+      asks that the end date cannot answer: how many upgrades did this
+      person buy THIS MONTH, and how many people have looked at the flat
+      SINCE we started paying. Falls back to the day the listing was
+      added, which is right for anything upgraded at the moment it went
+      up and is the only defensible guess for the rest. */
+  function tierFrom(p) {
+    if (!tierPaid(p)) return null;
+    return p.tier_from || p.added || null;
+  }
+
+  /** Days left, counting today. null when there is no end date. */
+  function tierDaysLeft(p) {
+    if (!tierPaid(p) || !p.tier_until) return null;
+    const ms = Date.parse(p.tier_until + 'T00:00:00Z') - Date.parse(today() + 'T00:00:00Z');
+    return Math.round(ms / 86400000);
+  }
+
+  /* ---------------------- and whether it is still for sale ------------- */
+  function statusOf(p) {
+    const id = p && p.status;
+    return (id && byId(DATA().statuses, id)) ? id : 'live';
+  }
+
+  /** Can a buyer still have it? Reads the lookup's own open flag. */
+  function isOpen(p) {
+    const row = byId(DATA().statuses, statusOf(p));
+    return row ? row.open !== false : true;
+  }
+
+  /** The badge a card or a unit page shows. Standard gets none: a badge
+      that every listing carries tells a buyer nothing. */
+  function tierBadge(p) {
+    const id = tierNow(p);
+    if (id === 'standard') return '';
+    return '<span class="badge badge--tier badge--' + id + '">' +
+           esc(label(DATA().tiers, id)) + '</span>';
+  }
+
+  /** The badge for a unit that is no longer on sale. */
+  function statusBadge(p) {
+    const id = statusOf(p);
+    if (id === 'live') return '';
+    return '<span class="badge badge--gone">' +
+           esc(label(DATA().statuses, id)) + '</span>';
+  }
+
 
   function typeLabel(id, plural) {
     const r = lk.type(id);
@@ -423,7 +533,7 @@ const DARAK = (function () {
           '</div>' : '') +
         '<div class="pcard__badges">' +
           '<span class="' + purposeBadgeClass(p.purpose) + '">' + label(DATA().purposes, p.purpose) + '</span>' +
-          (p.featured ? '<span class="badge badge--feat">' + (I18N.lang === 'ar' ? 'مميزة' : 'Featured') + '</span>' : '') +
+          tierBadge(p) + statusBadge(p) +
         '</div>' +
         (total > 1
           ? '<span class="pcard__count">' + icon('camera') + I18N.num(total) + '</span>'
@@ -806,7 +916,23 @@ const DARAK = (function () {
       if (given(f.price_max) && v > Number(f.price_max)) return false;
     }
 
-    if (f.featured && !p.featured) return false;
+    /* ?featured=1 predates tiers and meant "the ones we are pushing".
+       That is now any PAID tier, running today -- so an old bookmark
+       keeps working and starts including Premium, which is what whoever
+       saved it wanted. */
+    if (f.featured && !(tierPaid(p) && !tierExpired(p))) return false;
+
+    /* The explicit tier filter the desk uses: ?tier=premium,featured.
+       Matches what is in force today, so an upgrade that lapsed last week
+       answers "which adverts are Premium" with no, which is the truth. */
+    if (f.tier && f.tier.length && f.tier.indexOf(tierNow(p)) === -1) return false;
+
+    /* Likewise ?status=sold,reserved. Absent means live. */
+    if (f.status && f.status.length && f.status.indexOf(statusOf(p)) === -1) return false;
+
+    /* The public catalogue hides what is no longer for sale; the desk
+       passes show_closed so it can list exactly those. */
+    if (!f.show_closed && !isOpen(p)) return false;
 
     // --- instalment constraints (instalment units only) -------------------
     if (given(f.max_down)) {
@@ -883,7 +1009,29 @@ const DARAK = (function () {
       case 'price_desc': out.sort((a, b) => effectivePrice(b) - effectivePrice(a)); break;
       case 'area_asc':   out.sort((a, b) => (a.area || 0) - (b.area || 0)); break;
       case 'area_desc':  out.sort((a, b) => (b.area || 0) - (a.area || 0)); break;
-      default:           out.sort((a, b) => String(b.added || '').localeCompare(String(a.added || ''))); break;
+      /* ---------------------- the default view -----------------------
+         Newest first, with paid adverts lifted above it: Premium, then
+         Featured, then the rest. This is the order Property Finder uses
+         and it is what the upgrade is bought for.
+
+         It is deliberately NOT applied to the price and area sorts above.
+         If somebody asks for cheapest first and we answer with an
+         expensive flat because its advert was paid for, the sort is
+         lying to them, and a buyer who notices that stops trusting
+         every number on the site -- which costs Darak more than an
+         upgrade is worth. The default is the view most visitors see and
+         never change, so the boost does its work there, and the badge
+         rides along in every view regardless of order.
+
+         tierRank reads what is in force TODAY, so a lapsed upgrade stops
+         being carried at the top the morning it runs out. */
+      default:
+        out.sort(function (a, b) {
+          const t = tierRank(b) - tierRank(a);
+          if (t) return t;
+          return String(b.added || '').localeCompare(String(a.added || ''));
+        });
+        break;
     }
     return out;
   }
@@ -1406,6 +1554,8 @@ const DARAK = (function () {
     propertyUrl, telLink, waLink, waAboutProperty, priceMarkup, purposeBadgeClass,
     card, esc, plain, prose, matches, search, effectivePrice, priceOf, priceAxis, countBy,
     photoUrl, photoCount, photoTotal, photos, cdn, offerText, galleryMarkup,
+    tierOf, tierNow, tierRank, tierPaid, tierExpired, tierDaysLeft, tierFrom,
+    statusOf, isOpen, tierBadge, statusBadge, today,
     renderPhotos,
     stageLabel, stageNote, stageTone,
     unitTitle, builtTitle,

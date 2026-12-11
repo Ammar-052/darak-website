@@ -355,8 +355,38 @@ window.DARAK_CLOUD = (function () {
     }
   }
 
+  /* ----------------------------------------------------------------------
+     COUNTING WHO LOOKED AT A LISTING
+
+     Both go through named functions rather than exporting rpc(), so every
+     call this site can make to Supabase is listed in one place and can be
+     read off in a minute. An exported rpc() would make that list open-
+     ended, and the whole safety argument for the publishable key rests on
+     the list being closed.
+
+     See supabase/0003-views.sql for what the two functions may do.
+     ------------------------------------------------------------------- */
+
+  /** Count one open of one listing. Deliberately fire-and-forget: a
+      counter is never a reason to slow a page down or to show an error to
+      somebody who only wanted to look at a flat. */
+  function logView(code) {
+    if (!on() || !code) return Promise.resolve(false);
+    return rpc('log_view', { p_code: String(code) })
+      .then(function () { return true; })
+      .catch(function () { return false; });
+  }
+
+  /** Totals per listing: { code, total, last7, first_seen }. Rejects if
+      the migration has not been run, which the desk page reports as
+      "not set up yet" rather than as zero views. */
+  function viewStats() {
+    return rpc('view_stats', {});
+  }
+
   return {
     on: on, ping: ping,
+    logView: logView, viewStats: viewStats,
     signIn: signIn, signOut: signOut, signedIn: signedIn, whoAmI: whoAmI,
     sendRequest: sendRequest, sendEnquiry: sendEnquiry,
     myRequest: myRequest, myMessages: myMessages, reply: reply,

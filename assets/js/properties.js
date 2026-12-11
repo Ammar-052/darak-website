@@ -524,7 +524,7 @@
     if (state.finishing) add('finishing', DARAK.label(D.finishings, state.finishing));
     if (state.max_down)  add('max_down', I18N.t('max_down') + ' ' + money(state.max_down));
     if (state.min_years) add('min_years', I18N.num(state.min_years) + '+ ' + (I18N.lang === 'ar' ? 'سنوات' : 'years'));
-    if (state.featured)  add('featured', I18N.lang === 'ar' ? 'مميزة فقط' : 'Featured only');
+    if (state.featured)  add('featured', I18N.lang === 'ar' ? 'المدفوعة فقط' : 'Paid adverts only');
     (state.amenities || []).forEach(a => addItem('amenities', a, DARAK.label(D.amenities, a)));
     PICKS.forEach(spec => (state[spec.field] || []).forEach(v =>
       addItem(spec.field, v, DARAK.label(D[spec.list], v))));

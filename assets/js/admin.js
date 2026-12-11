@@ -40,7 +40,8 @@
       inst_total: '', inst_down: '', inst_monthly: '', inst_years: '',
       area: '', beds: '', baths: '', floor: '', finishing: '',
       view: '', aspect: '', furnished: '', derived: {},
-      availability: 'now', featured: false,
+      availability: 'now',
+      tier: 'standard', tier_from: '', tier_until: '', status: 'live', closed_on: '',
       offer_ar: '', offer_en: '', title_ar: '', title_en: '',
       desc_ar: '', desc_en: '', amenities: [], imgs: []
     };
@@ -180,7 +181,27 @@
     }
 
     put('availability', d.availability);
-    if (d.featured) p.featured = true;
+
+    /* Only write what differs from the default. Standard and live are the
+       absence of the field, so an ordinary listing stays exactly as small
+       on disk as it was before tiers existed. */
+    if (d.tier && d.tier !== 'standard') {
+      p.tier = d.tier;
+      /* The day the upgrade starts. Defaulted to today rather than left
+         blank, because "how many upgrades did we buy this month" has no
+         answer without it, and the person filling this in is doing so on
+         the day they buy it. */
+      p.tier_from = d.tier_from || DARAK.today();
+      if (d.tier_until) p.tier_until = d.tier_until;
+    }
+    if (d.status && d.status !== 'live') {
+      p.status = d.status;
+      /* A unit marked closed with no date gets today's. The desk counts
+         sales by week and by month, and a sale with no date cannot be
+         counted in either -- it would just quietly vanish from the
+         figures the office is trying to read. */
+      p.closed_on = d.closed_on || DARAK.today();
+    }
     if (d.amenities && d.amenities.length) p.amenities = d.amenities.slice();
     put('offer_ar', d.offer_ar.trim()); put('offer_en', d.offer_en.trim());
     put('title_ar', d.title_ar.trim()); put('title_en', d.title_en.trim());
@@ -458,7 +479,11 @@
     d.derived = {};
     (src.said || []).forEach(k => { d.derived[k] = src[k]; });
     d.availability = src.availability || '';
-    d.featured = !!src.featured;
+    d.tier = DARAK.tierOf(src);
+    d.tier_from = src.tier_from || '';
+    d.tier_until = src.tier_until || '';
+    d.status = DARAK.statusOf(src);
+    d.closed_on = src.closed_on || '';
     d.price = src.price || '';
     d.rent_monthly = (src.rent && src.rent.monthly) || '';
     d.rent_deposit = (src.rent && src.rent.deposit) || '';
