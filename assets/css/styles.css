@@ -1597,24 +1597,54 @@ input[type="range"] { width: 100%; accent-color: var(--brand-600); }
   .zmap__tile--landmark, .zmap__tile--context { font-size: .56rem; line-height: 1.1; }
 }
 
-/* ---- the price shading on the group plan ------------------------------
-   --heat runs 0 (cheapest group) to 1 (dearest) and zones.js sets it per
-   tile. The tint is the brand gold at a low alpha so the count stays
-   readable on every step, and a selected tile keeps its own strong state. */
-.zmap__tile.has-heat {
-  background:
-    linear-gradient(0deg,
-      rgba(201, 153, 47, calc(.06 + var(--heat, 0) * .42)),
-      rgba(201, 153, 47, calc(.06 + var(--heat, 0) * .42))),
-    var(--paper);
+/* ---- the real map of Madinaty ----------------------------------------
+   Drawn from OpenStreetMap outlines by geo.js. --heat runs 0 (cheapest
+   group) to 1 (dearest) and zones.js sets it per zone; the tint is the
+   brand gold at a low alpha so the labels stay readable at every step. */
+.zmap { width: 100%; margin-block-end: .5rem; }
+.zmap__svg { display: block; width: 100%; height: auto; overflow: visible; }
+
+.zmap__ctx { fill: var(--sand-2); stroke: none; pointer-events: none; }
+.zmap__ctx--outline { fill: var(--sand); stroke: var(--line); stroke-width: 2; }
+.zmap__ctx--golf, .zmap__ctx--golfvil { fill: rgba(30, 125, 69, .13); }
+.zmap__ctx--spine { fill: rgba(30, 125, 69, .07); }
+
+.zmap__zone { cursor: pointer; }
+.zmap__zone path {
+  fill: var(--paper); stroke: var(--line); stroke-width: 1.5;
+  transition: fill .18s var(--ease), stroke .18s var(--ease);
 }
-.zmap__tile.has-heat.is-on { background: var(--brand-800); }
-.zmap__rate {
-  font-size: .62rem; font-weight: 500; line-height: 1.2;
-  color: var(--gold-700); opacity: .95; white-space: nowrap;
+.zmap__zone.has-heat path {
+  fill: color-mix(in srgb, var(--gold-500) calc(8% + var(--heat, 0) * 46%), var(--paper));
 }
-.zmap__tile.is-on .zmap__rate { color: var(--gold-300); }
-.zmap__tile.is-empty .zmap__rate { opacity: .45; }
+.zmap__zone:hover path, .zmap__zone:focus-visible path { stroke: var(--gold-600); stroke-width: 3; }
+.zmap__zone:focus-visible { outline: none; }
+.zmap__zone.is-on path { fill: var(--brand-800); stroke: var(--brand-900); stroke-width: 2.5; }
+.zmap__zone.is-empty { cursor: default; }
+.zmap__zone.is-empty path { opacity: .5; }
+
+.zmap__lbl, .zmap__cnt {
+  text-anchor: middle; pointer-events: none;
+  font-family: inherit; font-weight: 700; fill: var(--ink);
+  paint-order: stroke; stroke: var(--paper); stroke-width: 3.5; stroke-linejoin: round;
+}
+.zmap__lbl { font-size: 23px; }
+.zmap__cnt { font-size: 19px; font-weight: 600; fill: var(--muted); }
+.zmap__zone.is-on .zmap__lbl,
+.zmap__zone.is-on .zmap__cnt { fill: #fff; stroke: var(--brand-900); }
+
+.zmap__offs { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-block: .6rem; }
+.zmap__offs-h { flex: 1 0 100%; font-size: .74rem; color: var(--muted); }
+.zmap__off {
+  padding: .22rem .6rem; font: inherit; font-size: .8rem; cursor: pointer;
+  background: var(--paper); color: var(--ink);
+  border: 1px dashed var(--line); border-radius: var(--radius-pill);
+}
+.zmap__off:hover:not(:disabled) { border-color: var(--gold-500); }
+.zmap__off.is-on { background: var(--brand-800); border-style: solid; border-color: var(--brand-900); color: #fff; }
+.zmap__off:disabled { opacity: .45; cursor: default; }
+.zmap__credit { margin-block-start: .35rem; font-size: .7rem; }
+.zmap__credit a { color: inherit; }
 
 .zmap__legend {
   display: flex; align-items: center; gap: .5rem; flex-wrap: wrap;

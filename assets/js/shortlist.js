@@ -131,8 +131,23 @@ window.DARAK_SHORTLIST = (function () {
 
   /** Rows of the table, each knowing how to read a unit and whether a high
       or a low number wins. `best: 0` means the row is not a competition. */
+  /** Was this value read out of the advert rather than confirmed? */
+  function said(p, field) {
+    return !!(p.said && p.said.indexOf(field) > -1);
+  }
+
   function ROWS() {
     const lk = DARAK.lk, D = DARAK.data();
+    /* The "~" suffix carries "from the advert" through get() without a
+       second lookup, and is stripped here. It cannot collide with an id:
+       every id in those three lookups is lower-case letters and _. */
+    const pick = function (v, list) {
+      if (v === null) return '—';
+      const loose = v.slice(-1) === '~';
+      const id = loose ? v.slice(0, -1) : v;
+      const label = DARAK.label(DARAK.data()[list], id) || id;
+      return loose ? label + ' (' + I18N.t('from_advert') + ')' : label;
+    };
     return [
       { key: 'price',  label: I18N.t('price'),
         get: function (p) { return DARAK.priceOf(p); },
@@ -161,6 +176,24 @@ window.DARAK_SHORTLIST = (function () {
       { key: 'fin',    label: I18N.t('finishing'),
         get: function (p) { return p.finishing || null; },
         show: function (v) { return v === null ? '—' : (DARAK.label(D.finishings, v) || v); },
+        best: 0 },
+      /* The three recorded since December 2026. best: 0 -- there is no
+         winning view. A garden beats a street for one buyer and the other
+         way round for somebody who wants the quiet side, and ranking them
+         would be the table inventing an opinion. A value read out of the
+         advert rather than confirmed is marked, as it is on the unit page:
+         a column of bare words would hide which ones anybody checked. */
+      { key: 'view',   label: I18N.t('the_view'),
+        get: function (p) { return p.view ? p.view + (said(p, 'view') ? '~' : '') : null; },
+        show: function (v) { return pick(v, 'views'); },
+        best: 0 },
+      { key: 'aspect', label: I18N.t('the_aspect'),
+        get: function (p) { return p.aspect ? p.aspect + (said(p, 'aspect') ? '~' : '') : null; },
+        show: function (v) { return pick(v, 'aspects'); },
+        best: 0 },
+      { key: 'furn',   label: I18N.t('the_furnished'),
+        get: function (p) { return p.furnished ? p.furnished + (said(p, 'furnished') ? '~' : '') : null; },
+        show: function (v) { return pick(v, 'furnishings'); },
         best: 0 },
       { key: 'phase',  label: I18N.t('phase'),
         get: function (p) { return p.phase || null; },
