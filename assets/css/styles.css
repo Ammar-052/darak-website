@@ -1646,6 +1646,18 @@ input[type="range"] { width: 100%; accent-color: var(--brand-600); }
 .zmap__credit { margin-block-start: .35rem; font-size: .7rem; }
 .zmap__credit a { color: inherit; }
 
+/* ---- the group map on a unit page ------------------------------------ */
+.umap { margin-block-end: 1rem; }
+.umap svg { display: block; width: 100%; height: auto; }
+.umap__other { fill: var(--paper); stroke: var(--line); stroke-width: 1.5; opacity: .75; }
+.umap__here  { fill: var(--gold-400); stroke: var(--gold-700); stroke-width: 3; }
+.umap__lbl {
+  text-anchor: middle; font-weight: 700; font-size: 26px; fill: var(--brand-900);
+  paint-order: stroke; stroke: var(--paper); stroke-width: 4; stroke-linejoin: round;
+}
+.umap__cap { margin-block-start: .45rem; line-height: 1.7; }
+.umap__cap a { color: inherit; }
+
 .zmap__legend {
   display: flex; align-items: center; gap: .5rem; flex-wrap: wrap;
   margin-block-start: .6rem; font-size: .72rem; color: var(--muted);

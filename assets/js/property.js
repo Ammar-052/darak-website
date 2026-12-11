@@ -148,6 +148,53 @@
     return '<div class="specbar">' + cells.join('') + '</div>';
   }
 
+  /* --------------------------- where it is -----------------------------
+     The same OpenStreetMap outlines the catalogue map uses (geo.js), with
+     this unit's group picked out. A buyer reading "B10" on a listing has
+     no idea whether that is beside the golf course or out on the eastern
+     edge; this answers that in one glance, and it costs nothing extra
+     because the coordinates are already on the page.
+
+     It shows the GROUP, not the unit. Darak does not publish the exact
+     address before a viewing is arranged, and drawing a pin at the centre
+     of a group would look like precision we are not offering. The caption
+     says which it is. */
+  function groupMap(p) {
+    const G = window.DARAK_GEO;
+    if (!G || !p.phase) return '';
+    const mine = G.get(p.phase);
+    if (!mine || mine.kind !== 'zone') return '';     // B6, B11: no outline
+
+    const box = G.BOX;
+    const ctx = ['OUTLINE', 'GOLF', 'GOLFVIL', 'SPINE']
+      .filter(id => G.get(id))
+      .map(id => G.get(id).d.map(d =>
+        '<path class="zmap__ctx zmap__ctx--' + id.toLowerCase() + '" d="' + d + '"/>').join(''))
+      .join('');
+
+    const others = G.drawable().filter(id => id !== p.phase)
+      .map(id => G.get(id).d.map(d => '<path class="umap__other" d="' + d + '"/>').join(''))
+      .join('');
+
+    const here = mine.d.map(d => '<path class="umap__here" d="' + d + '"/>').join('') +
+      '<text class="umap__lbl" x="' + mine.at[0].toFixed(1) + '" y="' + mine.at[1].toFixed(1) + '">' +
+      esc(p.phase) + '</text>';
+
+    const name = DARAK.label(DARAK.data().phases, p.phase) || p.phase;
+
+    return '<div class="umap">' +
+      '<svg viewBox="0 0 ' + box.w + ' ' + box.h + '" role="img" aria-label="' +
+        esc((I18N.lang === 'ar' ? 'موقع ' : 'Where ') + name +
+            (I18N.lang === 'ar' ? ' داخل مدينتي' : ' sits inside Madinaty')) + '">' +
+        ctx + others + here +
+      '</svg>' +
+      '<p class="u-small u-muted umap__cap">' + esc(I18N.lang === 'ar'
+        ? name + ' داخل مدينتي. الخريطة بتوري المجموعة، مش مكان الوحدة نفسها.'
+        : name + ' within Madinaty. The map shows the group, not the unit itself.') +
+      ' \u00b7 \u00a9 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></p>' +
+      '</div>';
+  }
+
   /* ------------------- view, aspect and furnishing ---------------------
      Three fields Darak started recording in December 2026. The honest part
      is the small print: where the value was read out of the advert's own
@@ -654,6 +701,7 @@
           (amenities ? '<section class="dblock"><h2>' + (I18N.lang === 'ar' ? 'المميزات' : 'Features') +
                        '</h2><div class="amenity-grid">' + amenities + '</div></section>' : '') +
           '<section class="dblock"><h2>' + (I18N.lang === 'ar' ? 'الموقع' : 'Location') + '</h2>' +
+            groupMap(p) +
             '<div class="mapwrap"><div class="map-placeholder">' +
               DARAK.icon('pin') +
               '<p class="u-mb0">' + esc(DARAK.locationLine(p)) + '<br>' +
