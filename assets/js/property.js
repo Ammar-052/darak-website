@@ -668,6 +668,76 @@
     el.textContent = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }, null, 2);
   }
 
+  /* ---------------------- when the flat has gone -----------------------
+     A sold unit drops out of the catalogue, but its page stays reachable:
+     people bookmark a flat, WhatsApp the link to a spouse, and come back
+     to it a fortnight later. Turning that into a dead page would be the
+     rudest possible answer.
+
+     So the page stays, and says plainly at the top that it is gone,
+     before the price and before the enquiry form -- which is the order
+     somebody reads in. Then it offers the nearest three things Darak
+     actually has, because the person reading this still wants a flat;
+     they just cannot have this one.
+
+     This is the public half of the same problem the desk page watches
+     from the other side. A unit sold and still advertised costs twice:
+     the advert, and the buyer who rings about something that is gone.
+     The desk stops Darak paying for it; this stops the caller wasting
+     their afternoon on it. */
+  function goneNotice(p) {
+    if (DARAK.isOpen(p)) return '';
+    const D = DARAK.data();
+    const what = DARAK.label(D.statuses, DARAK.statusOf(p));
+    const when = p.closed_on ? I18N.date(p.closed_on) : '';
+
+    /* The nearest alternatives: same purpose, same area of Madinaty,
+       same sort of place. Widen to the whole city rather than show
+       nothing -- an empty "similar units" block is worse than a loose
+       match, because it reads as "we have nothing". */
+    let near = DARAK.search({
+      group: (DARAK.lk.purpose(p.purpose) || {}).group,
+      zones: p.phase ? [p.phase] : undefined,
+      type: p.type ? [p.type] : undefined
+    }).filter(x => x.code !== p.code);
+    if (near.length < 3) {
+      near = DARAK.search({ group: (DARAK.lk.purpose(p.purpose) || {}).group,
+                            city: p.city })
+        .filter(x => x.code !== p.code);
+    }
+
+    /* Closest on size, so "similar" means something measurable rather
+       than "the three the sort happened to put first". */
+    if (p.area) {
+      near = near.slice().sort((a, b) =>
+        Math.abs((a.area || 0) - p.area) - Math.abs((b.area || 0) - p.area));
+    }
+    near = near.slice(0, 3);
+
+    return '<div class="gone">' +
+      '<p class="gone__head">' + DARAK.icon('clock') + ' <b>' +
+        esc(I18N.lang === 'ar'
+          ? 'الوحدة دي ' + what + (when ? ' يوم ' + when : '')
+          : 'This one is ' + String(what).toLowerCase() + (when ? ' — ' + when : '')) +
+      '</b></p>' +
+      '<p class="u-small">' + esc(I18N.lang === 'ar'
+        ? 'سيبنا الصفحة شغالة عشان اللي حافظ اللينك يلاقيها، بس الوحدة مش متاحة للبيع أو الإيجار دلوقتي.'
+        : 'The page is still here so a saved link still works, but the unit is no longer available.') +
+      '</p>' +
+      (near.length
+        ? '<div class="gone__near">' +
+            '<p class="u-small u-mb0"><b>' + esc(I18N.lang === 'ar'
+              ? 'أقرب حاجة عندنا دلوقتي:' : 'The closest we have now:') + '</b></p>' +
+            near.map(x =>
+              '<a class="gone__card" href="' + DARAK.propertyUrl(x) + '">' +
+                '<b>' + esc(DARAK.unitTitle(x)) + '</b>' +
+                '<span class="u-small u-muted">' + esc(DARAK.locationLine(x)) + '</span>' +
+              '</a>').join('') +
+          '</div>'
+        : '') +
+    '</div>';
+  }
+
   function renderUnit(p) {
     const D = DARAK.data();
     const title = DARAK.unitTitle(p);
@@ -697,6 +767,7 @@
       '<div class="detail">' +
         '<div>' +
           gallery(p) +
+          goneNotice(p) +
           '<div class="dtitle">' +
             '<div class="dtitle__badges">' +
               '<span class="' + DARAK.purposeBadgeClass(p.purpose) + '">' + esc(DARAK.label(D.purposes, p.purpose)) + '</span>' +

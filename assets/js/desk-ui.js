@@ -28,15 +28,24 @@
   const esc = s => DARAK.esc(s);
   const n = v => I18N.num(v);
 
-  /* A listing, small, with the one number this panel is about. */
+  /* A listing, small, with the one number this panel is about -- and the
+     way to act on it. Every row in an alert panel needs the same next
+     step, "go and change this listing", so the link to the editor is on
+     the row rather than somewhere the reader has to go and find. An
+     alert you cannot act on from where you read it is a nag. */
   function chip(p, extra) {
-    return '<a class="dchip" href="' + DARAK.propertyUrl(p) + '">' +
-      '<b>' + esc(DARAK.unitTitle(p)) + '</b>' +
-      '<span class="dchip__meta u-small u-muted">' +
-        I18N.t('code') + ' ' + p.code +
-        (p.agent ? ' · ' + esc(p.agent) : '') +
-        (extra ? ' · ' + extra : '') +
-      '</span></a>';
+    return '<div class="dchip">' +
+      '<a class="dchip__go" href="' + DARAK.propertyUrl(p) + '">' +
+        '<b>' + esc(DARAK.unitTitle(p)) + '</b>' +
+        '<span class="dchip__meta u-small u-muted">' +
+          I18N.t('code') + ' ' + p.code +
+          (p.agent ? ' · ' + esc(p.agent) : '') +
+          (extra ? ' · ' + extra : '') +
+        '</span>' +
+      '</a>' +
+      '<a class="btn btn--sm btn--ghost dchip__fix" href="admin.html?edit=' +
+        encodeURIComponent(p.code) + '">' + esc(t('عدّلها', 'Fix')) + '</a>' +
+    '</div>';
   }
 
   /* A panel that stays shut until you want it, so five alerts do not

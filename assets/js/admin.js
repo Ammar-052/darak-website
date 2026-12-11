@@ -260,6 +260,40 @@
     renderShots();
     renderQueue();
     showMoneyFields();
+    renderScore(p);
+  }
+
+  /* ------------------- how good is this advert, now --------------------
+     The same score the desk page reports, shown while the advert is being
+     written rather than in a report a week later. That is the whole
+     point: a list of 556 badly written adverts is a chore nobody will
+     ever finish, and a number that moves while you type is a thing people
+     fix without being asked.
+
+     It scores the DRAFT -- the object that would be saved this second --
+     so adding a photograph or filling in the floor moves it immediately.
+  ------------------------------------------------------------------- */
+  function renderScore(p) {
+    const host = $('[data-score]');
+    if (!host || !window.DARAK_DESK) return;
+    const q = window.DARAK_DESK.quality(p);
+    const g = window.DARAK_DESK.grade(q.score);
+
+    host.innerHTML =
+      '<div class="ascore">' +
+        '<span class="qpip qpip--' + g.key + ' ascore__pip">' + I18N.num(q.score) + '</span>' +
+        '<div>' +
+          '<b>' + DARAK.esc(t('جودة الإعلان: ' + g.ar, 'Advert quality: ' + g.en)) + '</b>' +
+          (q.faults.length
+            ? '<ul class="ascore__list u-small">' +
+                q.faults.map(f => '<li>' + DARAK.esc(f) + '</li>').join('') +
+              '</ul>'
+            : '<p class="u-small u-mb0">' +
+                DARAK.esc(t('مفيش حاجة ناقصة. الإعلان ده هيتقرا كويس على الموبايل.',
+                            'Nothing missing. This one will read well on a phone.')) +
+              '</p>') +
+        '</div>' +
+      '</div>';
   }
 
   function showMoneyFields() {
@@ -463,6 +497,28 @@
     ).slice(0, 8);
   }
 
+  /* ------------------- admin.html?edit=<code> --------------------------
+     The desk page lists adverts that need acting on -- sold and still
+     being paid for, lapsing in two days -- and the action for every one
+     of them is "edit that listing". Without this, acting on an alert
+     meant reading a code off one page, opening another, and typing the
+     code into a search box, which is enough friction that "mark it sold
+     the day it sells" would not happen, and the alerts would be a list
+     nobody worked through.
+
+     Runs after the gate, so a link cannot be used to see a listing
+     without signing in first -- it lands on the passcode like any other
+     visit, and opens the right listing once you are through. */
+  function openFromLink() {
+    const code = DARAK.params().get('edit');
+    if (!code) return;
+    const p = DARAK.data().properties.find(x => String(x.code) === String(code));
+    if (!p) return;
+    pickForEdit(p);
+    const note = $('[data-editing]');
+    if (note) note.scrollIntoView({ block: 'center' });
+  }
+
   function pickForEdit(p) {
     editing = String(p.code);
     const d = blank();
@@ -662,6 +718,8 @@
         download('extras.js', buildFile());
       }
     });
+
+    openFromLink();
   }
 
   /* ======================= THE DOOR ===================================
