@@ -48,10 +48,9 @@
     '</div>';
   }
 
-  /* A panel that stays shut until you want it, so five alerts do not
-     become five walls of listings. The count is in the summary, which is
-     the bit somebody reads at a glance. */
-  function panel(tone, title, items, line) {
+  /* The listings behind a count, shut until you want them, so five alerts
+     do not become five walls of flats. */
+  function drawer(tone, title, items, line) {
     if (!items.length) return '';
     return '<details class="dpanel dpanel--' + tone + '">' +
       '<summary><b>' + n(items.length) + '</b> ' + esc(title) + '</summary>' +
@@ -65,62 +64,121 @@
       '</div></details>';
   }
 
-  function allWell(msg) {
-    return '<p class="dwell">' + esc(msg) + '</p>';
+  /* ----------------------- THE CHECKLIST TABLE -------------------------
+     Every check gets a row, ALWAYS, including the ones that come back
+     zero. Hiding a clean check saves a line and costs the only thing this
+     panel is for: knowing it was looked at.
+
+     A heading with nothing under it cannot be read. Is it clean? Still
+     loading? Broken? Ammar should not have to guess which, and a person
+     who has to guess stops trusting the page -- at which point every
+     other number on it is wasted work too. A row saying 0 is an answer.
+     Blank space is not.
+
+     The same reason the count column never goes blank: "—" with a reason
+     beside it when something genuinely cannot be computed, never an empty
+     cell and never a 0 standing in for "we do not know".
+  ------------------------------------------------------------------- */
+  function checklist(checks) {
+    const head = [t('اللي اتشاف', 'What was checked'),
+                  t('كام', 'How many'),
+                  t('الحال', 'Where it stands')];
+
+    const rows = checks.map(function (c) {
+      const off  = c.off === true;                 // cannot be computed
+      const many = off ? null : c.items.length;
+      const tone = off ? 'na' : (many ? c.tone : 'good');
+      const say  = off ? esc(t(c.offAr, c.offEn))
+                 : many ? esc(t('محتاجة تتعمل', 'needs doing'))
+                        : esc(t('سليم', 'clear'));
+      return '<tr class="dcheck--' + tone + '">' +
+        '<th scope="row">' + esc(t(c.ar, c.en)) +
+          '<span class="dcheck__why u-small u-muted">' +
+            esc(t(c.whyAr, c.whyEn)) + '</span></th>' +
+        '<td class="dcheck__n">' + (off ? '—' : n(many)) + '</td>' +
+        '<td><span class="qpip qpip--' + tone + '">' + say + '</span></td>' +
+      '</tr>';
+    }).join('');
+
+    return '<div class="dtable-wrap"><table class="dtable dcheck">' +
+      '<thead><tr>' + head.map(h => '<th scope="col">' + esc(h) + '</th>').join('') +
+      '</tr></thead><tbody>' + rows + '</tbody></table></div>';
   }
 
   /* ======================================================================
      1. MONEY GOING OUT FOR NOTHING
   ====================================================================== */
   function renderMoney() {
-    const m = DESK().money();
-    let out = '';
+    const m  = DESK().money();
+    const D  = DARAK.data();
+    const on = DESK().VIEWS.on();
 
-    out += panel('bad',
-      t('وحدة مدفوع عليها إعلان وهي مش معروضة أصلاً',
-        'paid for, and not actually for sale'),
-      m.wasted,
-      p => chip(p, esc(DARAK.label(DARAK.data().statuses, DARAK.statusOf(p))) +
-                   ' · ' + esc(DARAK.label(DARAK.data().tiers, DARAK.tierNow(p)))));
+    const checks = [
+      {
+        tone: 'bad', items: m.wasted,
+        ar: 'مدفوع عليها إعلان وهي مش معروضة',
+        en: 'Paid for, and not actually for sale',
+        whyAr: 'بتكلّف مرتين: الترقية، والمشتري اللي بيتصل على شقة اتباعت',
+        whyEn: 'Costs twice — the upgrade, and the buyer who rings about a flat that has gone',
+        line: p => chip(p, esc(DARAK.label(D.statuses, DARAK.statusOf(p))) +
+                           ' · ' + esc(DARAK.label(D.tiers, DARAK.tierNow(p))))
+      },
+      {
+        tone: 'bad', items: m.stillListed,
+        ar: 'مقفولة من غير تاريخ قفل',
+        en: 'Closed, but with no closing date',
+        whyAr: 'من غير تاريخ مش بتظهر في حساب الأسبوع ولا الشهر',
+        whyEn: 'With no date they vanish from every weekly and monthly figure',
+        line: p => chip(p, '')
+      },
+      {
+        tone: 'warn', items: m.noEnd,
+        ar: 'إعلان مدفوع من غير تاريخ نهاية',
+        en: 'Paid adverts with no end date',
+        whyAr: 'محدش عارف الترقية دي بتقف إمتى، ولا بندفع عليها لحد إمتى',
+        whyEn: 'Nobody knows when these stop running, or stop costing',
+        line: p => chip(p, esc(DARAK.label(D.tiers, DARAK.tierNow(p))))
+      },
+      {
+        tone: 'warn', items: m.soon,
+        ar: 'إعلان مدفوع هيخلص خلال ٣ أيام',
+        en: 'Paid adverts lapsing within three days',
+        whyAr: 'جدّدها أو سيبها تقف — بس بقرار، مش بالغفلة',
+        whyEn: 'Renew or let it lapse — but decide, rather than find out later',
+        line: function (p) {
+          const left = DARAK.tierDaysLeft(p);
+          return chip(p, left === 0
+            ? t('آخر يوم النهارده', 'last day is today')
+            : t('باقي ' + n(left) + ' يوم', n(left) + ' days left'));
+        }
+      },
+      {
+        tone: 'warn', items: m.quiet, off: !on,
+        ar: 'مدفوع بقاله أسبوع والمشاهدات أقل من ١٠',
+        en: 'Paid a week or more, still under 10 views',
+        whyAr: 'إعلان مدفوع محدش بيفتحه يبقى فلوس بتتحرق',
+        whyEn: 'A paid advert nobody opens is money burning',
+        offAr: 'العدّاد مش شغال', offEn: 'counter not running',
+        line: p => chip(p, n((DESK().VIEWS.get(p.code) || {}).total) +
+                           t(' مشاهدة', ' views'))
+      }
+    ];
 
-    out += panel('bad',
-      t('وحدة مقفولة من غير تاريخ قفل',
-        'closed, but with no date — they vanish from every weekly and monthly figure'),
-      m.stillListed, p => chip(p, ''));
+    let out = checklist(checks);
 
-    out += panel('warn',
-      t('إعلان مدفوع من غير تاريخ نهاية',
-        'paid adverts with no end date — nobody knows when these stop costing'),
-      m.noEnd,
-      p => chip(p, esc(DARAK.label(DARAK.data().tiers, DARAK.tierNow(p)))));
+    /* The listings sit under the table, in the same order as its rows, so
+       the eye goes count -> list without hunting. */
+    checks.forEach(function (c) {
+      if (c.off) return;
+      out += drawer(c.tone, t(c.ar, c.en), c.items, c.line);
+    });
 
-    out += panel('warn',
-      t('إعلان مدفوع هيخلص خلال ٣ أيام',
-        'paid adverts lapsing within three days'),
-      m.soon,
-      function (p) {
-        const left = DARAK.tierDaysLeft(p);
-        return chip(p, left === 0
-          ? t('آخر يوم النهارده', 'last day is today')
-          : t('باقي ' + n(left) + ' يوم', n(left) + ' days left'));
-      });
-
-    if (DESK().VIEWS.on()) {
-      out += panel('warn',
-        t('إعلان مدفوع بقاله أسبوع والمشاهدات أقل من ١٠',
-          'paid for a week or more and still under 10 views'),
-        m.quiet,
-        p => chip(p, n(DESK().VIEWS.get(p.code).total) + t(' مشاهدة', ' views')));
-    }
-
-    if (!out) {
-      out = allWell(m.paidNow.length
-        ? t('مفيش فلوس بتضيع. ' + n(m.paidNow.length) +
-            ' إعلان مدفوع شغال، كلهم بتاريخ نهاية وكلهم لوحدات معروضة.',
-            'Nothing is being wasted. All ' + n(m.paidNow.length) +
-            ' paid adverts are running, dated, and on units that are actually for sale.')
-        : t('مفيش إعلانات مدفوعة دلوقتي.', 'No paid adverts are running at the moment.'));
-    }
+    out += '<p class="u-small u-muted">' + esc(
+      m.paidNow.length
+        ? t(n(m.paidNow.length) + ' إعلان مدفوع شغال دلوقتي.',
+            n(m.paidNow.length) + ' paid adverts are running right now.')
+        : t('مفيش إعلانات مدفوعة شغالة دلوقتي.',
+            'No paid adverts are running at the moment.')) + '</p>';
     return out;
   }
 
@@ -154,6 +212,9 @@
   function renderTeam() {
     const rows = DESK().team();
     const views = DESK().VIEWS.on();
+    /* The widest bar is the busiest agent, so the column reads as a
+       ranking at a glance without anybody comparing ten numbers. */
+    const top = rows.reduce((mx, r) => Math.max(mx, r.total), 0) || 1;
 
     const head = [
       t('الفريق', 'Who'),
@@ -180,7 +241,8 @@
         '<td>' + n(r.premium) + '</td>',
         '<td>' + n(r.paidMonth) + '</td>',
         '<td>' + n(r.soldMonth) + '</td>',
-        '<td>' + n(r.total) + '</td>',
+        '<td class="dbarcell">' + n(r.total) +
+          '<i class="dbar" style="width:' + Math.round(r.total / top * 100) + '%"></i></td>',
         '<td><span class="qpip qpip--' + g.key + '">' + n(r.quality) + '</span> ' +
           '<span class="u-small u-muted">' + esc(t(g.ar, g.en)) + '</span></td>'
       ];
@@ -208,16 +270,60 @@
     unknown: { ar: 'بدري',         en: 'Too early',   tone: 'na'   }
   };
 
+  /* One head, two callers: with view counts and without. */
+  function worthTable(body) {
+    return '<div class="dtable-wrap"><table class="dtable">' +
+      '<thead><tr>' + [
+        t('الوحدة', 'Unit'), t('المستوى', 'Tier'), t('يوم', 'Days'),
+        t('مشاهدات', 'Views'), t('في اليوم', 'Per day'),
+        t('باقي', 'Left'), t('الحكم', 'Verdict')
+      ].map(h => '<th scope="col">' + esc(h) + '</th>').join('') +
+      '</tr></thead><tbody>' + body + '</tbody></table></div>';
+  }
+
   function renderWorth() {
     const w = DESK().worth();
     const V = DESK().VIEWS;
 
+    /* No view counter yet. The VERDICT stays unknown -- that part really
+       is unknowable and inventing it would have somebody cancel an upgrade
+       that was working. But everything else about each paid advert is
+       known right now: which unit, which tier, how long it has been
+       running, how many days are left. So the table is drawn with those
+       filled in and the two view columns honestly empty, rather than
+       replaced by a paragraph. A table with a gap in it shows the shape of
+       what is missing; a paragraph shows nothing at all. */
     if (!w) {
+      const paid = DESK().money().paidNow;
+      if (!paid.length) {
+        return allWell(t('مفيش إعلانات مدفوعة شغالة دلوقتي.',
+                         'No paid adverts are running at the moment.'));
+      }
+      const body = paid.map(function (p) {
+        const left = DARAK.tierDaysLeft(p);
+        const days = DESK().daysBetween(DARAK.tierFrom(p), DESK().periods().today);
+        return '<tr>' +
+          '<th scope="row"><a href="' + DARAK.propertyUrl(p) + '">' +
+            esc(DARAK.unitTitle(p)) + '</a></th>' +
+          '<td>' + esc(DARAK.label(DARAK.data().tiers, DARAK.tierNow(p))) + '</td>' +
+          '<td>' + (days === null ? '—' : n(days)) + '</td>' +
+          '<td class="u-muted">—</td>' +
+          '<td class="u-muted">—</td>' +
+          '<td>' + (left === null
+            ? '<span class="u-small u-muted">' + esc(t('بلا تاريخ', 'no date')) + '</span>'
+            : n(left)) + '</td>' +
+          '<td><span class="qpip qpip--na">' + esc(t('مش معروف', 'not known')) +
+            '</span></td>' +
+        '</tr>';
+      }).join('');
+
       return '<p class="dnote">' + esc(V.note || t(
-        'عدّاد المشاهدات لسه مش شغال.', 'The view counter is not running yet.')) +
-        '</p><p class="u-small u-muted">' + esc(t(
-          'من غير العدّاد مفيش طريقة أمينة نقول بيها إن الإعلان المدفوع جاب نتيجة ولا لأ. الصفحة بتفضل ساكتة بدل ما تخمّن.',
-          'Without it there is no honest way to say whether a paid advert worked, so this stays quiet rather than guessing.')) +
+          'عدّاد المشاهدات لسه مش شغال، فعمودين المشاهدات فاضيين.',
+          'The view counter is not running yet, so the two view columns are empty.')) +
+        '</p>' + worthTable(body) +
+        '<p class="u-small u-muted">' + esc(t(
+          'الباقي كله معروف دلوقتي. المشاهدات هي اللي ناقصة، ومن غيرها مفيش طريقة أمينة نقول بيها إن الإعلان جاب نتيجة ولا لأ — فمكتوب «مش معروف»، مش صفر.',
+          'Everything else is known today. Views are what is missing, and without them there is no honest way to say whether an advert worked — so it reads "not known", not zero.')) +
         '</p>';
     }
 
@@ -243,13 +349,7 @@
       '</tr>';
     }).join('');
 
-    return '<div class="dtable-wrap"><table class="dtable">' +
-      '<thead><tr>' + [
-        t('الوحدة', 'Unit'), t('المستوى', 'Tier'), t('يوم', 'Days'),
-        t('مشاهدات', 'Views'), t('في اليوم', 'Per day'),
-        t('باقي', 'Left'), t('الحكم', 'Verdict')
-      ].map(h => '<th scope="col">' + esc(h) + '</th>').join('') +
-      '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
+    return worthTable(rows) +
       '<p class="u-small u-muted">' + esc(
         base === null
           ? t('لسه مفيش إعلان عادي بمشاهدات نقارن بيه.',

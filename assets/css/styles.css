@@ -1646,6 +1646,27 @@ html[dir="rtl"] .zmap__ramp { background: linear-gradient(to left, rgba(201,153,
 
 .zmap__legend-cap { flex: 1 0 100%; color: var(--muted); opacity: .85; }
 
+/* ---- the checklist table ---------------------------------------------
+   Every check is a row even when it is clean, so a quiet panel reads as
+   "looked at, nothing to do" rather than as a blank the reader has to
+   interpret. The count column is the one the eye lands on, so it is
+   wide, right-aligned in LTR terms and never empty. */
+.dcheck th[scope="row"] { font-weight: 600; line-height: 1.35; }
+.dcheck__why { display: block; font-weight: 400; margin-block-start: .1rem; }
+.dcheck__n { font-variant-numeric: tabular-nums; font-size: 1.05rem; font-weight: 700; }
+.dcheck--good .dcheck__n { color: var(--muted); font-weight: 600; }
+.dcheck--bad  .dcheck__n { color: var(--bad); }
+.dcheck--warn .dcheck__n { color: var(--gold-700); }
+.dcheck--na   .dcheck__n { color: var(--muted); }
+.dcheck tbody tr { border-block-start: 1px solid var(--line); }
+
+/* ---- the volume bar inside the Total column -------------------------- */
+.dbarcell { position: relative; font-variant-numeric: tabular-nums; }
+.dbar {
+  display: block; height: 3px; margin-block-start: .2rem; min-width: 2px;
+  border-radius: 2px; background: var(--gold-400);
+}
+
 /* ---- the live advert score in the editor ---------------------------- */
 .ascore {
   display: flex; gap: .7rem; align-items: flex-start;

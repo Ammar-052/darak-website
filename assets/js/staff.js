@@ -692,40 +692,17 @@
      being scrolled.
      ------------------------------------------------------------------ */
 
-  function agents() {
-    const props = DARAK.data().properties || [];
-    const by = {};
-    props.forEach(function (p) {
-      const name = p.agent || (ar() ? 'غير محدّد' : 'unassigned');
-      const a = by[name] || (by[name] = { n: 0, priced: 0, photos: 0 });
-      a.n++;
-      if (DARAK.priceOf(p) !== null) a.priced++;
-      a.photos += DARAK.photoTotal(p);
-    });
+  /* The agent bar chart used to live here. It showed each consultant's
+     advert count and what percentage of their adverts carried a price.
 
-    const rows = Object.keys(by).map(function (k) {
-      return { name: k, a: by[k] };
-    }).sort(function (x, y) { return y.a.n - x.a.n; });
+     Both are now columns in the desk's own team table, which also has
+     today, this week, this month, paid, Premium and closed -- the things
+     somebody actually acts on. Two tables of agent counts on one page
+     made the reader compare them instead of reading either.
 
-    if (!rows.length) return '';
-    const most = rows[0].a.n;
-
-    return '<div class="book">' + rows.map(function (r) {
-      const pct = Math.round(r.a.n / most * 100);
-      /* How many of their adverts carry a price. An agent at 60% is not
-         lazy -- instalment listings legitimately have none -- but a whole
-         column of blanks is worth a conversation. */
-      const priced = Math.round(r.a.priced / r.a.n * 100);
-      return '' +
-        '<div class="book__row">' +
-          '<span class="book__name">' + DARAK.esc(r.name) + '</span>' +
-          '<span class="book__bar"><i style="width:' + pct + '%"></i></span>' +
-          '<span class="book__n">' + I18N.num(r.a.n) + '</span>' +
-          '<span class="book__pct u-small u-muted">' +
-            I18N.num(priced) + (ar() ? '٪ بسعر' : '% priced') + '</span>' +
-        '</div>';
-    }).join('') + '</div>';
-  }
+     The percentage column went and is not coming back. Every consultant
+     sat between 97% and 100%, so it separated nobody, and a column that
+     never varies is a column that teaches the eye to skip the table. */
 
   /* One listener for the whole queue: the cards are redrawn constantly and
      per-button listeners would leak with them. */
@@ -802,11 +779,33 @@
       $('#staff-queue').innerHTML = queueList();
       $('#staff-leads').innerHTML = leadsList();
       $('#staff-diary').innerHTML = diary();
-      $('#staff-book').innerHTML = agents();
 
       /* The desk draws itself: it has its own re-render for when the view
-         counts arrive from Supabase, and its own language listener. */
-      if (window.DARAK_DESK_UI) window.DARAK_DESK_UI.start();
+         counts arrive from Supabase, and its own language listener.
+
+         This used to be `if (window.DARAK_DESK_UI)` and nothing else, and
+         desk-ui.js was loaded AFTER this file -- so at the moment draw()
+         ran the object did not exist yet, the test quietly failed, and
+         five sections of the page rendered as headings with nothing under
+         them. Nobody saw an error, because there was none to see.
+
+         Script order is fixed in staff.html. The guard stays, because the
+         page should still work if the file is ever dropped, but it now
+         SAYS so instead of swallowing it. A dependency that goes missing
+         in silence is worse than one that breaks loudly: loud gets fixed
+         the same hour, silent ships. */
+      if (window.DARAK_DESK_UI) {
+        window.DARAK_DESK_UI.start();
+      } else {
+        const host = $('#desk-money');
+        if (host) {
+          host.innerHTML = '<p class="dnote">' + DARAK.esc(ar()
+            ? 'لوحة المكتب مش محمّلة (desk-ui.js). الأرقام مش ناقصة — هي مش اتحسبت أصلاً.'
+            : 'The desk did not load (desk-ui.js). These figures are not missing, they were never calculated.')
+            + '</p>';
+        }
+        if (window.console) console.error('[darak] DARAK_DESK_UI missing — desk-ui.js must load before staff.js');
+      }
       wireQueue();
       wireLeads();
       wireFind();

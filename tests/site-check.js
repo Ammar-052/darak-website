@@ -36,12 +36,18 @@
     /* Empty for a visitor who has saved nothing, which is the state it is
        almost always in -- and the state most likely to render badly. */
     'saved.html',
+    /* Twice: once as a visitor, who should meet the gate, and once signed
+       in, which is the only way the desk behind it is ever looked at. The
+       empty-desk bug lived in the signed-in half for a day because nothing
+       automated had ever been through the door. */
     'staff.html',
+    'staff.html#signedin',
     /* The publishing tool. Gated now, so what this checks is usually the
        passcode gate rather than the form -- which is the state almost
        every visitor who reaches it will see, and was the one page nobody
        was checking at all. */
     'admin.html',
+    'admin.html#signedin',
     '404.html'
   ];
 
@@ -128,6 +134,72 @@
       out.push({
         what: 'text drawn at ' + px.toFixed(1) + 'px, too small to read',
         where: describe(t) + ' "' + (t.textContent || '').trim().slice(0, 20) + '"'
+      });
+    });
+    return out;
+  });
+
+  /* ----------------------------------------------------------------------
+     A HEADING WITH NOTHING UNDER IT
+
+     This exists because of a bug that shipped. Five sections of the staff
+     desk rendered as headings with empty space beneath them, on the live
+     site, for a day. Every check passed. The unit arithmetic was right,
+     every panel drew correctly when called, and 2,889 filter tests were
+     green -- because all of them called the functions directly, and the
+     page never called them at all. desk-ui.js was loaded AFTER the file
+     that used it, so `if (window.DARAK_DESK_UI)` was false at the moment
+     it mattered, and a silent guard swallowed it.
+
+     The lesson is not "check the load order". It is that testing a part
+     through its own front door proves the part works and proves nothing
+     about the page. So this check asks the only question the user asks:
+     I can see a heading -- is there anything under it?
+
+     An empty container is not always wrong. A list of today's viewings is
+     legitimately empty on a quiet morning. What is never right is empty
+     SPACE: if there is nothing to show, the page has to say so. So the
+     rule is about the container being empty, not about the count being
+     zero, and the fix is always a sentence or a row, never a blank.
+     ------------------------------------------------------------------- */
+  CHECKS.push(function containerNeverFilled(win) {
+    const out = [];
+    /* Containers the markup has promised a script will fill, marked
+       data-must-fill. An empty one means the script did not run, did not
+       finish, or ran before the thing it needed existed.
+
+       This exists because of a bug that shipped. Five sections of the
+       staff desk rendered as headings with empty space under them, live,
+       for a day. Every check was green: the arithmetic was right, every
+       panel drew correctly when called, and 2,889 filter tests passed --
+       all of them calling the functions directly, while the page never
+       called them at all, because desk-ui.js loaded AFTER the file that
+       used it and a silent `if (window.DARAK_DESK_UI)` swallowed it.
+       Testing a part through its own front door proves the part works and
+       says nothing about the page.
+
+       Two earlier versions of this check were worse. The first asked
+       whether a HEADING had anything under it and found nothing, because
+       every heading here has an intro paragraph: the prose was present
+       and only the table was missing, so the test saw text and passed
+       while a reader saw a blank. The second flagged every empty
+       container with an id and fired on four innocent ones -- saved.html
+       renders "you have not saved anything yet" as a SIBLING of its empty
+       list, which is correct and good.
+
+       Hence the mark. No heuristic can tell "nothing to show, and the
+       page says so next door" from "something broke", so the page says
+       which it is. Adding data-must-fill is a promise that the container
+       always has content in it -- a table, a row of zeros, or a sentence
+       explaining why there is nothing -- and never blank space. */
+    win.document.querySelectorAll('[data-must-fill]').forEach(function (el) {
+      if (!el.getClientRects().length) return;              // behind a gate
+      if (el.children.length) return;
+      if ((el.textContent || '').trim().length) return;
+      out.push({
+        what: 'promised content and has none — a panel with nothing to ' +
+              'report must say so, not leave a blank the reader has to guess at',
+        where: describe(el)
       });
     });
     return out;
@@ -363,6 +435,18 @@
       for (const lang of ['ar', 'en']) {
         for (const page of PAGES) {
           const label = page + ' · ' + size.name + ' · ' + lang;
+
+          /* The gated pages are checked from both sides. localStorage is
+             per-origin, so setting it here is what the page will read --
+             the same flag a real sign-in leaves behind, and nothing more:
+             this grants no access that a passcode would not. Cleared
+             again below so the next page starts as a stranger. */
+          const signedIn = page.indexOf('#signedin') >= 0;
+          try {
+            if (signedIn) localStorage.setItem('darak.role', 'staff');
+            else localStorage.removeItem('darak.role');
+          } catch (e) { /* storage off: the page falls back to the gate */ }
+
           let frame;
           try {
             frame = await openPage(base + page, size.w, size.h);
