@@ -526,6 +526,27 @@
       .map(a => DARAK.label(D.amenities, a))
       .filter(Boolean)
       .map(nm => ({ '@type': 'LocationFeatureSpecification', name: nm, value: true }));
+    /* ---- view, aspect and furnishing: only where a person said so ----
+       These three are published to Google as amenity features, but ONLY
+       when a human confirmed them. p.said lists the ones a script worked
+       out from the wording of an advert, and a guess is not a fact once
+       it is machine-readable: on the page a derived value carries "(from
+       the advert text)" beside it, and structured data has nowhere to put
+       that caveat. Google does not see the caveat, so Google does not see
+       the guess.
+
+       Confirm one in admin.html and it drops out of said and appears here
+       -- which is the incentive working the right way round. */
+    const told = p.said || [];
+    [['view', D.views], ['aspect', D.aspects], ['furnished', D.furnishings]]
+      .forEach(function (pair) {
+        const k = pair[0];
+        if (!p[k] || told.indexOf(k) > -1) return;      // missing, or derived
+        const nm = DARAK.label(pair[1], p[k]);
+        if (nm) feats.push({ '@type': 'LocationFeatureSpecification',
+                             name: nm, value: true });
+      });
+
     if (feats.length) node.amenityFeature = feats;
 
     const shots = [];
