@@ -1609,7 +1609,10 @@ input[type="range"] { width: 100%; accent-color: var(--brand-600); }
 .umap__other { fill: var(--paper); stroke: var(--line); stroke-width: 1.5; opacity: .75; }
 .umap__here  { fill: var(--gold-400); stroke: var(--gold-700); stroke-width: 3; }
 .umap__lbl {
-  text-anchor: middle; font-weight: 700; font-size: 26px; fill: var(--brand-900);
+  /* viewBox units, not screen pixels: this map draws into a 1000-unit box
+     and renders about 340px wide on a phone, so 26 units came out at 6px.
+     48 matches the catalogue map and reads at roughly 16px there. */
+  text-anchor: middle; font-weight: 700; font-size: 48px; fill: var(--brand-900);
   paint-order: stroke; stroke: var(--paper); stroke-width: 4; stroke-linejoin: round;
 }
 .umap__cap { margin-block-start: .45rem; line-height: 1.7; }

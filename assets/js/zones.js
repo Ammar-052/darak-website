@@ -335,12 +335,16 @@ window.DARAK_ZONES = (function () {
      2. Being run more than once. Everything is reset before measuring, so
         a second pass sees the original 48 units rather than compounding
         its own shrink. */
-  const FIT_FULL = 48;
-  const FIT_MIN  = 30;
+  const FIT_FULL = 48;      // viewBox units
+  const FIT_MIN_PX = 9;     // on screen, which is the only place it matters
 
   function fitLabels(host) {
     const svg = host.querySelector('.zmap__svg');
     if (!svg) return;
+    const vb = (svg.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
+    const drawnW = svg.getBoundingClientRect().width;
+    if (!vb[2] || !drawnW) return;            // not laid out yet
+    const scale = drawnW / vb[2];
 
     host.querySelectorAll('.zmap__zone').forEach(function (z) {
       const t = z.querySelector('.zmap__lbl');
@@ -359,7 +363,15 @@ window.DARAK_ZONES = (function () {
       room *= 0.92;
       if (tw <= room) return;
       const size = FIT_FULL * (room / tw);
-      if (size < FIT_MIN) { t.style.display = 'none'; return; }
+      /* The floor is 9 real pixels, not 30 viewBox units. Those are not the
+         same thing: the map renders at 0.33 scale on a phone and 0.22 in
+         the desktop filter rail, so a unit floor that reads fine on a
+         phone is a 6px smudge on a desktop. Measuring in units is exactly
+         the mistake that put 5px labels on the map in the first place, and
+         the whole-site check caught me making it a second time -- Privado
+         at 7.4px. So: convert, then decide. The ResizeObserver re-runs
+         this, so a label can be there at one width and gone at another. */
+      if (size * scale < FIT_MIN_PX) { t.style.display = 'none'; return; }
       t.style.fontSize = size.toFixed(1) + 'px';
     });
 

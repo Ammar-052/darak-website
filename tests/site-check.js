@@ -79,6 +79,60 @@
     }];
   });
 
+  /* Written after the group map shipped 32 pixels wide and nobody noticed
+     for a day. Every check that existed at the time passed: the right
+     zones were in the DOM with the right labels and the right click
+     targets, because that is what I had thought to look at. The stylesheet
+     still had the old six-column grid, so the drawing got one column.
+
+     These two look at what the browser actually drew, which is the thing
+     a visitor sees and the thing no amount of DOM inspection catches. */
+  CHECKS.push(function collapsedDrawings(win) {
+    const out = [];
+    win.document.querySelectorAll('svg[viewBox]').forEach(function (svg) {
+      const r = svg.getBoundingClientRect();
+      if (!r.width || !r.height) return;             // hidden: not this check
+      const box = (svg.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
+      if (box.length < 4 || !box[2]) return;
+      /* An icon is meant to be small. A drawing with a viewBox hundreds of
+         units wide that lands under 60px has almost certainly been squashed
+         by its container rather than sized on purpose. */
+      if (box[2] < 200) return;
+      if (r.width >= 60) return;
+      out.push({
+        what: 'a drawing rendered at ' + Math.round(r.width) + 'x' +
+              Math.round(r.height) + 'px from a ' + box[2] + '-unit viewBox',
+        where: describe(svg) + ' inside ' +
+               (svg.parentElement ? describe(svg.parentElement) + ' at ' +
+                Math.round(svg.parentElement.getBoundingClientRect().width) + 'px' : 'nothing')
+      });
+    });
+    return out;
+  });
+
+  CHECKS.push(function unreadableText(win) {
+    const out = [];
+    /* SVG font-size is in user units, so the readable size depends on how
+       far the viewBox is scaled to fit. Work out the real height on screen
+       the way the eye gets it. */
+    win.document.querySelectorAll('svg[viewBox] text').forEach(function (t) {
+      const svg = t.ownerSVGElement;
+      if (!svg) return;
+      const r = svg.getBoundingClientRect();
+      const box = (svg.getAttribute('viewBox') || '').split(/[\s,]+/).map(Number);
+      if (!r.width || box.length < 4 || !box[2]) return;
+      if (win.getComputedStyle(t).display === 'none') return;
+      if (!(t.textContent || '').trim()) return;
+      const px = parseFloat(win.getComputedStyle(t).fontSize) * (r.width / box[2]);
+      if (px >= 8) return;
+      out.push({
+        what: 'text drawn at ' + px.toFixed(1) + 'px, too small to read',
+        where: describe(t) + ' "' + (t.textContent || '').trim().slice(0, 20) + '"'
+      });
+    });
+    return out;
+  });
+
   CHECKS.push(function brokenPhotos(win) {
     const out = [];
     win.document.querySelectorAll('img').forEach(function (img) {
@@ -267,7 +321,12 @@
      RUNNING
      ------------------------------------------------------------------- */
   function describe(el) {
-    const cls = (el.className || '').toString().trim().split(/\s+/)[0];
+    /* An SVG element's className is an SVGAnimatedString, not a string, and
+       stringifying it gives "[object SVGAnimatedString]". Its classes live
+       on .baseVal. This check reports on SVG text, so it hit that at once. */
+    const raw = (el.className && el.className.baseVal !== undefined)
+      ? el.className.baseVal : (el.className || '');
+    const cls = raw.toString().trim().split(/\s+/)[0];
     return el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (cls ? '.' + cls : '');
   }
 
