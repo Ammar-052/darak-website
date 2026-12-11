@@ -1317,11 +1317,39 @@ const DARAK = (function () {
     return DATA().properties.find(x => String(x.code) === String(code));
   }
 
+  /* ------------------- the card gallery, paid for lazily ----------------
+     Every listing has five to thirteen photos, and their ids are random
+     uuids, which is the one kind of text gzip cannot compress: holding
+     five per unit cost 113 KB on the wire, on every page, whether or not
+     anybody looked at a second photo. data.js now carries two, and the
+     rest arrive from the per-unit file the property page already uses --
+     but only for someone who actually swipes.
+
+     So the common case (scroll past a card) pays for two uuids, and the
+     rare case (swipe through a card) pays one small request. Nobody waits
+     for photos they were never going to look at. */
+  const galPending = {};
+  function galMore(p, box) {
+    if (galPending[p.code]) return;
+    if (photoCount(p) >= photoTotal(p)) return;     // we already hold them all
+    galPending[p.code] = true;
+    fetch('assets/data/desc/' + encodeURIComponent(p.code) + '.json')
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d || !d.imgs || d.pref !== p.pref) return;
+        if (d.imgs.length <= photoCount(p)) return;
+        p.imgs = d.imgs.slice();
+        box.setAttribute('data-n', String(p.imgs.length));
+      })
+      .catch(function () { /* two photos is still a gallery */ });
+  }
+
   function galStep(box, dir) {
     const n = Number(box.getAttribute('data-n')) || 1;
     if (n < 2) return;
     const p = galFind(box.getAttribute('data-code'));
     if (!p) return;
+    galMore(p, box);      // fetch the rest now; this step uses what we hold
     let i = (Number(box.getAttribute('data-i')) || 0) + dir;
     if (i < 0) i = n - 1;
     if (i >= n) i = 0;
