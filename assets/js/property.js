@@ -480,7 +480,24 @@
     restaurant:'Place',     cafe:       'Place', land:      'Place'
   };
 
-  const LD_HOME  = 'https://ammar-052.github.io/darak-website/';
+  /* ---------------------- where this site lives ------------------------
+     Worked out from the page being read, not written down. These @id and
+     breadcrumb values have to match the ones in index.html exactly or
+     Google treats them as two unrelated things, and the one way to
+     guarantee a match is to derive both from the address the visitor is
+     actually on.
+
+     It also survives the move to a real domain with no edit: on
+     ammar-052.github.io/darak-website/ it returns that, and the morning
+     darakmadinaty.com starts answering it returns that instead. A
+     hard-coded host would have kept publishing the old address from the
+     new site -- which is the specific mistake that makes Google index a
+     domain as a duplicate of another and rank neither.
+
+     The slice to the last "/" is what drops property.html and keeps any
+     folder the site is served from. */
+  const LD_HOME  = location.origin +
+                   location.pathname.slice(0, location.pathname.lastIndexOf('/') + 1);
   const LD_AGENT = LD_HOME + '#agent';   // the node index.html publishes
 
   function ldAddress(p) {
