@@ -27,7 +27,7 @@ It takes about ten minutes and you only ever do it once.
 4. Paste this exactly, trailing slash and all:
 
    ```
-   https://ammar-052.github.io/darak-website/
+   https://darakmadinaty.com/
    ```
 
    The `https://` and the final `/` both matter. A property entered as

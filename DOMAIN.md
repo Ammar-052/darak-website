@@ -12,7 +12,7 @@ job, and it is four steps and one command.
 marketplace, at **$10,000 USD**. `darak.com` is taken too, parked on
 one.com and serving an empty page.
 
-Checked on 13 December 2026, these were free:
+Checked on 13 December 2026. **darakmadinaty.com was bought on 14 December 2026**, at Cloudflare. The rest were free that day:
 
 | Domain | Why it might suit |
 |---|---|
@@ -37,11 +37,11 @@ is what makes `www` work. **Verified live on 13 December 2026.**
 
 | Type | Name / Host | Value | TTL |
 |---|---|---|---|
-| A | `@` | `185.199.108.153` | 3600 |
-| A | `@` | `185.199.109.153` | 3600 |
-| A | `@` | `185.199.110.153` | 3600 |
-| A | `@` | `185.199.111.153` | 3600 |
-| CNAME | `www` | `ammar-052.github.io.` | 3600 |
+| A | `@` | `185.199.108.153` | Auto |
+| A | `@` | `185.199.109.153` | Auto |
+| A | `@` | `185.199.110.153` | Auto |
+| A | `@` | `185.199.111.153` | Auto |
+| CNAME | `www` | `ammar-052.github.io` | Auto |
 
 Four A records on the same name is correct and not a mistake — it is how
 the load is shared and how it keeps working when one of them is down.
@@ -67,6 +67,40 @@ Notes that save an hour:
   records and the result is a site that works for some people and not
   others, which is far harder to diagnose than one that is simply down.
 - Do not touch MX records if email is on the domain.
+
+---
+
+### If the DNS is at Cloudflare — read this, it is the one that bites
+
+`darakmadinaty.com` is registered at Cloudflare, so its DNS lives in the
+Cloudflare dashboard and there is one setting that will otherwise waste a
+day.
+
+Next to every record Cloudflare shows an **orange cloud** (Proxied) or a
+**grey cloud** (DNS only). Orange is on by default, and orange **must be
+off** for these records.
+
+Why: GitHub issues the HTTPS certificate by answering a challenge on the
+domain itself. With the orange cloud on, Cloudflare answers instead of
+GitHub, the challenge never reaches GitHub, and the certificate is never
+issued. The symptom is not an error message — it is the **Enforce HTTPS**
+box staying greyed out forever while everything else looks correct. It
+sends people to re-enter DNS records that were right the whole time.
+
+So: click each cloud until it is **grey — DNS only**.
+
+Two more Cloudflare settings worth getting right at the same time:
+
+- **SSL/TLS → Overview → set it to Full (strict).** If it is left on
+  *Flexible*, Cloudflare talks to GitHub over plain http while telling
+  the browser the page is secure. GitHub then redirects to https, and the
+  result is an endless redirect loop.
+- **SSL/TLS → Edge Certificates → Always Use HTTPS → on.** Cheap, and it
+  covers the gap before GitHub's own Enforce HTTPS is available.
+
+Once the certificate exists and the site is up, the orange cloud *can* be
+turned back on for the speed and the caching. It is not needed, and
+leaving it grey is a perfectly good permanent answer.
 
 ---
 

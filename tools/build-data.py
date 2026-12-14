@@ -51,7 +51,7 @@ OUT_MAP = os.path.join(HERE, "sitemap.xml")
 
 # Where the site is served from. Change this when the .com is connected
 # and re-run, or the sitemap will point search engines at the old host.
-SITE = "https://ammar-052.github.io/darak-website/"
+SITE = "https://darakmadinaty.com/"
 OUT_JS = os.path.join(HERE, "assets", "js", "data.js")
 OUT_DESC = os.path.join(HERE, "assets", "data", "desc")
 

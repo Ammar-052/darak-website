@@ -1,4 +1,4 @@
-# Darak Real Estate -- https://ammar-052.github.io/darak-website/
+# Darak Real Estate -- https://darakmadinaty.com/
 #
 # The site is open to search engines. Two things are deliberately kept out:
 # admin.html, which is the office's own tool for adding a unit, and the
@@ -11,4 +11,4 @@ Allow: /
 Disallow: /admin.html
 Disallow: /tests/
 
-Sitemap: https://ammar-052.github.io/darak-website/sitemap.xml
+Sitemap: https://darakmadinaty.com/sitemap.xml
