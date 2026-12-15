@@ -215,14 +215,56 @@
              '<span class="chip__n">' + I18N.num(n) + '</span></button>';
     }).join('');
 
-    /* Type: multi-select, with a live count on each. */
+    /* Type: multi-select, with a live count on each, in the four families.
+
+       Fourteen types in one wrapped row made the commonest filter on the
+       site the hardest to read: "office" sat between "chalet" and
+       "clinic" as though a person weighing a flat against a villa might
+       also be weighing a clinic. Wael asked for families, and a family
+       here is not a label but a control -- pressing "Residential" takes
+       all of it, which is what somebody who says "I want residential"
+       means. A family with nothing in it is not drawn, so the filter
+       never offers a door onto an empty room. */
     const tBase = Object.assign({}, state); delete tBase.type;
-    box('type').innerHTML = DARAK.data().types.map(t => {
-      const n = DARAK.countIf(tBase, 'type', [t.id]);
+    const D = DARAK.data();
+    const countType = t => DARAK.countIf(tBase, 'type', [t.id]);
+
+    const fams = (D.families || []).map(fam => {
+      const kids = D.types.filter(t => t.family === fam.id);
+      return { fam: fam, kids: kids, n: kids.reduce((a, t) => a + countType(t), 0) };
+    }).filter(g => g.kids.length && (g.n > 0 || g.kids.some(t => has('type', t.id))));
+
+    /* A type whose family is not declared at all still has to show up, or
+       adding one to data.js without a family would silently delete it
+       from the filter. An orphan is a type with no family in the lookup
+       -- NOT one whose family was just dropped for being empty, which is
+       a different thing and was briefly rendering a bare "Land 0" under
+       the four families. */
+    const famIds = {};
+    (D.families || []).forEach(f => { famIds[f.id] = true; });
+    const orphans = D.types.filter(t => !t.family || !famIds[t.family]);
+    if (orphans.length) fams.push({ fam: null, kids: orphans,
+                                    n: orphans.reduce((a, t) => a + countType(t), 0) });
+
+    const typeChip = t => {
+      const n = countType(t);
       return '<button class="chip" type="button" data-list="type" data-value="' + t.id + '"' +
              (n === 0 && !has('type', t.id) ? ' disabled' : '') + '>' +
              DARAK.esc(I18N.pick(t)) +
              '<span class="chip__n">' + I18N.num(n) + '</span></button>';
+    };
+
+    box('type').innerHTML = fams.map(g => {
+      const head = g.fam
+        ? '<button class="chip chip--fam" type="button" data-family="' + g.fam.id + '">' +
+            (g.fam.icon ? DARAK.icon(g.fam.icon) : '') +
+            DARAK.esc(I18N.pick(g.fam)) +
+            '<span class="chip__n">' + I18N.num(g.n) + '</span></button>'
+        : '';
+      return '<div class="tfam">' + head +
+             '<div class="chips chips--wrap tfam__kids">' +
+               g.kids.map(typeChip).join('') +
+             '</div></div>';
     }).join('');
 
     /* Bedrooms / bathrooms: EXACT values, top chip means "or more". */
@@ -375,6 +417,17 @@
       const f = c.getAttribute('data-list'), v = c.getAttribute('data-value');
       c.setAttribute('aria-pressed', String(has(f, v)));
     });
+    /* A family reads as chosen only when all of it is. Part of a family
+       is a third state, and saying "pressed" for it would be a lie the
+       next click then contradicts. */
+    $$('.chip[data-family]').forEach(c => {
+      const kids = DARAK.data().types
+        .filter(t => t.family === c.getAttribute('data-family'))
+        .map(t => t.id);
+      const on = kids.filter(id => has('type', id)).length;
+      c.setAttribute('aria-pressed', String(kids.length > 0 && on === kids.length));
+      c.setAttribute('data-some', String(on > 0 && on < kids.length));
+    });
     $$('[data-group]').forEach(b =>
       b.setAttribute('aria-selected', String(b.getAttribute('data-group') === state.group)));
     $$('[data-amenity]').forEach(cb => {
@@ -494,7 +547,25 @@
     if (state.purpose)   add('purpose', DARAK.label(D.purposes, state.purpose));
     if (state.city)      add('city', DARAK.label(D.cities, state.city));
     (state.zones || []).forEach(z => addItem('zones', z, DARAK.label(D.phases, z)));
-    (state.type  || []).forEach(t => addItem('type',  t, DARAK.typeLabel(t)));
+    /* A whole family chosen is ONE chip, not eight. Pressing "Residential"
+       is a single decision, and spelling it back as eight removable chips
+       makes the summary longer than the thing it summarises -- and invites
+       the visitor to pick the eight apart one at a time, which is not what
+       they asked for. A family only PARTLY chosen still lists its types,
+       because there the individual types really are the choice. */
+    const chosenTypes = state.type || [];
+    const inAFamily = {};
+    (D.families || []).forEach(fam => {
+      const kids = D.types.filter(t => t.family === fam.id).map(t => t.id);
+      if (!kids.length || !kids.every(id => chosenTypes.indexOf(id) !== -1)) return;
+      kids.forEach(id => { inAFamily[id] = true; });
+      out.push('<span class="activechip">' + DARAK.esc(I18N.pick(fam)) +
+        '<button type="button" data-drop-family="' + DARAK.esc(fam.id) +
+        '" aria-label="remove">✕</button></span>');
+    });
+    chosenTypes.forEach(t => {
+      if (!inAFamily[t]) addItem('type', t, DARAK.typeLabel(t));
+    });
     if (state.beds)      add('beds',  plus(state.beds)  + ' ' + I18N.t('bedrooms'));
     if (state.baths)     add('baths', plus(state.baths) + ' ' + I18N.t('bathrooms'));
 
@@ -710,6 +781,24 @@
       const chip = e.target.closest('.chip');
       if (!chip || chip.disabled) return;
 
+      /* A family chip is a shorthand for its own types, so it has to be
+         read before the ordinary chip logic. Pressing it when the whole
+         family is already chosen clears it -- the same chip undoes what
+         it did, which is the only behaviour nobody has to be taught. */
+      const famId = chip.getAttribute('data-family');
+      if (famId) {
+        const kids = DARAK.data().types
+          .filter(t => t.family === famId)
+          .map(t => t.id);
+        const allOn = kids.length && kids.every(id => has('type', id));
+        kids.forEach(id => {
+          if (allOn === has('type', id)) toggleIn('type', id);
+        });
+        rebuild();
+        update();
+        return;
+      }
+
       const list = chip.getAttribute('data-list');
       if (list) { toggleIn(list, chip.getAttribute('data-value')); rebuild(); update(); return; }
 
@@ -751,6 +840,16 @@
     });
 
     $('#active-chips').addEventListener('click', e => {
+      /* Dropping a family drops all of it, which is what the one chip
+         standing in for it promised. */
+      const fam = e.target.closest('[data-drop-family]');
+      if (fam) {
+        const id = fam.getAttribute('data-drop-family');
+        DARAK.data().types
+          .filter(t => t.family === id)
+          .forEach(t => { if (has('type', t.id)) toggleIn('type', t.id); });
+        rebuild(); update(); return;
+      }
       const item = e.target.closest('[data-drop-item]');
       if (item) {
         toggleIn(item.getAttribute('data-drop-item'), item.getAttribute('data-value'));

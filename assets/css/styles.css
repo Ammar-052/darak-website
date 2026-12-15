@@ -1416,6 +1416,33 @@ input[type="range"] { width: 100%; accent-color: var(--brand-600); }
 .chip:disabled .chip__n { background: transparent; }
 .chips--wrap { flex-wrap: wrap; }
 .chips--sub  { margin-block-start: .1rem; }
+
+/* ---------------- the type filter, in its four families ---------------
+   The family is a heading you can press: it reads as a label, and it
+   behaves as "all of this". Its row of branches is indented against the
+   start edge, which is the left in English and the right in Arabic --
+   padding-inline-start, never padding-left, or the whole thing hangs off
+   the wrong side of an Arabic page. */
+.tfams { display: grid; gap: .7rem; }
+.tfam  { display: grid; gap: .4rem; }
+.chip--fam {
+  justify-self: start;
+  display: inline-flex; align-items: center; gap: .4rem;
+  background: var(--sand); border-color: transparent;
+  font-size: .86rem; letter-spacing: -.01em;
+}
+.chip--fam svg { width: 15px; height: 15px; color: var(--gold-600); }
+.chip--fam:hover { border-color: var(--gold-500); }
+.chip--fam[aria-pressed="true"] { background: var(--brand-700); border-color: var(--brand-700); }
+.chip--fam[aria-pressed="true"] svg { color: #fff; }
+/* Part of a family chosen is neither on nor off, and must not be drawn as
+   either: a ring says "something in here", which is the truth. */
+.chip--fam[data-some="true"] {
+  border-color: var(--gold-500);
+  box-shadow: inset 0 0 0 1px var(--gold-500);
+}
+.tfam__kids { padding-inline-start: .85rem; }
+@media (max-width: 540px) { .tfam__kids { padding-inline-start: .5rem; } }
 .chips--presets { flex-wrap: wrap; margin-block-start: .6rem; }
 .chip--preset { font-size: .82rem; }
 
@@ -2254,6 +2281,7 @@ html[dir="rtl"] .zmap__ramp { background: linear-gradient(to left, rgba(201,153,
 }
 .doors::backdrop { background: rgba(6, 6, 8, .62); }
 .doors h2 { margin: 0 0 .25rem; font-size: 1.22rem; }
+.doors__lead { margin: .3rem 0 0; line-height: 1.7; }
 .doors__x { display: flex; justify-content: flex-end; margin-bottom: -.5rem; }
 .doors__grid { display: grid; gap: .55rem; margin: .9rem 0 .8rem; }
 .doors__door {

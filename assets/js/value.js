@@ -160,7 +160,7 @@ window.DARAK_VALUE = (function () {
   function fill() {
     const D = DARAK.data();
     const t = $('#v-type'), z = $('#v-phase');
-    if (t) DARAK.fillSelect(t, D.types, I18N.t('valu_any_type'));
+    if (t) DARAK.fillSelect(t, D.types, I18N.t('valu_any_type'), { groupBy: D.families });
     if (z) DARAK.fillSelect(z, D.phases, I18N.t('valu_any_phase'));
   }
 

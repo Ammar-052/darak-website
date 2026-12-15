@@ -1078,11 +1078,37 @@ const DARAK = (function () {
     if (!sel) return;
     const keep = sel.value;
     const o = opts || {};
+    const one = it => (typeof it === 'string')
+      ? '<option value="' + esc(it) + '">' + esc(it) + '</option>'
+      : '<option value="' + esc(it.id) + '">' + esc(I18N.pick(it)) +
+        (o.counts ? ' (' + countBy(o.counts, it.id) + ')' : '') + '</option>';
+
     const html = ['<option value="">' + (placeholder || I18N.t('any')) + '</option>'];
-    items.forEach(it => {
-      if (typeof it === 'string') html.push('<option value="' + esc(it) + '">' + esc(it) + '</option>');
-      else html.push('<option value="' + esc(it.id) + '">' + esc(I18N.pick(it)) + (o.counts ? ' (' + countBy(o.counts, it.id) + ')' : '') + '</option>');
-    });
+
+    /* Grouped: the families go in as <optgroup>, which is the browser's
+       own two-level list -- it reads correctly to a screen reader, it
+       collapses sensibly in the native picker on a phone, and it costs
+       no JavaScript. A family nobody has a unit in is left out rather
+       than shown empty, so the list says what Darak actually has. */
+    if (o.groupBy && o.groupBy.length) {
+      const seen = Object.create(null);
+      items.forEach(it => { if (it && it.family) seen[it.family] = true; });
+      o.groupBy.forEach(fam => {
+        const kids = items.filter(it => it && it.family === fam.id);
+        if (!kids.length) return;
+        if (o.counts && !kids.some(k => countBy(o.counts, k.id) > 0)) return;
+        html.push('<optgroup label="' + esc(I18N.pick(fam)) + '">' +
+                  kids.map(one).join('') + '</optgroup>');
+      });
+      /* Anything the families do not claim still has to appear: a type
+         added to data.js without a family must not vanish from the site. */
+      const loose = items.filter(it => it && (!it.family ||
+                      !o.groupBy.some(f => f.id === it.family)));
+      if (loose.length) html.push(loose.map(one).join(''));
+    } else {
+      items.forEach(it => html.push(one(it)));
+    }
+
     sel.innerHTML = html.join('');
     if (keep) sel.value = keep;
   }
@@ -1243,9 +1269,10 @@ const DARAK = (function () {
            under everything else. The site's owner could not find his own
            sign-in, which settles whether that was discoverable.
 
-           Now it asks which of the three you are. The question is cheap,
-           it is the honest one, and it puts the team door on the screen
-           instead of at the bottom of a page nobody scrolls. */
+           Now it asks which of the two kinds of account you want, and
+           says in one line that browsing needs neither. That puts the
+           team door on the screen instead of at the bottom of a page
+           nobody scrolls. */
         signin.href = 'owners.html';     // still works without JavaScript
         if (label) label.textContent = ar ? 'الدخول' : 'Sign in';
         if (!signin.__doors) {
@@ -1358,22 +1385,27 @@ const DARAK = (function () {
     }
   }
 
-  /* ======================== THE THREE DOORS ============================
+  /* ========================= THE TWO DOORS =============================
 
-     Darak's site serves three people who want different things, and the
-     site is only comprehensible if it says so out loud:
+     Darak's site serves three people, but only two of them sign in:
 
-       a BUYER     wants to look, and must never be asked to sign in
+       a BUYER     wants to look, and is never asked for anything
        an OWNER    wants to offer a unit, and to see what became of it
        DARAK       decides what is published, and nobody else does
 
-     This dialog is that sentence, as a control. It is built once, lazily,
-     the first time somebody asks to sign in, and it lives on whatever page
-     they were on, so nobody loses their place to find out where to go.
+     This dialog is built once, lazily, the first time somebody asks to
+     sign in, and it lives on whatever page they were on, so nobody loses
+     their place to find out where to go.
 
-     Note the buyer's door is listed FIRST and says it needs no sign-in.
-     Leaving it out would imply that looking requires an account, which is
-     the opposite of true and the sort of thing that loses a visitor.
+     It used to list a third door, "I'm looking for a unit", first, on the
+     reasoning that leaving it out would imply looking requires an account.
+     Wael's review killed it, and he was right: a person who clicks "Sign
+     in" has already said they want to sign in, and answering them with
+     "you don't need to" is a riddle, not an answer. Browsing needs no
+     door because browsing is what the rest of the site already is -- the
+     whole catalogue is one click away on every page. Somebody who finds a
+     unit they want gives their details then, to make contact, which is
+     the first moment those details are worth anything to anyone.
   ================================================================== */
   function doorsDialog() {
     let dlg = document.getElementById('doors-dialog');
@@ -1397,12 +1429,13 @@ const DARAK = (function () {
         '<button class="drawer__close" aria-label="' +
           (ar ? 'إغلاق' : 'Close') + '">&times;</button>' +
       '</form>' +
-      '<h2 id="doors-title">' + (ar ? 'من أنت؟' : 'Which one are you?') + '</h2>' +
+      '<h2 id="doors-title">' + (ar ? 'تسجيل الدخول' : 'Sign in') + '</h2>' +
+      '<p class="doors__lead u-small u-muted">' + (ar
+        ? 'التصفّح لا يحتاج حساباً — كل الوحدات مفتوحة للجميع. الحساب لمن عنده وحدة أو لفريق دارك.'
+        : 'Browsing needs no account — every unit is open to everyone. '
+          + 'An account is for offering a unit, or for the Darak team.') +
+      '</p>' +
       '<div class="doors__grid">' +
-        door('properties.html', 'search',
-             ar ? 'أبحث عن وحدة' : "I'm looking for a unit",
-             ar ? 'تصفّح كل الوحدات — بدون تسجيل دخول'
-                : 'Browse every unit — no sign-in needed') +
         door('add-property.html', 'user',
              ar ? 'عندي وحدة أعرضها' : 'I have a unit to offer',
              ar ? 'أرسل طلب إدراج، وتابعه بعد ذلك'

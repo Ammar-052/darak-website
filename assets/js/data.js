@@ -58,21 +58,43 @@ window.DARAK_DATA = {
     { id: "rent_furnished",    ar: "للإيجار مفروش",         en: "For rent — furnished",      group: "rent" }
   ],
 
+  /* ------------------------------------------------------------------
+     THE FOUR FAMILIES
+
+     Fourteen property types in one row is a list, not a choice: nobody
+     reads to the end of it, and "office" sits next to "chalet" as though
+     those were alternatives somebody weighs against each other. Wael
+     asked for the families, and they are how an Egyptian broker actually
+     speaks -- a caller says "I want administrative", then narrows.
+
+     "land" is in none of the four on purpose. A plot is not residential
+     until somebody says what goes on it, and filing it under a family it
+     has not earned would be a guess shown as a fact. It has its own, and
+     a family with no units in it is never drawn.
+  ------------------------------------------------------------------ */
+  families: [
+    { id: "residential", ar: "سكني",  en: "Residential",    icon: "home" },
+    { id: "commercial",  ar: "تجاري", en: "Commercial",     icon: "store" },
+    { id: "admin",       ar: "إداري", en: "Administrative", icon: "building" },
+    { id: "medical",     ar: "طبي",   en: "Medical",        icon: "plus" },
+    { id: "land",        ar: "أراضي", en: "Land",           icon: "tree" }
+  ],
+
   types: [
-    { id: "apartment",  ar: "شقة",           en: "Apartment",   plural_ar: "شقق",             plural_en: "Apartments" },
-    { id: "duplex",     ar: "دوبلكس",        en: "Duplex",      plural_ar: "دوبلكس",          plural_en: "Duplexes" },
-    { id: "penthouse",  ar: "بنتهاوس",       en: "Penthouse",   plural_ar: "بنتهاوس",         plural_en: "Penthouses" },
-    { id: "villa",      ar: "فيلا",          en: "Villa",       plural_ar: "فيلات",           plural_en: "Villas" },
-    { id: "townhouse",  ar: "تاون هاوس",     en: "Townhouse",   plural_ar: "تاون هاوس",       plural_en: "Townhouses" },
-    { id: "twinhouse",  ar: "توين هاوس",     en: "Twin house",  plural_ar: "توين هاوس",       plural_en: "Twin houses" },
-    { id: "ivilla",     ar: "آي فيلا",       en: "i-Villa",     plural_ar: "آي فيلا",         plural_en: "i-Villas" },
-    { id: "chalet",     ar: "شاليه",         en: "Chalet",      plural_ar: "شاليهات",         plural_en: "Chalets" },
-    { id: "shop",       ar: "محل تجاري",     en: "Shop",        plural_ar: "محلات تجارية",    plural_en: "Shops" },
-    { id: "office",     ar: "مكتب إداري",    en: "Office",      plural_ar: "مكاتب إدارية",    plural_en: "Offices" },
-    { id: "clinic",     ar: "عيادة",         en: "Clinic",      plural_ar: "عيادات",          plural_en: "Clinics" },
-    { id: "restaurant", ar: "مطعم",          en: "Restaurant",  plural_ar: "مطاعم",           plural_en: "Restaurants" },
-    { id: "cafe",       ar: "كافتيريا",      en: "Cafeteria",   plural_ar: "كافيتريات",       plural_en: "Cafeterias" },
-    { id: "land",       ar: "أرض",           en: "Land",        plural_ar: "أراضي",           plural_en: "Land" }
+    { id: "apartment",  ar: "شقة",           en: "Apartment",   plural_ar: "شقق",             plural_en: "Apartments", family: "residential" },
+    { id: "duplex",     ar: "دوبلكس",        en: "Duplex",      plural_ar: "دوبلكس",          plural_en: "Duplexes", family: "residential" },
+    { id: "penthouse",  ar: "بنتهاوس",       en: "Penthouse",   plural_ar: "بنتهاوس",         plural_en: "Penthouses", family: "residential" },
+    { id: "villa",      ar: "فيلا",          en: "Villa",       plural_ar: "فيلات",           plural_en: "Villas", family: "residential" },
+    { id: "townhouse",  ar: "تاون هاوس",     en: "Townhouse",   plural_ar: "تاون هاوس",       plural_en: "Townhouses", family: "residential" },
+    { id: "twinhouse",  ar: "توين هاوس",     en: "Twin house",  plural_ar: "توين هاوس",       plural_en: "Twin houses", family: "residential" },
+    { id: "ivilla",     ar: "آي فيلا",       en: "i-Villa",     plural_ar: "آي فيلا",         plural_en: "i-Villas", family: "residential" },
+    { id: "chalet",     ar: "شاليه",         en: "Chalet",      plural_ar: "شاليهات",         plural_en: "Chalets", family: "residential" },
+    { id: "shop",       ar: "محل تجاري",     en: "Shop",        plural_ar: "محلات تجارية",    plural_en: "Shops", family: "commercial" },
+    { id: "office",     ar: "مكتب إداري",    en: "Office",      plural_ar: "مكاتب إدارية",    plural_en: "Offices", family: "admin" },
+    { id: "clinic",     ar: "عيادة",         en: "Clinic",      plural_ar: "عيادات",          plural_en: "Clinics", family: "medical" },
+    { id: "restaurant", ar: "مطعم",          en: "Restaurant",  plural_ar: "مطاعم",           plural_en: "Restaurants", family: "commercial" },
+    { id: "cafe",       ar: "كافتيريا",      en: "Cafeteria",   plural_ar: "كافيتريات",       plural_en: "Cafeterias", family: "commercial" },
+    { id: "land",       ar: "أرض",           en: "Land",        plural_ar: "أراضي",           plural_en: "Land", family: "land" }
   ],
 
   // Madinaty's own areas. The zone map in assets/js/zones.js draws one

@@ -204,12 +204,12 @@
     const D = DARAK.data();
     // homepage hero search
     DARAK.fillSelect($('#hs-city'),  D.cities, I18N.t('all_cities'));
-    DARAK.fillSelect($('#hs-type'),  D.types,  I18N.t('all_types'));
+    DARAK.fillSelect($('#hs-type'),  D.types,  I18N.t('all_types'), { groupBy: D.families });
     DARAK.fillSelect($('#hs-phase'), D.phases.filter(p => p.city === 'madinaty'), I18N.t('all_phases'));
     // "request a property" + contact + list-your-unit forms share these lists
     DARAK.fillSelect($('#r-purpose'), D.purposes, I18N.t('all_purposes'));
     DARAK.fillSelect($('#r-city'),    D.cities,   I18N.t('all_cities'));
-    DARAK.fillSelect($('#r-type'),    D.types,    I18N.t('all_types'));
+    DARAK.fillSelect($('#r-type'),    D.types,    I18N.t('all_types'), { groupBy: D.families });
     // "list your unit" page only
     DARAK.fillSelect($('#a-phase'),     D.phases,     I18N.t('all_phases'));
     DARAK.fillSelect($('#a-floor'),     D.floors,     I18N.t('any'));
