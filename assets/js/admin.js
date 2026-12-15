@@ -357,6 +357,135 @@
     }));
   }
 
+  /* ------------------------------ the frame ---------------------------- */
+  /* Every photo that leaves this page carries the name of who is selling.
+     Not as a watermark across the middle -- those get cropped out, and a
+     buyer trying to look at a kitchen should be able to look at a kitchen
+     -- but as a band along the bottom, which survives a screenshot and a
+     repost and does not cover anything anybody wants to see.
+
+     EVERY LINE HERE IS SOMETHING THE SITE ALREADY SAYS. There is no street
+     address on the site, so there is none here; an address invented for a
+     photo is an address somebody will eventually drive to. The email is
+     blank for the same reason -- info@ does not exist yet, and an address
+     printed on a hundred photos that bounces is worse than no address.
+     Fill it in the day Email Routing is on and every photo from then on
+     carries it; the lines below are drawn only when they have something in
+     them. */
+  const FRAME = {
+    logo:  'assets/img/logo-mark.png',
+    name:  { ar: 'دارك', en: 'Darak' },
+    kind:  { ar: 'للتسويق العقاري', en: 'Real Estate & Investment' },
+    site:  'darakmadinaty.com',
+    phone: '0114 000 9810',
+    area:  { ar: 'مدينتي · القاهرة الجديدة', en: 'Madinaty · New Cairo' },
+    email: ''
+  };
+
+  /* Loaded once, not once per photo: twelve photos used to mean twelve
+     requests for the same file. A failure resolves rather than rejects --
+     a missing logo should cost you the mark, never the photo. */
+  let logoImg = null;
+  function logo() {
+    if (logoImg) return logoImg;
+    logoImg = new Promise(resolve => {
+      const i = new Image();
+      i.onload  = () => resolve(i);
+      i.onerror = () => resolve(null);
+      i.src = FRAME.logo;
+    });
+    return logoImg;
+  }
+
+  /* Draws the band onto the canvas it is given and returns a taller one.
+     Growing the canvas rather than painting over the photo matters: a band
+     laid on top eats the bottom of the room, and in a narrow kitchen shot
+     that is the floor. */
+  async function stampFrame(src) {
+    const mark = await logo();
+    try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) { }
+
+    const w = src.width;
+    /* Proportional to the width, so a portrait and a landscape shot of the
+       same room come back with a band that looks the same size, with a
+       floor under it for very small images. */
+    const band = Math.max(54, Math.round(w * 0.075));
+    const pad  = Math.round(band * 0.26);
+
+    const out = document.createElement('canvas');
+    out.width  = w;
+    out.height = src.height + band;
+    const g = out.getContext('2d');
+
+    g.drawImage(src, 0, 0);
+
+    /* Solid, not translucent. A see-through band is legible over a dark
+       sofa and invisible over a window, and you cannot know in advance
+       which the photo has. */
+    g.fillStyle = '#14110C';
+    g.fillRect(0, src.height, w, band);
+    g.fillStyle = '#C9A227';
+    g.fillRect(0, src.height, w, Math.max(2, Math.round(band * 0.035)));
+
+    const mid   = src.height + band / 2;
+    const big   = Math.round(band * 0.29);
+    const small = Math.round(band * 0.185);
+    const ar    = (window.I18N && I18N.lang === 'ar');
+    const FONT  = '"Segoe UI", "Noto Sans Arabic", system-ui, sans-serif';
+
+    /* Canvas has no line box, so "centred" has to be worked out. A baseline
+       sits at roughly 0.72 of the font size below the cap line, so centring
+       a stack of n lines means putting the middle baseline at mid + 0.36 of
+       the cap height, and stepping out from there. Getting this wrong is
+       what made the first version look like the text had slipped. */
+    const centreStack = function (lines, x, align, lead) {
+      g.textAlign = align;
+      const span = (lines.length - 1) * lead;
+      let y = mid - span / 2 + lines[0].size * 0.36;
+      lines.forEach(function (ln) {
+        g.fillStyle = ln.colour;
+        g.font = ln.weight + ' ' + ln.size + 'px ' + FONT;
+        g.fillText(ln.text, x, y);
+        y += lead;
+      });
+    };
+
+    g.textBaseline = 'alphabetic';
+    let x = pad;
+
+    if (mark) {
+      const h = Math.round(band * 0.60);
+      const ratio = mark.naturalWidth / mark.naturalHeight || 1;
+      const mw = Math.round(h * ratio);
+      g.drawImage(mark, x, Math.round(mid - h / 2), mw, h);
+      x += mw + Math.round(pad * 0.75);
+
+      /* A hairline between the mark and the words. Without it the logo and
+         the name read as one lump at thumbnail size. */
+      g.fillStyle = 'rgba(201,162,39,.45)';
+      g.fillRect(x - Math.round(pad * 0.38), Math.round(mid - band * 0.24),
+                 Math.max(1, Math.round(band * 0.015)), Math.round(band * 0.48));
+    }
+
+    centreStack([
+      { text: ar ? FRAME.name.ar : FRAME.name.en, size: big,   weight: '700', colour: '#F4EFE4' },
+      /* Grey, not gold. Gold at this size on near-black is a smudge; the
+         gold is spent on the one line that is worth spending it on. */
+      { text: ar ? FRAME.kind.ar : FRAME.kind.en, size: small, weight: '400', colour: '#A79F90' }
+    ], x, 'left', Math.round(big * 0.92));
+
+    const right = [
+      { text: FRAME.site,  size: small, weight: '700', colour: '#C9A227' },
+      { text: FRAME.phone, size: small, weight: '400', colour: '#CFC8BA' },
+      { text: FRAME.email, size: small, weight: '400', colour: '#A79F90' },
+      { text: ar ? FRAME.area.ar : FRAME.area.en, size: small, weight: '400', colour: '#A79F90' }
+    ].filter(function (ln) { return !!ln.text; });
+
+    centreStack(right, w - pad, 'right', Math.round(small * 1.42));
+
+    return out;
+  }
+
   /* -------------------------------- photos ----------------------------- */
   /* Resized here so a 6 MB phone photo does not become a 6 MB page. 1600px
      on the long edge is more than the lightbox ever shows. */
@@ -373,19 +502,28 @@
           c.width = Math.round(img.width * s);
           c.height = Math.round(img.height * s);
           c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-          c.toBlob(blob => {
-            const code = editing || (draft._code = draft._code || nextCode());
-            const name = code + '-' + (draft.imgs.length + 1) + '.jpg';
-            const path = UPLOADS + name;
-            blobs[path] = URL.createObjectURL(blob);
-            draft.imgs.push({
-              src: path,
-              preview: blobs[path],
-              note: Math.round(blob.size / 1024) + ' KB · ' + c.width + '×' + c.height +
-                    ' · ' + t('نزّلها وضعها في ', 'download it into ') + UPLOADS
-            });
-            render(); save();
-          }, 'image/jpeg', 0.82);
+
+          /* The frame goes on here, where every photo passes whether it was
+             chosen, dragged, or dropped twelve at a time. Nobody has to
+             remember to apply it, which is the only way a thing like this
+             ends up on all of them. */
+          stampFrame(c).then(framed => {
+            framed.toBlob(blob => {
+              const code = editing || (draft._code = draft._code || nextCode());
+              const name = code + '-' + (draft.imgs.length + 1) + '.jpg';
+              const path = UPLOADS + name;
+              blobs[path] = URL.createObjectURL(blob);
+              draft.imgs.push({
+                src: path,
+                preview: blobs[path],
+                note: Math.round(blob.size / 1024) + ' KB · ' +
+                      framed.width + '×' + framed.height + ' · ' +
+                      t('بإطار دارك', 'Darak frame') + ' · ' +
+                      t('نزّلها وضعها في ', 'download it into ') + UPLOADS
+              });
+              render(); save();
+            }, 'image/jpeg', 0.82);
+          });
         };
         img.src = fr.result;
       };
