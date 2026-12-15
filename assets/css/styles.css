@@ -80,6 +80,16 @@
    classes the element is also wearing. */
 [hidden] { display: none !important; }
 
+/* The "or" between the two ways into the staff tools. A rule either
+   side so it reads as a fork and not as a heading for what follows. */
+.gate__or {
+  display: flex; align-items: center; gap: .7rem;
+  margin: 1rem 0; font-size: .8rem; color: var(--muted);
+}
+.gate__or::before, .gate__or::after {
+  content: ""; flex: 1 1 auto; height: 1px; background: var(--line);
+}
+
 html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: calc(var(--header-h) + 16px); }
 
 body {

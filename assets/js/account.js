@@ -481,9 +481,25 @@ window.DARAK_ACCOUNT = (function () {
       err.hidden = !msg;
     }
 
-    /* Show the pair that matches reality. The unused one is hidden AND
-       its inputs are disabled: a hidden input that is still submitted is
-       how a form ends up refusing itself over a field nobody can see. */
+    /* BOTH doors, when there is a database; the passcode alone when there
+       is not.
+
+       This used to show one or the other, and that locked everybody out.
+       The moment a Supabase url and key went into config.js the form
+       started asking for an email and a password -- before a single user
+       account existed in Supabase to answer with. The passcode, which was
+       the only credential anybody actually had, was switched off the same
+       instant. A door that opens for nobody.
+
+       So the personal account is the way in, and the team passcode stays
+       underneath it as the other way in. That is also where this is
+       heading on purpose: one account per person is what makes "who
+       changed this" a real answer, and the shared code becomes the
+       supervisor's key rather than everybody's.
+
+       Disabled as well as hidden, when hidden: a hidden input that still
+       submits is how a form ends up refusing itself over a field nobody
+       can see. */
     function paint() {
       const cloud = cloudOn();
       if (cloudFields) {
@@ -492,10 +508,12 @@ window.DARAK_ACCOUNT = (function () {
           function (i) { i.disabled = !cloud; });
       }
       if (passField) {
-        passField.hidden = cloud;
+        passField.hidden = false;
         Array.prototype.forEach.call(passField.querySelectorAll('input'),
-          function (i) { i.disabled = cloud; });
+          function (i) { i.disabled = false; });
       }
+      const or = form.querySelector('[data-gate-or]');
+      if (or) or.hidden = !cloud;
       if (head) {
         head.textContent = cloud
           ? (ar() ? 'تسجيل الدخول' : 'Sign in')
@@ -522,20 +540,30 @@ window.DARAK_ACCOUNT = (function () {
       say('');
       if (button) button.disabled = true;
 
+      const email = (form.email && !form.email.disabled && form.email.value || '').trim();
+      const pw    = (form.password && !form.password.disabled && form.password.value) || '';
+      const code  = (form.pass && !form.pass.disabled && form.pass.value) || '';
+
       let res;
       try {
-        if (cloudOn()) {
-          const email = (form.email && form.email.value || '').trim();
-          const pw = (form.password && form.password.value) || '';
-          if (!email || !pw) {
-            say(ar() ? 'أدخل بريدك وكلمة المرور.'
-                     : 'Enter your email and your password.');
-            if (button) button.disabled = false;
-            return;
-          }
+        /* Whichever one they filled in. The personal account first, so
+           that when somebody has both they get the sign-in that carries
+           their name -- the passcode cannot tell one person from
+           another, and a log that cannot name anybody is decoration. */
+        if (email && pw) {
           res = await signInStaffCloud(email, pw);
+          /* Wrong email and password is wrong, even with a code typed
+             below: silently falling back would let a mistyped account
+             look like a working one. */
+        } else if (code) {
+          res = await signInStaff(code);
         } else {
-          res = await signInStaff((form.pass && form.pass.value) || '');
+          say(cloudOn()
+            ? (ar() ? 'أدخل بريدك وكلمة المرور، أو رمز الفريق.'
+                    : 'Enter your email and password, or the team passcode.')
+            : (ar() ? 'أدخل رمز الفريق.' : 'Enter the team passcode.'));
+          if (button) button.disabled = false;
+          return;
         }
       } catch (ex) {
         res = { ok: false, why: 'offline' };
@@ -552,8 +580,15 @@ window.DARAK_ACCOUNT = (function () {
 
       const why = (res && res.why) || 'wrong';
       if (why === 'wrong') {
-        say(ar() ? 'البريد أو كلمة المرور غير صحيحة.'
-                 : 'That email and password do not match.');
+        /* Name the credential they actually used. "That email and
+           password do not match" to somebody who typed a passcode sends
+           them to check an email they never entered. */
+        if (code && !(email && pw)) {
+          say(ar() ? 'رمز الفريق غير صحيح.' : 'That team passcode is not right.');
+        } else {
+          say(ar() ? 'البريد أو كلمة المرور غير صحيحة.'
+                   : 'That email and password do not match.');
+        }
       } else if (why === 'offline') {
         say(ar() ? 'لا يوجد اتصال بالإنترنت الآن. حاول مرة أخرى.'
                  : 'No connection right now. Try again in a moment.');
