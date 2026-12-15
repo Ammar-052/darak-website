@@ -130,8 +130,13 @@ small { font-size: .82rem; }
 
 .container { width: 100%; max-width: var(--container); margin-inline: auto; padding-inline: 20px; }
 
+/* fixed, not absolute. Absolute pins it to the top of the DOCUMENT, so a
+   keyboard user who has scrolled and presses Tab gets a skip link that
+   appears somewhere above them and never enters the viewport -- measured
+   at y: -46 after scrolling, which is a skip link that cannot be read or
+   seen, only activated by somebody who already knows it is there. */
 .skip-link {
-  position: absolute; inset-inline-start: 50%; top: -60px; transform: translateX(-50%);
+  position: fixed; inset-inline-start: 50%; top: -60px; transform: translateX(-50%);
   background: var(--brand-800); color: #fff; padding: .7rem 1.2rem; border-radius: 0 0 var(--radius-s) var(--radius-s);
   z-index: 200; transition: top .2s var(--ease);
 }
