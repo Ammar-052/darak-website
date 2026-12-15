@@ -77,21 +77,24 @@ PURPOSES = [
 
 PURPOSE_GROUP = {p[0]: p[3] for p in PURPOSES}
 
+# The fifth column is the family. ui.js groups the type filter by it, and
+# the generator used to drop it -- which left families: [] pointing at
+# nothing and the grouped filter silently flat.
 TYPES = [
-    ('apartment',  'شقة',          'Apartment',   'شقق',          'Apartments'),
-    ('duplex',     'دوبلكس',       'Duplex',      'دوبلكس',       'Duplexes'),
-    ('penthouse',  'بنتهاوس',      'Penthouse',   'بنتهاوس',      'Penthouses'),
-    ('villa',      'فيلا',         'Villa',       'فيلات',        'Villas'),
-    ('townhouse',  'تاون هاوس',    'Townhouse',   'تاون هاوس',    'Townhouses'),
-    ('twinhouse',  'توين هاوس',    'Twin house',  'توين هاوس',    'Twin houses'),
-    ('ivilla',     'آي فيلا',      'i-Villa',     'آي فيلا',      'i-Villas'),
-    ('chalet',     'شاليه',        'Chalet',      'شاليهات',      'Chalets'),
-    ('shop',       'محل تجاري',    'Shop',        'محلات تجارية', 'Shops'),
-    ('office',     'مكتب إداري',   'Office',      'مكاتب إدارية', 'Offices'),
-    ('clinic',     'عيادة',        'Clinic',      'عيادات',       'Clinics'),
-    ('restaurant', 'مطعم',         'Restaurant',  'مطاعم',        'Restaurants'),
-    ('cafe',       'كافتيريا',     'Cafeteria',   'كافيتريات',    'Cafeterias'),
-    ('land',       'أرض',          'Land',        'أراضي',        'Land'),
+    ('apartment',  'شقة',          'Apartment',   'شقق',          'Apartments', 'residential'  ),
+    ('duplex',     'دوبلكس',       'Duplex',      'دوبلكس',       'Duplexes', 'residential'  ),
+    ('penthouse',  'بنتهاوس',      'Penthouse',   'بنتهاوس',      'Penthouses', 'residential'  ),
+    ('villa',      'فيلا',         'Villa',       'فيلات',        'Villas', 'residential'  ),
+    ('townhouse',  'تاون هاوس',    'Townhouse',   'تاون هاوس',    'Townhouses', 'residential'  ),
+    ('twinhouse',  'توين هاوس',    'Twin house',  'توين هاوس',    'Twin houses', 'residential'  ),
+    ('ivilla',     'آي فيلا',      'i-Villa',     'آي فيلا',      'i-Villas', 'residential'  ),
+    ('chalet',     'شاليه',        'Chalet',      'شاليهات',      'Chalets', 'residential'  ),
+    ('shop',       'محل تجاري',    'Shop',        'محلات تجارية', 'Shops', 'commercial'   ),
+    ('office',     'مكتب إداري',   'Office',      'مكاتب إدارية', 'Offices', 'admin'        ),
+    ('clinic',     'عيادة',        'Clinic',      'عيادات',       'Clinics', 'medical'      ),
+    ('restaurant', 'مطعم',         'Restaurant',  'مطاعم',        'Restaurants', 'commercial'   ),
+    ('cafe',       'كافتيريا',     'Cafeteria',   'كافيتريات',    'Cafeterias', 'commercial'   ),
+    ('land',       'أرض',          'Land',        'أراضي',        'Land', 'land'         ),
 ]
 
 # Madinaty's own areas. PRIVADO is the biggest single area in the export (219)
@@ -215,6 +218,56 @@ def classify_purpose(r):
 FULL_PHOTOS = {}
 if os.path.exists(PHOTOS):
     FULL_PHOTOS = json.load(io.open(PHOTOS, encoding='utf-8'))
+
+
+def refuse_to_lose_anything(path, new_text):
+    """Abort rather than write a data.js that is missing something the one
+    on disk has.
+
+    This script is the documented way to rebuild the catalogue, and running
+    it on 15 December 2026 would have deleted four lists the site reads on
+    every page (families, views, tiers, statuses) and stripped view,
+    aspect, furnished and said from all 901 listings -- an enrichment pass
+    that happened after this script was last touched and was never folded
+    back into it. The sections are fixed. The per-listing fields are not:
+    re-deriving them here would mean guessing at values that already exist
+    and getting some of them subtly different, which is worse than not
+    running.
+
+    So the script stops and says exactly what it would have removed. A
+    loud refusal is a far better failure than a quiet one, and the person
+    who hits it learns in one line what three hours of git archaeology
+    would otherwise have taught them.
+    """
+    if not os.path.exists(path):
+        return True
+    old = io.open(path, encoding='utf-8').read()
+
+    old_keys = set(re.findall(r'^  ([a-z_]+):\s*\[', old, re.M))
+    new_keys = set(re.findall(r'^  ([a-z_]+):\s*\[', new_text, re.M))
+    lost_sections = sorted(old_keys - new_keys)
+
+    def fields(txt):
+        body = txt[txt.find('properties: ['):]
+        return set(re.findall(r'[{,]([a-z_]+):', body))
+    lost_fields = sorted(fields(old) - fields(new_text))
+
+    if not lost_sections and not lost_fields:
+        return True
+
+    print()
+    print('  REFUSING TO WRITE %s' % os.path.relpath(path, HERE))
+    print('  The rebuild would have removed data that is on disk:')
+    if lost_sections:
+        print('    whole sections : ' + ', '.join(lost_sections))
+    if lost_fields:
+        print('    listing fields : ' + ', '.join(lost_fields))
+    print()
+    print('  Nothing was written. Either teach this script to produce them,')
+    print('  or if the loss is genuinely intended, delete the file first.')
+    print()
+    return False
+
 
 def main():
     rows = json.load(io.open(HARVEST, encoding='utf-8'))
@@ -402,9 +455,153 @@ PAGE_PHOTOS = {
 }
 
 
+# ---------------------------------------------------------------------------
+# THE SIX SECTIONS THIS SCRIPT USED TO DELETE
+# ---------------------------------------------------------------------------
+# families, views, aspects, furnishings, tiers and statuses are read by
+# ui.js on every page -- byId(DATA().tiers, ...) and friends -- and this
+# script did not emit a single one of them. data.js says "GENERATED FILE.
+# Do not hand-edit: run python tools/build-data.py" at the top, so the one
+# documented way to rebuild the catalogue silently removed four of the
+# lists the site runs on, and the prose explaining the other two.
+#
+# Nobody had run it since those sections were added, which is the only
+# reason the site was still standing.
+#
+# They are literals rather than generated rows because none of them comes
+# from Property Finder: they are decisions about how this brokerage talks
+# about property, and a decision belongs in the source, not in a scrape.
+# Copied byte-for-byte from the data.js that is live, so a rebuild
+# reproduces what is running rather than something close to it.
+
+FAMILIES_BLOCK = r"""
+  /* ------------------------------------------------------------------
+     THE FOUR FAMILIES
+
+     Fourteen property types in one row is a list, not a choice: nobody
+     reads to the end of it, and "office" sits next to "chalet" as though
+     those were alternatives somebody weighs against each other. Wael
+     asked for the families, and they are how an Egyptian broker actually
+     speaks -- a caller says "I want administrative", then narrows.
+
+     "land" is in none of the four on purpose. A plot is not residential
+     until somebody says what goes on it, and filing it under a family it
+     has not earned would be a guess shown as a fact. It has its own, and
+     a family with no units in it is never drawn.
+  ------------------------------------------------------------------ */
+  families: [
+    { id: "residential", ar: "سكني",  en: "Residential",    icon: "home" },
+    { id: "commercial",  ar: "تجاري", en: "Commercial",     icon: "store" },
+    { id: "admin",       ar: "إداري", en: "Administrative", icon: "building" },
+    { id: "medical",     ar: "طبي",   en: "Medical",        icon: "plus" },
+    { id: "land",        ar: "أراضي", en: "Land",           icon: "tree" }
+  ],"""
+
+VIEWS_TO_STATUSES_BLOCK = r"""
+  /* ---- what the windows look at --------------------------------------
+     One value: the view an agent would name first if you asked on the
+     phone. A ground-floor flat with its own garden counts as "garden" --
+     a buyer typing جاردن means both and would be annoyed to be shown one
+     and not the other. */
+  views: [
+    { id: "garden",    ar: "جاردن / حديقة",      en: "Garden" },
+    { id: "lagoon",    ar: "لاجون / بحيرة",      en: "Lagoon" },
+    { id: "pool",      ar: "حمام سباحة",         en: "Pool" },
+    { id: "club",      ar: "النادي",             en: "Club" },
+    { id: "landscape", ar: "لاندسكيب",           en: "Landscape" },
+    { id: "open",      ar: "فيو مفتوح",          en: "Open" },
+    { id: "street",    ar: "الشارع",             en: "Street" },
+    { id: "inner",     ar: "داخلي",              en: "Inner / courtyard" }
+  ],
+
+  /* ---- which way it faces ---------------------------------------------
+     بحري is the one people ask for by name: a north-facing flat catches
+     the prevailing north wind, so the air moves through it all day. That
+     is a real thing in Cairo, not a superstition, and until now Darak had
+     no way to record it. */
+  aspects: [
+    { id: "north",      ar: "بحري (شمالي)",   en: "North" },
+    { id: "north_east", ar: "بحري شرقي",      en: "North-east" },
+    { id: "north_west", ar: "بحري غربي",      en: "North-west" },
+    { id: "east",       ar: "شرقي",           en: "East" },
+    { id: "west",       ar: "غربي",           en: "West" },
+    { id: "south",      ar: "قبلي (جنوبي)",   en: "South" },
+    { id: "south_east", ar: "قبلي شرقي",      en: "South-east" },
+    { id: "south_west", ar: "قبلي غربي",      en: "South-west" }
+  ],
+
+  /* ---- what comes with it ---------------------------------------------- */
+  furnishings: [
+    { id: "full",       ar: "مفروشة بالكامل",      en: "Fully furnished" },
+    { id: "part",       ar: "مفروشة جزئياً",       en: "Part-furnished" },
+    { id: "appliances", ar: "بالأجهزة فقط",        en: "Appliances only" },
+    { id: "none",       ar: "غير مفروشة",          en: "Unfurnished" }
+  ],
+
+  /* ---- 901 listings, generated ---- */
+  /* ---------------------- WHAT AN ADVERT COSTS -------------------------
+     The three places an advert can sit, in the trade's own words. These
+     are Property Finder's tiers -- the portal this catalogue was imported
+     from -- so the words mean the same thing to Darak's staff as they do
+     on the screen where they buy the upgrade:
+
+       Standard   the advert everybody gets. Free. Sorts last.
+       Featured   paid. Sorts above Standard.
+       Premium    paid, dearer. Sorts above Featured, top of the page.
+
+     rank is what the sort uses. It is a number rather than an order in
+     this list so that adding a tier later cannot silently reshuffle the
+     search results.
+
+     An upgrade is a WINDOW, not a property of the flat: it is bought for
+     7, 15 or 30 days and then it lapses. That is why a listing carries
+     tier_until as well as tier -- without the date there is no way to
+     answer "is this still costing us money", which is the whole reason
+     the desk page exists. A tier with no date is treated as still running
+     and flagged as needing one, never as expired: guessing it lapsed
+     would quietly demote an advert somebody paid for.
+  -------------------------------------------------------------------- */
+  tiers: [
+    { id: "standard", ar: "عادي",    en: "Standard", rank: 0, paid: false },
+    { id: "featured", ar: "مميز",    en: "Featured", rank: 1, paid: true  },
+    { id: "premium",  ar: "بريميوم", en: "Premium",  rank: 2, paid: true  }
+  ],
+
+  /* ------------------------ WHERE A UNIT IS UP TO ----------------------
+     A flat that is sold and still being advertised is the one mistake
+     here that costs money twice: the upgrade is being paid for, and the
+     buyer who calls about it is told it is gone. Every unit therefore has
+     a state, and the desk page cross-checks it against the tier.
+
+     "live" is the absence of this field, so nothing had to be rewritten
+     to introduce it, and a listing can never be accidentally hidden by a
+     state nobody set. open: false means it should not be on sale.
+  -------------------------------------------------------------------- */
+  statuses: [
+    { id: "live",      ar: "معروضة",        en: "Live",      open: true  },
+    { id: "reserved",  ar: "محجوزة",        en: "Reserved",  open: false },
+    { id: "sold",      ar: "اتباعت",        en: "Sold",      open: false },
+    { id: "rented",    ar: "اتأجرت",        en: "Rented",    open: false },
+    { id: "withdrawn", ar: "اتسحبت",        en: "Withdrawn", open: false }
+  ],"""
+
+
 # How many of a unit's photos data.js carries. Cards swipe through these;
 # the property page fetches the full set with the description.
-CARD_PHOTOS = 5
+#
+# TWO, not five, and the difference is 86 KB on every page load.
+#
+# This said 5 while the data.js in the repository held 2, because somebody
+# tuned the file by hand and never came back to the script -- so the next
+# person to run a rebuild silently undid the saving, which is exactly what
+# happened on 15 December 2026.
+#
+# The reason two is enough: a uuid is random hex, the one kind of text gzip
+# cannot compress, so every extra one costs its full weight on every page
+# whether or not anybody looks at it. Two is all a card needs to show it
+# has a gallery; the rest arrive from assets/data/desc/<code>.json when
+# somebody actually swipes (ui.js galMore) or opens the unit page.
+CARD_PHOTOS = 2
 
 
 # ---------------------------------------------------------------------------
@@ -601,16 +798,30 @@ def write_sitemap(props):
          "<!-- GENERATED by tools/build-data.py. Do not hand-edit: it is",
          "     rewritten, units and all, every time the catalogue is rebuilt.",
          "     The host comes from SITE at the top of that script. -->",
-         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"',
+         '        xmlns:xhtml="http://www.w3.org/1999/xhtml">']
+
+    def alts(loc):
+        """Both languages of one page, declared the way a sitemap declares
+        them. The pages carry the same three <link rel="alternate"> tags;
+        a sitemap that disagreed with the pages would be worse than one
+        that said nothing, so these are generated from the same rule."""
+        join = "&amp;" if "?" in loc else "?"
+        return ("".join(
+            '<xhtml:link rel="alternate" hreflang="%s" href="%s%slang=%s"/>'
+            % (lg, loc, join, lg) for lg in ("ar", "en"))
+            + '<xhtml:link rel="alternate" hreflang="x-default" href="%s"/>' % loc)
+
     for path, freq, pri in pages:
-        L.append("  <url><loc>%s%s</loc><changefreq>%s</changefreq>"
-                 "<priority>%s</priority></url>" % (SITE, path, freq, pri))
+        loc = "%s%s" % (SITE, path)
+        L.append("  <url><loc>%s</loc>%s<changefreq>%s</changefreq>"
+                 "<priority>%s</priority></url>" % (loc, alts(loc), freq, pri))
     for p in props:
-        loc = "%sproperty.html?code=%s" % (SITE, p["code"])
+        loc = ("%sproperty.html?code=%s" % (SITE, p["code"])).replace("&", "&amp;")
         lastmod = (p.get("added") or "")[:10]
-        L.append("  <url><loc>%s</loc>%s<changefreq>weekly</changefreq>"
+        L.append("  <url><loc>%s</loc>%s%s<changefreq>weekly</changefreq>"
                  "<priority>0.7</priority></url>"
-                 % (loc.replace("&", "&amp;"),
+                 % (loc, alts(loc),
                     "<lastmod>%s</lastmod>" % lastmod if len(lastmod) == 10 else ""))
     L.append("</urlset>")
     io.open(OUT_MAP, "w", encoding="utf-8", newline="\n").write("\n".join(L) + "\n")
@@ -664,18 +875,27 @@ def write_js(props):
     A("   DARAK -- PROPERTY DATA")
     A("")
     A("   GENERATED FILE. Do not hand-edit: run  python tools/build-data.py")
-    A("   Source: Darak's own listings exported from their Property Finder")
-    A("   broker profile (#4316), both languages.")
+    A("   Source: Darak's own adverts, read off their public Property Finder")
+    A("   broker profile -- \"Darak Madinaty\", #4316 -- in both languages on")
+    A("   8 December 2026. Darak did not hand over a file and nothing here was")
+    A("   written by us: every listing on this site is an advert Darak had")
+    A("   already published under their own name. README section 3a has the")
+    A("   links and says how to re-check any single one of them.")
     A("")
     A("   To add a listing of your own, or to put an offer on one of these, use")
     A("   admin.html -- it writes assets/js/extras.js, which loads after this")
     A("   file and is merged on top of it. That file is never overwritten here.")
     A("")
     A("   Photos are stored as bare uuids; DARAK.photoUrl() in ui.js turns them")
-    A("   into CDN URLs. Each listing keeps its first %d here -- as many as a" % CARD_PHOTOS)
-    A("   card ever swipes through. The rest of them, and the long description,")
-    A("   live one-per-listing in assets/data/desc/<code>.json, which only the")
-    A("   property page fetches; nimg is the honest total either way.")
+    A("   into CDN URLs. Each listing keeps its first TWO here, and no more, for")
+    A("   a reason worth knowing before you put five back: a uuid is random hex,")
+    A("   which is the one kind of text gzip cannot compress, so every extra one")
+    A("   costs its full weight on every page load whether or not anybody looks")
+    A("   at it. Five each came to 113 KB on the wire. Two is enough to show a")
+    A("   card has a gallery; the rest arrive from assets/data/desc/<code>.json")
+    A("   when somebody actually swipes (ui.js galMore) or opens the unit page.")
+    A("   That file also holds the long description. nimg is the honest total")
+    A("   either way, so the \"+N photos\" label never lies.")
     A("   ======================================================================== */")
     A("window.DARAK_DATA = {")
     A("")
@@ -702,12 +922,13 @@ def write_js(props):
             jsval(a) + ',', jsval(ar) + ',', jsval(en) + ',', jsval(g),
             ',' if i < len(PURPOSES) - 1 else ''))
     A("  ],")
+    A(FAMILIES_BLOCK)
     A("")
     A("  types: [")
-    for i, (a, ar, en, par, pen) in enumerate(TYPES):
-        A("    { id: %-13s ar: %-16s en: %-14s plural_ar: %-18s plural_en: %s }%s" % (
+    for i, (a, ar, en, par, pen, fam) in enumerate(TYPES):
+        A("    { id: %-13s ar: %-16s en: %-14s plural_ar: %-18s plural_en: %s, family: %s }%s" % (
             jsval(a) + ',', jsval(ar) + ',', jsval(en) + ',', jsval(par) + ',',
-            jsval(pen), ',' if i < len(TYPES) - 1 else ''))
+            jsval(pen), jsval(fam), ',' if i < len(TYPES) - 1 else ''))
     A("  ],")
     A("")
     A("  // Madinaty's own areas. The zone map in assets/js/zones.js draws one")
@@ -748,6 +969,7 @@ def write_js(props):
         A("    { id: %-5s ar: %-12s en: %s }%s" % (
             jsval(a) + ',', jsval(ar) + ',', jsval(en), ',' if i < len(fl) - 1 else ''))
     A("  ],")
+    A(VIEWS_TO_STATUSES_BLOCK)
     A("")
     A("  /* ---- %d listings, generated ---- */" % len(props))
     A("  properties: [")
@@ -757,7 +979,10 @@ def write_js(props):
     A("  ]")
     A("};")
     A("")
-    io.open(OUT_JS, 'w', encoding='utf-8', newline='\n').write('\n'.join(L))
+    text = '\n'.join(L)
+    if not refuse_to_lose_anything(OUT_JS, text):
+        raise SystemExit(1)
+    io.open(OUT_JS, 'w', encoding='utf-8', newline='\n').write(text)
 
 
 def report(props, skipped, descs):

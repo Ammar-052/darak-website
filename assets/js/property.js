@@ -431,6 +431,12 @@
   function pageMeta(p, title, desc) {
     const url = location.origin + location.pathname + '?code=' + encodeURIComponent(p.code);
     meta('link[rel="canonical"]', 'href', url);
+    /* The alternates carry ?code= too, or all 901 units would point their
+       Arabic and English versions at the same two URLs -- which is the
+       same mistake as one canonical for the lot, made twice. */
+    meta('link[hreflang="ar"]', 'href', url + '&lang=ar');
+    meta('link[hreflang="en"]', 'href', url + '&lang=en');
+    meta('link[hreflang="x-default"]', 'href', url);
     meta('meta[property="og:url"]', 'content', url);
     meta('meta[property="og:title"]', 'content', title);
     if (desc) meta('meta[property="og:description"]', 'content', DARAK.plain(desc, 200));
