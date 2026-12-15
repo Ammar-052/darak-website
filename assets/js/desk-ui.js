@@ -209,11 +209,98 @@
      A table, because this is the one thing on the page people compare
      across rows, and bars cannot be compared across eight columns.
   ====================================================================== */
+  /* --------------------------- THE ROLL --------------------------------
+
+     This was a ten-column table: fourteen people by ten numbers is a
+     hundred and forty figures with no hierarchy, and the eye has nowhere
+     to land. Nobody reads it, which makes it worse than nothing, because
+     it looks like the question was answered.
+
+     So: a ranked list. One line per person, the name big, the volume as
+     a bar you compare by length instead of by arithmetic, and the three
+     facts that cost or make money -- paid, premium, closed -- as tags.
+
+     What it is ranked BY is a button, not a decision made here. "Who is
+     best" is not a thing this file knows: an agent with forty old
+     listings and an agent who closed three deals this month are both
+     good at different things, and picking one as THE order would be
+     this code quietly making Ammar's management decisions for him. He
+     picks the column; the ranking follows.
+
+     The full table is still underneath, shut. Nothing was taken away --
+     it stopped being the first thing on the screen.
+  --------------------------------------------------------------------- */
+  const ROLL_SORTS = [
+    { key: 'total',     ar: 'الإجمالي',    en: 'Total' },
+    { key: 'month',     ar: 'الشهر ده',    en: 'This month' },
+    { key: 'soldMonth', ar: 'اتباعوا',     en: 'Closed' },
+    { key: 'paid',      ar: 'مدفوعة شغالة', en: 'Paid live' },
+    { key: 'quality',   ar: 'جودة الإعلان', en: 'Advert quality' }
+  ];
+  let rollSort = 'total';
+
+  function renderRoll(rows) {
+    const spec = ROLL_SORTS.find(s => s.key === rollSort) || ROLL_SORTS[0];
+    const sorted = rows.slice().sort(function (a, b) {
+      const d = (b[spec.key] || 0) - (a[spec.key] || 0);
+      /* Ties broken by total, then by name, so the order never shuffles
+         between two draws of the same numbers. */
+      return d || (b.total - a.total) || String(a.name).localeCompare(String(b.name));
+    });
+    const top = sorted.reduce((mx, r) => Math.max(mx, r[spec.key] || 0), 0) || 1;
+
+    const buttons = ROLL_SORTS.map(s =>
+      '<button type="button" class="chip" data-rollsort="' + s.key + '"' +
+      ' aria-pressed="' + (s.key === rollSort) + '">' +
+      esc(t(s.ar, s.en)) + '</button>').join('');
+
+    const list = sorted.map(function (r, i) {
+      const g = DESK().grade(r.quality);
+      const val = r[spec.key] || 0;
+      const tags = [];
+      if (r.paid)      tags.push('<span class="dtag dtag--paid">' + n(r.paid) + ' ' + esc(t('مدفوعة', 'paid')) + '</span>');
+      if (r.premium)   tags.push('<span class="dtag dtag--prem">' + n(r.premium) + ' ' + esc(t('بريميوم', 'premium')) + '</span>');
+      if (r.soldMonth) tags.push('<span class="dtag dtag--sold">' + n(r.soldMonth) + ' ' + esc(t('اتباعوا الشهر ده', 'closed this month')) + '</span>');
+      if (!tags.length) tags.push('<span class="dtag dtag--none">' + esc(t('مفيش مدفوع ولا اتباع', 'nothing paid, nothing closed')) + '</span>');
+
+      const face = String(r.name || '?').trim().charAt(0) || '?';
+      return '<li class="droll__row' + (i < 3 ? ' droll__row--top' : '') + '">' +
+        '<span class="droll__rank">' + n(i + 1) + '</span>' +
+        '<span class="droll__face" aria-hidden="true">' + esc(face) + '</span>' +
+        '<span class="droll__who">' +
+          '<b>' + esc(r.name) + '</b>' +
+          '<span class="droll__when u-small u-muted">' +
+            esc(t('النهارده', 'today')) + ' ' + n(r.today) + ' · ' +
+            esc(t('الأسبوع', 'week')) + ' ' + n(r.week) + ' · ' +
+            esc(t('الشهر', 'month')) + ' ' + n(r.month) +
+          '</span>' +
+        '</span>' +
+        '<span class="droll__tags">' + tags.join('') + '</span>' +
+        /* Ranked by quality, the figure is already in the pip at the end
+           of the row; printing it twice in one line reads as two numbers
+           that happen to agree. The bar still earns its place -- it is
+           the comparison, which a single number never is. */
+        '<span class="droll__vol">' +
+          (rollSort === 'quality' ? '' : '<b>' + n(val) + '</b>') +
+          '<i class="dbar" style="width:' + Math.round(val / top * 100) + '%"></i>' +
+        '</span>' +
+        '<span class="qpip qpip--' + g.key + '" title="' +
+          esc(t(g.ar, g.en)) + '">' + n(r.quality) + '</span>' +
+      '</li>';
+    }).join('');
+
+    return '<div class="droll">' +
+      '<div class="droll__sort">' +
+        '<span class="u-small u-muted">' + esc(t('رتّب حسب', 'Rank by')) + '</span>' +
+        buttons +
+      '</div>' +
+      '<ol class="droll__list">' + list + '</ol>' +
+    '</div>';
+  }
+
   function renderTeam() {
     const rows = DESK().team();
     const views = DESK().VIEWS.on();
-    /* The widest bar is the busiest agent, so the column reads as a
-       ranking at a glance without anybody comparing ten numbers. */
     const top = rows.reduce((mx, r) => Math.max(mx, r.total), 0) || 1;
 
     const head = [
@@ -252,9 +339,13 @@
       return '<tr>' + cells.join('') + '</tr>';
     }).join('');
 
-    return '<div class="dtable-wrap"><table class="dtable">' +
-      '<thead><tr>' + head.map(h => '<th scope="col">' + esc(h) + '</th>').join('') +
-      '</tr></thead><tbody>' + body + '</tbody></table></div>' +
+    return renderRoll(rows) +
+      '<details class="dmore">' +
+        '<summary>' + esc(t('كل الأرقام في جدول', 'Every number, as a table')) + '</summary>' +
+        '<div class="dtable-wrap"><table class="dtable">' +
+        '<thead><tr>' + head.map(h => '<th scope="col">' + esc(h) + '</th>').join('') +
+        '</tr></thead><tbody>' + body + '</tbody></table></div>' +
+      '</details>' +
       '<p class="u-small u-muted">' + esc(t(
         'الأسبوع بيبدأ السبت. «مدفوع شغال» يعني الترقية لسه سارية النهارده، مش اللي خلصت. «اتباع» محسوبة من تاريخ القفل، فلازم تتحط.',
         'The week starts on Saturday. "Paid live" counts upgrades still running today, not ones that have lapsed. "Closed" is counted from the closing date, so it has to be filled in.')) + '</p>';
@@ -418,6 +509,18 @@
     paint();                               // everything that needs no network
     DESK().VIEWS.load(paint);              // then again, with the counts
     document.addEventListener('darak:lang', paint);
+
+    /* Delegated from the panel, not bound to the buttons, because paint()
+       throws the buttons away and builds new ones every time the view
+       counts land or the language changes. */
+    const host = $('#desk-team');
+    host.addEventListener('click', function (e) {
+      const b = e.target.closest('[data-rollsort]');
+      if (!b) return;
+      rollSort = b.getAttribute('data-rollsort');
+      host.innerHTML = renderTeam();
+      DARAK.hydrateIcons();
+    });
   }
 
   window.DARAK_DESK_UI = { start: start, paint: paint };

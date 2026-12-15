@@ -1777,6 +1777,90 @@ html[dir="rtl"] .zmap__ramp { background: linear-gradient(to left, rgba(201,153,
 .qpip--bad  { background: rgba(179, 38, 30, .12); color: var(--bad); }
 .qpip--na   { background: var(--sand-2); color: var(--muted); }
 
+/* ---- the roll: who did what, as a ranking rather than a grid --------
+   A ten-column table of fourteen people is a hundred and forty figures
+   with nowhere for the eye to land. One row per person, the volume as a
+   bar you compare by length, and the facts that cost or make money as
+   tags. Logical properties throughout: this panel is read right-to-left
+   far more often than left-to-right. */
+.droll__sort {
+  display: flex; align-items: center; gap: .4rem; flex-wrap: wrap;
+  margin-block-end: .8rem;
+}
+.droll__sort .chip { font-size: .78rem; padding: .25em .7em; }
+.droll__list { list-style: none; margin: 0; padding: 0; display: grid; gap: .3rem; }
+.droll__row {
+  display: grid; align-items: center; gap: .3rem .7rem;
+  grid-template-columns: auto auto minmax(8rem, 1fr) auto auto auto;
+  padding: .55rem .7rem; border: 1px solid var(--line);
+  border-radius: var(--radius-s); background: var(--paper);
+}
+.droll__row--top { border-color: var(--gold-300); background: var(--gold-050); }
+.droll__rank {
+  min-width: 1.6rem; height: 1.6rem; display: grid; place-items: center;
+  border-radius: 50%; background: var(--sand-2); color: var(--muted);
+  font-size: .76rem; font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.droll__row--top .droll__rank { background: var(--gold-500); color: #fff; }
+.droll__face {
+  width: 1.9rem; height: 1.9rem; display: grid; place-items: center;
+  border-radius: 50%; background: var(--brand-700); color: #fff;
+  font-size: .82rem; font-weight: 700;
+}
+.droll__who { display: grid; gap: .1rem; min-width: 0; }
+.droll__who b { font-size: .92rem; }
+.droll__when { font-variant-numeric: tabular-nums; }
+.droll__tags { display: flex; flex-wrap: wrap; gap: .25rem; }
+.dtag {
+  font-size: .72rem; font-weight: 600; padding: .12rem .5rem;
+  border-radius: var(--radius-pill); white-space: nowrap;
+}
+.dtag--paid { background: var(--gold-050);            color: var(--gold-700); }
+.dtag--prem { background: rgba(201, 153, 47, .26);    color: var(--gold-700); }
+.dtag--sold { background: rgba(30, 125, 69, .13);     color: var(--ok); }
+.dtag--none { background: var(--sand-2);              color: var(--muted); font-weight: 500; }
+.droll__vol { min-width: 4.5rem; text-align: end; font-variant-numeric: tabular-nums; }
+.droll__vol b { font-size: .95rem; }
+.droll__vol .dbar { margin-inline-start: auto; }
+
+/* The table did not go away; it stopped being the first thing seen. */
+.dmore { margin-block-start: .9rem; }
+.dmore > summary {
+  cursor: pointer; font-size: .82rem; font-weight: 600; color: var(--gold-700);
+  padding: .3rem 0;
+}
+.dmore > summary:hover { text-decoration: underline; }
+
+@media (max-width: 760px) {
+  /* Five columns, not four: rank, face, name, volume, score. The tags
+     drop to a line of their own rather than squeezing the name down to
+     two characters and an ellipsis -- but everything else stays on the
+     first line, so a row is two lines tall and fourteen people fit in a
+     thumb's scroll. (Four columns put the volume in the name's column,
+     which pushed it onto a third line and made every row half again as
+     tall as it needed to be.) */
+  .droll__row {
+    grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+    row-gap: .4rem; gap: .3rem .45rem; padding: .5rem .55rem;
+  }
+  /* Placed explicitly, not auto-flowed. A full-width .droll__tags in
+     source order before the volume and the score makes the grid wrap
+     BOTH of those onto a third line -- auto-placement never goes back
+     up to fill the gap it left behind. Naming the cells fixes the shape
+     at two lines whatever order the markup happens to be in. */
+  .droll__rank        { grid-area: 1 / 1; }
+  .droll__face        { grid-area: 1 / 2; }
+  .droll__who         { grid-area: 1 / 3; }
+  .droll__vol         { grid-area: 1 / 4; }
+  .droll__row > .qpip { grid-area: 1 / 5; }
+  .droll__tags        { grid-area: 2 / 1 / 3 / -1; }
+  .droll__who b { font-size: .88rem; }
+  .droll__when  { font-size: .74rem; }
+  .droll__vol   { min-width: 3rem; }
+  .droll__vol b { font-size: .9rem; }
+  .dtag { font-size: .68rem; padding: .1rem .42rem; }
+}
+
 /* The rewrite queue: the faults are the point, so they are a list and not
    a sentence -- which is the same thing the score is asking the adverts
    themselves to do. */
