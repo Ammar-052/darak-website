@@ -3018,6 +3018,59 @@ html[dir="rtl"] .zmap__ramp { background: linear-gradient(to left, rgba(201,153,
   margin-block-end: .45rem;
 }
 .osetup li::marker { color: var(--gold-700); font-weight: 700; }
+/* ----------------------------------------------------------------------
+   WHO MAY DO WHAT  (owner.html)
+
+   Four columns at 375px is the tight case, so the first column carries
+   the sentence and the other three carry one word each. The wrapper
+   scrolls rather than the page: a table that makes the whole site slide
+   sideways is a worse bug than a table you have to nudge.
+   ------------------------------------------------------------------- */
+.ogrid {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin: .8rem 0 .6rem;
+}
+.otable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .9rem;
+  min-width: 20rem;
+}
+.otable th, .otable td {
+  padding: .55rem .6rem;
+  border-block-end: 1px solid var(--line-2);
+  text-align: start;
+  vertical-align: top;
+}
+.otable tbody tr:last-child th,
+.otable tbody tr:last-child td { border-block-end: 0; }
+.otable thead th {
+  font-size: .78rem;
+  font-weight: 700;
+  letter-spacing: .02em;
+  color: var(--gold-700);
+  background: var(--sand);
+  border-block-end: 1px solid var(--line);
+  white-space: nowrap;
+}
+.otable tbody th {
+  font-weight: 500;
+  line-height: 1.35;
+}
+.otable td {
+  text-align: center;
+  white-space: nowrap;
+  color: var(--muted);
+}
+.otable thead th:not(:first-child) { text-align: center; }
+/* Never colour alone: the word carries the meaning, the colour only
+   makes the column skimmable. Printed in grey, the table still reads. */
+.otable .oyes { color: var(--brand-800); font-weight: 600; }
+.otable .ono  { color: var(--muted); }
+
 .osetup code {
   background: var(--sand);
   border: 1px solid var(--line);

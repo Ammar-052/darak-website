@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-15.23">
+<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-15.24">
 <title data-en="Owner | Darak">لوحة المالك | دارك</title>
 <meta name="description" content="لوحة المالك: الحضور والانصراف، وسجل ما فعله كل فرد في الفريق.">
 <link rel="canonical" href="https://darakmadinaty.com/owner.html">
@@ -294,9 +294,81 @@
         </div>
 
       </div>
+
+      <!-- =====================================================
+           WHO MAY DO WHAT
+
+           Outside every gate on purpose. The person most likely to
+           want this table is the one who cannot get in yet, and a
+           permissions page that hides its permissions until you have
+           permission is a joke with no punchline.
+
+           These five rows are not decoration. Each one is a policy
+           that exists in the database, in 0006-who-may-do-what.sql,
+           and each was proved by a test that impersonated the role
+           and was refused. If a row here ever stops matching a
+           policy there, this table is the one that is lying.
+           ===================================================== -->
+      <h2 class="section__title u-mt3" data-en="Who may do what">مين بيقدر يعمل إيه</h2>
+      <p class="u-small u-muted" data-en="Not a plan — this is what the database itself enforces. A refusal here is a refusal there, even to somebody who edits the page in their browser."
+        >مش خطة — ده اللي قاعدة البيانات نفسها بتفرضه. الرفض هنا رفض هناك، حتى لو حد عدّل الصفحة في المتصفح بتاعه.</p>
+
+      <div class="ogrid">
+        <table class="otable">
+          <thead>
+            <tr>
+              <th scope="col"><span class="sr-only" data-en="Action">الإجراء</span></th>
+              <th scope="col"><span data-en="Agent">مستشار</span></th>
+              <th scope="col"><span data-en="Manager">مدير</span></th>
+              <th scope="col"><span data-en="Owner">المالك</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row" data-en="See their own work, and anything nobody has taken">يشوف شغله، وأي حاجة محدش خدها</th>
+              <td class="oyes" data-en="Yes">أيوه</td>
+              <td class="oyes" data-en="All">الكل</td>
+              <td class="oyes" data-en="All">الكل</td>
+            </tr>
+            <tr>
+              <th scope="row" data-en="Take an unclaimed enquiry">ياخد طلب لسه محدش ماسكه</th>
+              <td class="oyes" data-en="Yes">أيوه</td>
+              <td class="oyes" data-en="Yes">أيوه</td>
+              <td class="oyes" data-en="Yes">أيوه</td>
+            </tr>
+            <tr>
+              <th scope="row" data-en="Edit somebody else's">يعدّل على شغل حد تاني</th>
+              <td class="ono" data-en="No">لأ</td>
+              <td class="oyes" data-en="Yes">أيوه</td>
+              <td class="oyes" data-en="Yes">أيوه</td>
+            </tr>
+            <tr>
+              <th scope="row" data-en="Delete anything">يمسح أي حاجة</th>
+              <td class="ono" data-en="No">لأ</td>
+              <td class="ono" data-en="No">لأ</td>
+              <td class="oyes" data-en="Yes">أيوه</td>
+            </tr>
+            <tr>
+              <th scope="row" data-en="Add a person, or change a role">يضيف شخص، أو يغيّر دور</th>
+              <td class="ono" data-en="No">لأ</td>
+              <td class="ono" data-en="No">لأ</td>
+              <td class="oyes" data-en="Yes">أيوه</td>
+            </tr>
+            <tr>
+              <th scope="row" data-en="Hours and the log">الحضور والسجل</th>
+              <td data-en="Their own">بتاعه هو</td>
+              <td class="oyes" data-en="Everybody's">بتاع الكل</td>
+              <td class="oyes" data-en="Everybody's">بتاع الكل</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p class="u-small u-muted" data-en="The shared team code is none of these three. It opens the desk and nothing else: it cannot say who you are, so it cannot be given a role."
+        >رمز الفريق المشترك مش واحد من التلاتة دول. بيفتح المكتب وبس: مش بيعرف يقول إنت مين، فمينفعش يتديله دور.</p>
+
     </div>
   </section>
-</main>
 </main>
 
 <footer class="site-footer">
@@ -359,14 +431,14 @@
   <i data-icon="whatsapp"></i><span data-en="Chat with us">تحدّث معنا</span>
 </a>
 
-<script src="assets/js/config.js?v=2026-12-15.23"></script>
-<script src="assets/js/i18n.js?v=2026-12-15.23"></script>
-<script src="assets/js/content.js?v=2026-12-15.23"></script>
-<script src="assets/js/data.js?v=2026-12-15.23"></script>
-<script src="assets/js/extras.js?v=2026-12-15.23"></script>
-<script src="assets/js/cloud.js?v=2026-12-15.23"></script>
-<script src="assets/js/account.js?v=2026-12-15.23"></script>
-<script src="assets/js/ui.js?v=2026-12-15.23"></script>
-<script src="assets/js/owner.js?v=2026-12-15.23"></script>
+<script src="assets/js/config.js?v=2026-12-15.24"></script>
+<script src="assets/js/i18n.js?v=2026-12-15.24"></script>
+<script src="assets/js/content.js?v=2026-12-15.24"></script>
+<script src="assets/js/data.js?v=2026-12-15.24"></script>
+<script src="assets/js/extras.js?v=2026-12-15.24"></script>
+<script src="assets/js/cloud.js?v=2026-12-15.24"></script>
+<script src="assets/js/account.js?v=2026-12-15.24"></script>
+<script src="assets/js/ui.js?v=2026-12-15.24"></script>
+<script src="assets/js/owner.js?v=2026-12-15.24"></script>
 </body>
 </html>
