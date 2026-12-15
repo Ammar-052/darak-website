@@ -2992,3 +2992,36 @@ html[dir="rtl"] .zmap__ramp { background: linear-gradient(to left, rgba(201,153,
   border: 1px dashed var(--line);
   border-radius: var(--radius-s);
 }
+
+/* ---------------------------------------------------------------------
+   THE OWNER'S SETUP STEPS
+   A paragraph saying "Authentication -> Users -> Add user" was read as
+   prose and skipped. The same words as five numbered lines, with the
+   first one a button that opens the right page, get followed.
+   --------------------------------------------------------------------- */
+/* Not display:grid. Grid on an <ol> stops the children being list-items,
+   which silently removes the numbers -- and a list of steps with no
+   numbers is just more prose, which is the thing this replaced. */
+.osetup {
+  /* Line 120 strips list-style from every ul and ol in the sheet, so a
+     numbered list has to ask for its numbers back by name. Without this
+     the five steps read as five loose sentences, which is the prose they
+     were written to replace. */
+  list-style: decimal;
+  margin: .6rem 0 .8rem;
+  padding-inline-start: 1.4rem;
+  font-size: .94rem;
+  line-height: 1.5;
+}
+.osetup li {
+  padding-inline-start: .25rem;
+  margin-block-end: .45rem;
+}
+.osetup li::marker { color: var(--gold-700); font-weight: 700; }
+.osetup code {
+  background: var(--sand);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: .1rem .35rem;
+  font-size: .9em;
+}
