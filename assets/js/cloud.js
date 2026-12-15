@@ -142,11 +142,20 @@ window.DARAK_CLOUD = (function () {
     }
     const s = await r.json();
     keepSession(s);
+    /* Open the attendance session. Deliberately awaited, not fired and
+       forgotten: the arrival time is the record, and a sign-in that did not
+       get written is a person who, as far as the owner's page is concerned,
+       never came in. If it fails the sign-in still stands -- being unable to
+       clock somebody in is not a reason to keep them out. */
+    try { await rpc('session_start', { p_agent: null }); } catch (e) { }
     return { ok: true, email: whoAmI() };
   }
 
   async function signOut() {
     const s = session();
+    /* Before the token is thrown away, not after: session_end() needs it to
+       know whose shift to close. */
+    try { await rpc('session_end', {}); } catch (e) { }
     keepSession(null);
     if (!s || !on()) return;
     try {
@@ -384,9 +393,65 @@ window.DARAK_CLOUD = (function () {
     return rpc('view_stats', {});
   }
 
+  /* ----------------------------------------------------------------------
+     THE PEOPLE, THEIR HOURS, AND WHAT THEY DID
+
+     Every one of these needs a real account; the public key gets 401 from
+     all of them, which is checked in the migration and not merely hoped
+     for. The owner's page is the only caller of the last three, and the
+     database -- not the page -- decides whether the asker is allowed them.
+     See supabase/0004-people-and-the-log.sql.
+     ------------------------------------------------------------------- */
+
+  /** The signed-in person's own row: name, role, and the agent name their
+      listings carry. Null when they have an account but no staff row, which
+      is the state a new user is in until the owner gives them a role. */
+  async function me() {
+    const rows = await rpc('me', {});
+    return (rows && rows[0]) || null;
+  }
+
+  /** Write a line in the log. Fire-and-forget on purpose: a record of an
+      edit must never be the reason the edit appears to fail. */
+  function logAction(action, kind, ref, detail) {
+    if (!on() || !action) return Promise.resolve(false);
+    return rpc('log_action', {
+      p_action: String(action),
+      p_kind: kind || null,
+      p_ref: ref == null ? null : String(ref),
+      p_detail: detail || null
+    }).then(function () { return true; }).catch(function () { return false; });
+  }
+
+  function whoIsIn()               { return rpc('who_is_in', {}); }
+  function attendance(days)        { return rpc('attendance', { p_days: Number(days) || 30 }); }
+  function activityFeed(n, staff)  {
+    return rpc('activity_feed', { p_limit: Number(n) || 100, p_staff: staff || null });
+  }
+
+  /** The team list. Readable by anybody signed in -- names and roles are not
+      secrets, and the desk needs them to say who a request belongs to. */
+  function people() {
+    return rest('staff?select=*&order=name_en&limit=200', {}, true);
+  }
+
+  /** Change somebody's role. The page offers this only to an owner, but
+      that is manners: the policy on public.staff is what actually refuses
+      everybody else, and it refuses them whatever page they ask from. */
+  function setRole(id, role) {
+    return rest('staff?id=eq.' + encodeURIComponent(id), {
+      method: 'PATCH',
+      headers: { Prefer: 'return=minimal' },
+      body: JSON.stringify({ role: role })
+    }, true);
+  }
+
   return {
     on: on, ping: ping,
     logView: logView, viewStats: viewStats,
+    me: me, logAction: logAction, whoIsIn: whoIsIn,
+    attendance: attendance, activityFeed: activityFeed, people: people,
+    setRole: setRole,
     signIn: signIn, signOut: signOut, signedIn: signedIn, whoAmI: whoAmI,
     sendRequest: sendRequest, sendEnquiry: sendEnquiry,
     myRequest: myRequest, myMessages: myMessages, reply: reply,

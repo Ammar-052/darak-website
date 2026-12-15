@@ -20,6 +20,9 @@
   const gate = $('#staff-gate');
   const page = $('#staff-page');
 
+  /* null = not asked yet, true/false = the answer. See draw(). */
+  let ownerDoor = null;
+
   function ar() { return I18N.lang === 'ar'; }
 
   /* ----------------------------------------------------------------------
@@ -806,6 +809,23 @@
         }
         if (window.console) console.error('[darak] DARAK_DESK_UI missing — desk-ui.js must load before staff.js');
       }
+      /* The owner's door. Asked once per page load, not per draw: the
+         answer cannot change while the page is open without a sign-out,
+         and a role lookup on every language switch is a request for
+         nothing. A failure leaves the door hidden, which is the safe
+         direction -- a door that does not appear is a smaller problem
+         than one that appears for the wrong person. */
+      if (ownerDoor === null && window.DARAK_CLOUD && DARAK_CLOUD.on() &&
+          DARAK_CLOUD.signedIn()) {
+        ownerDoor = false;
+        DARAK_CLOUD.me().then(function (me) {
+          ownerDoor = !!(me && me.role === 'owner');
+          const door = $('[data-owner-only]');
+          if (door) door.hidden = !ownerDoor;
+          DARAK.hydrateIcons();
+        }).catch(function () { });
+      }
+
       wireQueue();
       wireLeads();
       wireFind();

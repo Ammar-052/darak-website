@@ -48,6 +48,11 @@
        was checking at all. */
     'admin.html',
     'admin.html#signedin',
+    /* The owner's page. A visitor sees the "sign in first" card and nothing
+       else, which is exactly the state worth checking: the three panels
+       behind it are only ever drawn for one person, so the half everybody
+       else can reach is the half that would rot unnoticed. */
+    'owner.html',
     '404.html'
   ];
 
