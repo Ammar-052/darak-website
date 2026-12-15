@@ -2933,3 +2933,57 @@ html[dir="rtl"] .zmap__ramp { background: linear-gradient(to left, rgba(201,153,
   .dnav__t i { display: none; }
   .dnav__t   { padding-inline: .6rem; gap: .3rem; }
 }
+
+/* ---------------------------------------------------------------------
+   WHO IS IN RIGHT NOW  (the desk, team tab)
+   A short list, so it is a list and not a table: a table with three
+   columns and two rows is furniture around nothing. The time someone
+   arrived sits under their name because that is the pair you read
+   together; how long they have been here sits at the end, where the eye
+   can run down the column.
+   --------------------------------------------------------------------- */
+.dlive {
+  list-style: none;
+  margin: 0 0 .25rem;
+  padding: 0;
+  display: grid;
+  gap: .4rem;
+}
+.dlive__one {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: .6rem;
+  padding: .5rem .7rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--paper);
+}
+.dlive__face {
+  inline-size: 28px;
+  block-size: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--gold-050);
+  color: var(--gold-700);
+  font-weight: 700;
+  font-size: .82rem;
+}
+.dlive__who { display: grid; gap: .05rem; min-inline-size: 0; }
+.dlive__who b { font-size: .92rem; }
+/* The green is the only thing on the row that says "now". It is on the
+   duration rather than the name because the name is true all day and the
+   duration is the part that is ticking. */
+.dlive__for {
+  color: var(--ok);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.dlive__none {
+  margin: 0 0 .25rem;
+  padding: .6rem .7rem;
+  border: 1px dashed var(--line);
+  border-radius: var(--radius-s);
+}

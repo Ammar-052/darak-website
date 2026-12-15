@@ -254,6 +254,25 @@
       ' aria-pressed="' + (s.key === rollSort) + '">' +
       esc(t(s.ar, s.en)) + '</button>').join('');
 
+    /* This line used to read "today 0 · week 0 · month 28" on every row,
+       every day. Two of those three numbers were zero for all fourteen
+       people almost all the time, because what they count is listings
+       DATED today -- and a listing gets dated the day it is put up, which
+       for most people is not most days. Twenty-eight zeros on one screen
+       read as an accusation rather than a measurement, and they pushed
+       the one figure that means something to the end of the line.
+
+       So: say what is being counted, and print a period only when it has
+       something in it. The month is always there because it is the figure
+       the ranking uses. */
+    function when(r) {
+      const bits = [];
+      if (r.today) bits.push(n(r.today) + ' ' + esc(t('النهارده', 'today')));
+      if (r.week)  bits.push(n(r.week)  + ' ' + esc(t('الأسبوع', 'this week')));
+      bits.push(n(r.month) + ' ' + esc(t('الشهر ده', 'this month')));
+      return esc(t('إعلانات', 'listings')) + ': ' + bits.join(' · ');
+    }
+
     const list = sorted.map(function (r, i) {
       const g = DESK().grade(r.quality);
       const val = r[spec.key] || 0;
@@ -269,11 +288,7 @@
         '<span class="droll__face" aria-hidden="true">' + esc(face) + '</span>' +
         '<span class="droll__who">' +
           '<b>' + esc(r.name) + '</b>' +
-          '<span class="droll__when u-small u-muted">' +
-            esc(t('النهارده', 'today')) + ' ' + n(r.today) + ' · ' +
-            esc(t('الأسبوع', 'week')) + ' ' + n(r.week) + ' · ' +
-            esc(t('الشهر', 'month')) + ' ' + n(r.month) +
-          '</span>' +
+          '<span class="droll__when u-small u-muted">' + when(r) + '</span>' +
         '</span>' +
         '<span class="droll__tags">' + tags.join('') + '</span>' +
         /* Ranked by quality, the figure is already in the pip at the end
