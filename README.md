@@ -808,6 +808,8 @@ script can never be served to a new page. Run it, then commit.
 > | `requests` / `messages` / `enquiries` | created, rules applied |
 > | `listing_views` + `log_view` / `view_stats` | created, counting |
 > | `config.js` | URL and publishable key filled in |
+> | `staff` / `staff_sessions` / `activity` | created; hours and the log |
+> | Three roles — agent, manager, owner | created **and enforced** |
 > | Self sign-up | **off** — nobody can make themselves a staff account |
 > | Staff accounts | **none yet** — this is step 4.1, and it is the last one |
 >
@@ -816,6 +818,17 @@ script can never be served to a new page. Run it, then commit.
 > that token opened its own thread and a wrong one opened nothing, and the
 > contact form wrote a row. Every test row was deleted afterwards; all four
 > tables are empty.
+>
+> The roles were checked the same way — impersonating each one against the
+> live database, with three passwordless fixtures that were deleted at the
+> end. Nineteen assertions, all passing: an agent sees their own work and
+> the unclaimed pile but not somebody else's, cannot edit it, cannot delete
+> anything and cannot promote themselves; a manager sees everything and can
+> edit it but cannot delete or change a role; only the owner can do either.
+> The public key is refused outright on every one of the six tables. The
+> whole public path was then re-run to be sure the new rules had not shut
+> the front door: view counted, enquiry accepted, request created, right
+> token in, wrong token out.
 >
 > **Until step 4.1, the team code under "or" on the sign-in form is the only
 > way in,** because email and password check against accounts that do not
