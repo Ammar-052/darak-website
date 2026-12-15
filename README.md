@@ -798,6 +798,30 @@ script can never be served to a new page. Run it, then commit.
 
 ## 5c. Connecting the shared database — the four steps
 
+> ### Where this stands — 15 December 2026
+>
+> **Steps 1 to 3 are done, and the database is answering the live site.**
+> Project `darak` (`uvuvbrxqrljnqazlaqxp`), Frankfurt, free plan.
+>
+> | | |
+> |---|---|
+> | `requests` / `messages` / `enquiries` | created, rules applied |
+> | `listing_views` + `log_view` / `view_stats` | created, counting |
+> | `config.js` | URL and publishable key filled in |
+> | Self sign-up | **off** — nobody can make themselves a staff account |
+> | Staff accounts | **none yet** — this is step 4.1, and it is the last one |
+>
+> Checked end to end on the live site, not just in the editor: a unit page
+> recorded a view, an owner request came back with a reference and a token,
+> that token opened its own thread and a wrong one opened nothing, and the
+> contact form wrote a row. Every test row was deleted afterwards; all four
+> tables are empty.
+>
+> **Until step 4.1, the team code under "or" on the sign-in form is the only
+> way in,** because email and password check against accounts that do not
+> exist yet. Creating one means typing a password, so it is yours to do:
+> **Authentication → Users → Add user**, tick *Auto Confirm User*.
+
 This is the one that changes what the site *is*. Until it is done, an owner's
 request lives in the owner's phone and your approval lives in your laptop, and
 the two never meet. After it, requests arrive in a queue the whole team sees,
