@@ -23,6 +23,65 @@
   /* null = not asked yet, true/false = the answer. See draw(). */
   let ownerDoor = null;
 
+  /* ----------------------------------------------------------------------
+     THE FOUR TABS
+
+     Every panel stays in the DOM and every one is filled whether or not it
+     is on screen: the fillers are cheap, they run off data the page already
+     has, and a tab that has to think before it appears feels slower than
+     one that is simply uncovered.
+
+     The counts are the point of the tab bar, not decoration. "Today 3" is
+     the difference between a page you check and a page you work.
+     ------------------------------------------------------------------- */
+  /* .dtabpane, not .dpanel: desk-ui.js has used .dpanel for its own
+     <details> blocks since before these tabs existed, and the first version
+     of this function hid every one of them. The name is ugly on purpose --
+     the pretty one is taken. */
+  function showTab(name) {
+    document.querySelectorAll('.dnav__t').forEach(function (b) {
+      b.setAttribute('aria-selected', String(b.dataset.dtab === name));
+    });
+    document.querySelectorAll('.dtabpane').forEach(function (p) {
+      p.hidden = p.dataset.dtabpane !== name;
+    });
+    try { sessionStorage.setItem('darak.desktab', name); } catch (e) { }
+    DARAK.hydrateIcons();
+  }
+
+  /** How many things are waiting on somebody. Counted from what the
+      fillers actually rendered rather than from the data behind them, so
+      the number on the tab and the rows under it can never disagree. */
+  function counts() {
+    const n = ['#staff-diary', '#staff-queue', '#staff-leads', '#desk-money']
+      .reduce(function (sum, sel) {
+        const host = $(sel);
+        if (!host) return sum;
+        return sum + host.querySelectorAll(
+          '.lead, .qrow, .dmoney__row, .diary__row, li, tbody tr').length;
+      }, 0);
+
+    const badge = $('[data-dcount="today"]');
+    if (badge) {
+      badge.textContent = I18N.num(n);
+      badge.hidden = !n;
+    }
+  }
+
+  function wireTabs() {
+    const nav = $('.dnav');
+    if (!nav || nav.dataset.wired) return;
+    nav.dataset.wired = '1';
+    nav.addEventListener('click', function (ev) {
+      const b = ev.target.closest('[data-dtab]');
+      if (b) showTab(b.dataset.dtab);
+    });
+    let want = 'today';
+    try { want = sessionStorage.getItem('darak.desktab') || 'today'; } catch (e) { }
+    if (!$('[data-dtabpane="' + want + '"]')) want = 'today';
+    showTab(want);
+  }
+
   function ar() { return I18N.lang === 'ar'; }
 
   /* ----------------------------------------------------------------------
@@ -826,6 +885,7 @@
         }).catch(function () { });
       }
 
+      wireTabs();
       wireQueue();
       wireLeads();
       wireFind();
@@ -836,6 +896,7 @@
       if (cloudOn() && cloudRows === null && !cloudErr) pull();
     }
     DARAK.hydrateIcons();
+    counts();
   }
 
   DARAK.boot(function () {

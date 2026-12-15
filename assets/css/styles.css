@@ -2822,3 +2822,114 @@ html[dir="rtl"] .zmap__ramp { background: linear-gradient(to left, rgba(201,153,
   .olog__row { grid-template-columns: 3.8rem minmax(0, 1fr); }
   .olog__day { grid-column: 2; margin-block-start: -.2rem; }
 }
+
+/* ===========================================================================
+   THE DESK — four tabs instead of one long scroll
+   ===========================================================================
+   The content did not change. What changed is that twelve headings no longer
+   arrive at once: the one with people waiting at the other end of it is the
+   one that opens, and it says how many.
+   ======================================================================== */
+
+/* --- the things you press ---------------------------------------------- */
+.dacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem;
+  margin-block-end: 1.3rem;
+}
+.dacts__owner { margin-inline-start: auto; }
+@media (max-width: 40rem) {
+  .dacts__owner { margin-inline-start: 0; }
+  .dacts .btn { flex: 1 1 auto; justify-content: center; }
+}
+
+/* --- the tab bar -------------------------------------------------------- */
+.dnav {
+  display: flex;
+  gap: .2rem;
+  border-block-end: 1px solid var(--line);
+  margin-block-end: 1.3rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.dnav::-webkit-scrollbar { display: none; }
+.dnav__t {
+  appearance: none;
+  background: none;
+  border: 0;
+  border-block-end: 2px solid transparent;
+  padding: .7rem .85rem;
+  font: inherit;
+  font-weight: 600;
+  font-size: .95rem;
+  color: var(--muted);
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  transition: color .18s var(--ease), border-color .18s var(--ease);
+}
+.dnav__t:hover { color: var(--ink); }
+.dnav__t[aria-selected="true"] {
+  color: var(--gold-700);
+  border-block-end-color: var(--gold-500);
+}
+.dnav__t i { inline-size: 1.05em; block-size: 1.05em; }
+
+/* The count. Gold rather than red: these are jobs, not alarms, and a page
+   that shouts at somebody every morning stops being read. */
+.dnav__n {
+  min-inline-size: 1.25rem;
+  padding: 0 .35rem;
+  border-radius: var(--radius-pill);
+  background: var(--gold-050);
+  color: var(--gold-700);
+  border: 1px solid var(--gold-300);
+  font-size: .72rem;
+  font-weight: 700;
+  line-height: 1.3rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.dnav__t[aria-selected="true"] .dnav__n {
+  background: var(--gold-500);
+  border-color: var(--gold-500);
+  color: #fff;
+}
+
+/* A panel's first heading does not need the big top margin that separated
+   headings when they were all stacked in one column.
+   .dtabpane, not .dpanel -- that one belongs to desk-ui.js's own blocks. */
+.dtabpane > .section__title:first-child { margin-block-start: 0; }
+
+/* --- the two test runners, now in Numbers ------------------------------ */
+.dtests {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: .6rem;
+  margin-block-end: 1.5rem;
+}
+.dtest {
+  display: block;
+  padding: .85rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  background: var(--paper);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color .18s var(--ease), box-shadow .18s var(--ease);
+}
+.dtest:hover { border-color: var(--gold-300); box-shadow: var(--shadow-s); }
+.dtest i { color: var(--gold-600); inline-size: 1.2rem; block-size: 1.2rem; }
+.dtest strong { display: block; margin-block: .3rem .15rem; }
+.dtest span { display: block; font-size: .82rem; color: var(--muted); }
+
+/* Four tabs want 443px and a phone gives 335. The labels are the content;
+   the icons are decoration, and decoration that costs you a tab you cannot
+   see is not worth keeping. Dropping them lands all four inside 375px. */
+@media (max-width: 26rem) {
+  .dnav__t i { display: none; }
+  .dnav__t   { padding-inline: .6rem; gap: .3rem; }
+}
