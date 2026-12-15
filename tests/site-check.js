@@ -205,6 +205,36 @@
     return out;
   });
 
+  CHECKS.push(function hiddenButShowing(win) {
+    const out = [];
+    /* An element carrying the `hidden` attribute that is nevertheless on
+       the screen. The browser's own rule, `[hidden] { display: none }`,
+       sits at the lowest specificity there is, so ANY class that sets a
+       display beats it without anyone noticing.
+
+       This shipped. The staff sign-in form hides whichever credential it
+       is not asking for -- and `.field { display: block }` was enough to
+       put the disabled "enter the staff code" box back on screen, eighty
+       pixels tall, impossible to type into. Ammar found it: he typed the
+       code he had been given into the only box that mentioned a code, and
+       nothing happened, with no error, because the box had been retired
+       and was still standing there.
+
+       Every `el.hidden = true` in this codebase is a promise to a reader
+       that a thing is gone. This checks the promise is kept. */
+    win.document.querySelectorAll('[hidden]').forEach(function (el) {
+      if (!el.getClientRects().length) return;        // genuinely not drawn
+      const label = (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+      out.push({
+        what: 'marked hidden but still on the screen — a class is beating ' +
+              '[hidden], so a reader sees a control that is switched off' +
+              (label ? ' (“' + label + '”)' : ''),
+        where: describe(el)
+      });
+    });
+    return out;
+  });
+
   CHECKS.push(function brokenPhotos(win) {
     const out = [];
     win.document.querySelectorAll('img').forEach(function (img) {
