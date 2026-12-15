@@ -42,13 +42,20 @@ window.DARAK_CONFIG = {
     // profile (client_logos/4316): gold artwork on a black ground with faint
     // diagonal stripes. Because the black ground is part of the artwork it
     // reads on a white header and a black footer alike -- no light variant.
-    //   logo.png       full stacked lockup  (footer, share card)
-    //   logo-mark.png  monogram only        (header, drawer -- the lockup is
-    //                                        illegible below ~70px)
-    //   logo-square.png / apple-touch-icon.png / favicon.*  derived crops
-    logo: 'assets/img/logo.png',
-    logo_mark: 'assets/img/logo-mark.png',
-    logo_square: 'assets/img/logo-square.png'
+    //   logo.webp       full stacked lockup  (footer, share card)
+    //   logo-mark.webp  monogram only        (header, drawer -- the lockup
+    //                                         is illegible below ~70px)
+    //   logo-square.webp                     the organisation logo in JSON-LD
+    //   apple-touch-icon.png / favicon.*     stay PNG; iOS and old browsers
+    //
+    // WebP, and the three of them together went from 520 KB to 88 KB. The
+    // monogram alone was 90 KB for a 256x256 image on every page of the
+    // site -- a PNG saved at full colour depth for artwork that is three
+    // flat colours. The .png masters are still in assets/img/ because that
+    // is what you would re-export from; nothing loads them.
+    logo: 'assets/img/logo.webp',
+    logo_mark: 'assets/img/logo-mark.webp',
+    logo_square: 'assets/img/logo-square.webp'
   },
 
   /* --- Contact ----------------------------------------------------------- */

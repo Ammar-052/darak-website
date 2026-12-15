@@ -373,7 +373,7 @@
      carries it; the lines below are drawn only when they have something in
      them. */
   const FRAME = {
-    logo:  'assets/img/logo-mark.png',
+    logo:  'assets/img/logo-mark.webp',
     name:  { ar: 'دارك', en: 'Darak' },
     kind:  { ar: 'للتسويق العقاري', en: 'Real Estate & Investment' },
     site:  'darakmadinaty.com',
