@@ -238,6 +238,8 @@
     'listing-add':    ['ضاف وحدة',             'added a unit'],
     'listing-edit':   ['عدّل وحدة',            'edited a unit'],
     'request-decide': ['اتخذ قرار في طلب',     'decided on a request'],
+    'request-reply':  ['ردّ على مالك',          'replied to an owner'],
+    'role-change':    ['غيّر دور',              'changed a role'],
     'enquiry-handle': ['ردّ على استفسار',      'handled an enquiry'],
     'photo-add':      ['رفع صور',              'added photographs']
   };
@@ -427,23 +429,32 @@
      ------------------------------------------------------------------- */
   function paint() {
     const out  = $('#owner-out');
+    const code = $('#owner-code');
     const no   = $('#owner-no');
     const page = $('#owner-page');
+
+    const show = function (which) {
+      [out, code, no, page].forEach(function (el) { if (el) el.hidden = el !== which; });
+      DARAK.hydrateIcons();
+    };
 
     const signedIn = !!(C && C.on && C.on() && C.signedIn());
 
     if (!signedIn) {
-      out.hidden = false; no.hidden = true; page.hidden = true;
-      DARAK.hydrateIcons();
+      /* Three different people see this branch and only one of them is
+         logged out. Somebody who got in with the shared code is signed in
+         as far as they are concerned, and telling them to sign in is how
+         you make a person think the site is broken. */
+      const onCode = !!(A && A.role && A.STAFF && A.role() === A.STAFF);
+      show(onCode ? code : out);
       return;
     }
     if (!mine || mine.role !== 'owner') {
-      out.hidden = true; no.hidden = false; page.hidden = true;
-      DARAK.hydrateIcons();
+      show(no);
       return;
     }
 
-    out.hidden = true; no.hidden = true; page.hidden = false;
+    show(page);
     const nameEl = $('#owner-name');
     if (nameEl) nameEl.textContent = personName(mine);
     drawNow(); drawHours(); drawLog(); drawWho(); drawPeople();

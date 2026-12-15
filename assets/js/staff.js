@@ -868,21 +868,36 @@
         }
         if (window.console) console.error('[darak] DARAK_DESK_UI missing — desk-ui.js must load before staff.js');
       }
-      /* The owner's door. Asked once per page load, not per draw: the
-         answer cannot change while the page is open without a sign-out,
-         and a role lookup on every language switch is a request for
-         nothing. A failure leaves the door hidden, which is the safe
-         direction -- a door that does not appear is a smaller problem
-         than one that appears for the wrong person. */
-      if (ownerDoor === null && window.DARAK_CLOUD && DARAK_CLOUD.on() &&
-          DARAK_CLOUD.signedIn()) {
-        ownerDoor = false;
-        DARAK_CLOUD.me().then(function (me) {
-          ownerDoor = !!(me && me.role === 'owner');
-          const door = $('[data-owner-only]');
-          if (door) door.hidden = !ownerDoor;
-          DARAK.hydrateIcons();
-        }).catch(function () { });
+      /* The owner's door.
+
+         Two states, and the first version only handled one of them.
+
+         Signed in with a real account: ask what role it has, show the door
+         only to an owner. Asked once per page load, because the answer
+         cannot change without a sign-out and a role lookup on every
+         language switch is a request for nothing.
+
+         Signed in with the shared code: there is no account, so there is
+         no role, so the first version hid the door from everybody -- which
+         today means from the only person who has the code. He could not
+         reach his own page, and nothing on the screen said why. Show it.
+         The page behind it explains what the code cannot do and what to do
+         about it, which is far more use than a door that is not there. */
+      const door = $('[data-owner-only]');
+      const cloud = window.DARAK_CLOUD;
+      if (cloud && cloud.on() && cloud.signedIn()) {
+        if (ownerDoor === null) {
+          ownerDoor = false;
+          cloud.me().then(function (me) {
+            ownerDoor = !!(me && me.role === 'owner');
+            if (door) door.hidden = !ownerDoor;
+            DARAK.hydrateIcons();
+          }).catch(function () { });
+        } else if (door) {
+          door.hidden = !ownerDoor;
+        }
+      } else if (door) {
+        door.hidden = false;
       }
 
       wireTabs();

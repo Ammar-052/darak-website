@@ -319,7 +319,14 @@ window.DARAK_CLOUD = (function () {
         decided_at: new Date().toISOString(),
         decided_by: whoAmI()
       })
-    }, true);
+    }, true).then(function (r) {
+      /* After the write, never before: a log line about a decision that
+         did not happen is worse than no line. The log is also the only
+         place the decision is attributed to a PERSON -- decided_by holds
+         an email, which is whoever's laptop it was. */
+      logAction('request-decide', 'request', id, { stage: stage });
+      return r;
+    });
   }
 
   /** Darak's side of the conversation. `sender` is fixed here, and the
@@ -334,7 +341,14 @@ window.DARAK_CLOUD = (function () {
         author: whoAmI(),
         body: String(body || '').trim()
       })
-    }, true);
+    }, true).then(function (r) {
+      /* The message itself is in the thread; what the log adds is that it
+         happened at this minute, by this person, in a list the owner can
+         read without opening every request one by one. The text is not
+         copied here -- one copy of a thing somebody wrote is enough. */
+      logAction('request-reply', 'request', requestId);
+      return r;
+    });
   }
 
   /** Where a buyer's enquiry has got to, and the viewing it asked for. */
@@ -345,7 +359,15 @@ window.DARAK_CLOUD = (function () {
       body: JSON.stringify(Object.assign({
         handled_at: new Date().toISOString()
       }, fields))
-    }, true);
+    }, true).then(function (r) {
+      /* Which fields moved, not their values: "changed the status" is what
+         the owner is scanning for, and copying a buyer's phone number into
+         a second table to say it was looked at would be a privacy cost
+         with no reader. */
+      logAction('enquiry-handle', 'enquiry', id,
+                { fields: Object.keys(fields || {}) });
+      return r;
+    });
   }
 
   /** A one-line answer for the setup page: can we reach it, and is the key
