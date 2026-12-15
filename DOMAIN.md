@@ -1,7 +1,42 @@
 # Putting the site on its own domain
 
-Everything here is ready. When the domain is bought, this is the whole
-job, and it is four steps and one command.
+## Done — the site is live on darakmadinaty.com
+
+Finished **15 December 2026**. Nothing below needs doing again unless the
+domain changes.
+
+| | |
+|---|---|
+| Address | **https://darakmadinaty.com** |
+| Registrar / DNS | Cloudflare |
+| Records | 4 × A, 4 × AAAA, 1 × CNAME (`www`) — **all "DNS only"** |
+| Certificate | Let's Encrypt via GitHub, valid to **14 March 2027** |
+| Enforce HTTPS | on |
+| Cloudflare SSL/TLS | **Full**, automatic — and not in the traffic path at all, because nothing is proxied |
+| Old address | `ammar-052.github.io/darak-website` **redirects**, so links already shared still work |
+
+Check it any time with:
+
+```
+python -I tools/check-domain.py darakmadinaty.com
+```
+
+Eight checks, in the order the request travels. All eight pass today.
+
+**The grey cloud is load-bearing.** Cloudflare shows a banner asking you
+to switch records to "Proxied" (orange cloud) for DDoS protection and
+caching. Do not. GitHub renews the certificate by answering a challenge
+on the bare domain, and the orange cloud intercepts that request and
+answers it itself — the renewal then fails, quietly, and the site goes
+to a certificate warning about three months later. The protection
+Cloudflare is offering is for an origin server under load; this site is
+static files on GitHub's own CDN and has no origin to protect.
+
+---
+
+## If the domain ever changes again
+
+Everything below still applies — the one command does the whole rewrite.
 
 ---
 
