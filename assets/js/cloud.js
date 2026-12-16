@@ -45,6 +45,7 @@ window.DARAK_CLOUD = (function () {
   'use strict';
 
   const KEY_SESSION = 'darak.cloud.session';
+  const KEY_DESK = 'darak.desk.token';
 
   function cfg() {
     const c = window.DARAK_CONFIG || {};
@@ -437,6 +438,16 @@ window.DARAK_CLOUD = (function () {
       edit must never be the reason the edit appears to fail. */
   function logAction(action, kind, ref, detail) {
     if (!on() || !action) return Promise.resolve(false);
+    /* Whichever door this person came through, the action gets written
+       down. Everything that records something calls logAction, so this
+       is the one place that has to know there are two logs -- rather
+       than thirty call sites each remembering to write to both.
+
+       Not awaited and never allowed to reject: this is the note about
+       the work, and a note that fails must not look like work that
+       failed. */
+    if (deskToken()) { try { deskNote(action, kind, ref, detail); } catch (e) { } }
+    if (!session()) return Promise.resolve(false);
     return rpc('log_action', {
       p_action: String(action),
       p_kind: kind || null,
@@ -468,6 +479,94 @@ window.DARAK_CLOUD = (function () {
     }, true);
   }
 
+
+  /* ----------------------------------------------------------------------
+     THE DESK DOOR
+
+     supabase/0007-a-name-on-every-line.sql. A person picks their name and
+     types the one site password; Postgres checks it and hands back a
+     token. Everything after that carries the token, never the password.
+
+     This exists because the other door -- a Supabase account each --
+     cannot be opened from here: signups are disabled on the project and
+     email confirmation is on, so the site cannot create the fourteen
+     accounts it would need, and until they exist nothing at all gets
+     recorded. This door records.
+
+     The token is a uuid in localStorage. Losing it signs you out; stealing
+     it gets you whatever that person may do until they sign out. That is
+     the same exposure as the access token three functions above, and the
+     same answer: a static site has nowhere better to keep it.
+     ------------------------------------------------------------------- */
+  function deskToken() {
+    try { return localStorage.getItem(KEY_DESK) || ''; } catch (e) { return ''; }
+  }
+  function keepDesk(t) {
+    try {
+      if (t) localStorage.setItem(KEY_DESK, t);
+      else localStorage.removeItem(KEY_DESK);
+    } catch (e) { /* private mode: the token lasts the page */ }
+  }
+  function atDesk() { return !!deskToken(); }
+
+  /** p_owner is the supervisor's second secret, and is only ever asked for
+      -- or sent -- for somebody whose rights go past their own work. */
+  async function deskIn(person, password, ownerSecret) {
+    if (!on()) return { ok: false, why: 'nocloud' };
+    let r;
+    try {
+      r = await rpc('desk_in', {
+        p_person: person, p_password: password, p_owner: ownerSecret || null
+      });
+    } catch (e) {
+      return { ok: false, why: 'offline' };
+    }
+    if (r && r.ok && r.token) keepDesk(r.token);
+    return r || { ok: false, why: 'badsetup' };
+  }
+
+  async function deskOut() {
+    const t = deskToken();
+    keepDesk(null);
+    if (!t || !on()) return;
+    /* The token is dropped locally BEFORE the call, not after. If the
+       network is down the shift stays open in the database and the next
+       sign-in closes it as 'gone' -- but this browser must not keep
+       holding a credential just because a request failed. */
+    try { await rpc('desk_out', { p_token: t }); } catch (e) { }
+  }
+
+  /** Never awaited by the thing it describes. A note that cannot be
+      written must not undo the work it was about. */
+  function deskNote(what, subject, ref, meta) {
+    const t = deskToken();
+    if (!t || !on()) return Promise.resolve(null);
+    return rpc('desk_note', {
+      p_token: t, p_what: what, p_subject: subject || null,
+      p_ref: ref ? String(ref) : null, p_meta: meta || null
+    }).catch(function () { return null; });
+  }
+
+  function deskAsk(fn, extra) {
+    const t = deskToken();
+    if (!t || !on()) return Promise.resolve({ ok: false, why: 'out' });
+    const body = { p_token: t };
+    for (const k in (extra || {})) body[k] = extra[k];
+    return rpc(fn, body).catch(function () { return { ok: false, why: 'offline' }; });
+  }
+
+  function deskLive()         { return deskAsk('desk_live'); }
+  function deskHours(days)    { return deskAsk('desk_hours', { p_days: days || 30 }); }
+  function deskLog(days, who) { return deskAsk('desk_log', { p_days: days || 30, p_person: who || null }); }
+  function deskDays(days)     { return deskAsk('desk_days', { p_days: days || 30 }); }
+  function deskRoster()       { return deskAsk('desk_roster'); }
+  function deskSetRole(person, role) {
+    return deskAsk('desk_set_role', { p_person: person, p_role: role });
+  }
+  function deskSetRight(person, right, on_) {
+    return deskAsk('desk_set_right', { p_person: person, p_right: right, p_on: !!on_ });
+  }
+
   return {
     on: on, ping: ping,
     logView: logView, viewStats: viewStats,
@@ -478,6 +577,9 @@ window.DARAK_CLOUD = (function () {
     sendRequest: sendRequest, sendEnquiry: sendEnquiry,
     myRequest: myRequest, myMessages: myMessages, reply: reply,
     requests: requests, enquiries: enquiries, messagesFor: messagesFor,
-    decide: decide, say: say, updateEnquiry: updateEnquiry
+    decide: decide, say: say, updateEnquiry: updateEnquiry,
+    deskIn: deskIn, deskOut: deskOut, deskNote: deskNote, atDesk: atDesk,
+    deskLive: deskLive, deskHours: deskHours, deskLog: deskLog, deskDays: deskDays,
+    deskRoster: deskRoster, deskSetRole: deskSetRole, deskSetRight: deskSetRight
   };
 })();

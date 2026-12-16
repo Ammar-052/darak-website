@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-15.24">
+<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-16.6">
 <title data-en="Staff tools | Darak">أدوات الفريق | دارك</title>
 <meta name="description" content="أدوات فريق دارك: إضافة الإعلانات، مراجعة الكتالوج، وتشغيل الاختبارات.">
 <link rel="canonical" href="https://darakmadinaty.com/staff.html">
@@ -201,10 +201,25 @@
               </label>
             </div>
             <p class="gate__or" data-gate-or hidden><span data-en="or">أو</span></p>
+            <label class="field" data-who-field>
+              <span data-en="Who are you?">إنت مين؟</span>
+              <select class="input" name="person" data-people-select>
+                <option value="" data-en="Choose your name">اختر اسمك</option>
+              </select>
+            </label>
             <label class="field" data-passcode-field>
-              <span data-en="The team passcode">رمز الفريق</span>
+              <span data-en="The site password">باسورد الموقع</span>
               <input class="input" type="password" name="pass" autocomplete="current-password"
-                 autocapitalize="none" autocorrect="off" spellcheck="false">
+                     autocapitalize="none" autocorrect="off" spellcheck="false">
+              <small class="u-small u-muted" data-en="The same one for everybody. Not your email password."
+                >واحد للكل. مش باسورد الإيميل بتاعك.</small>
+            </label>
+            <label class="field" data-boss-field hidden>
+              <span data-en="The supervisor's password">باسورد المشرف</span>
+              <input class="input" type="password" name="boss" autocomplete="off"
+                     autocapitalize="none" autocorrect="off" spellcheck="false" disabled>
+              <small class="u-small u-muted" data-en="Only the names that can see everybody's work are asked for this."
+                >ده بيتطلب بس من الأسامي اللي بتشوف شغل الكل.</small>
             </label>
             <small class="err" data-err hidden></small>
             <button class="btn btn--lg btn--block" type="submit" data-en="Open the tools">افتح الأدوات</button>
@@ -217,7 +232,9 @@
         <div class="whoami">
           <div>
             <span class="whoami__role whoami__role--staff" data-en="Darak staff">فريق دارك</span>
-            <strong data-en="Signed in on this device">مسجّل الدخول على هذا الجهاز</strong>
+            <!-- Filled by staff.js with whoever signed in. The text here is
+                 the fallback for a session opened before names existed. -->
+            <strong id="staff-whoami" data-en="Signed in on this device">مسجّل الدخول على هذا الجهاز</strong>
           </div>
           <div class="whoami__acts">
             <button class="btn btn--sm btn--ghost" type="button" id="staff-out" data-en="Sign out">خروج</button>
@@ -431,18 +448,19 @@
   <i data-icon="whatsapp"></i><span data-en="Chat with us">تحدّث معنا</span>
 </a>
 
-<script src="assets/js/config.js?v=2026-12-15.24"></script>
-<script src="assets/js/i18n.js?v=2026-12-15.24"></script>
-<script src="assets/js/content.js?v=2026-12-15.24"></script>
-<script src="assets/js/data.js?v=2026-12-15.24"></script>
-<script src="assets/js/extras.js?v=2026-12-15.24"></script>
-<script src="assets/js/cloud.js?v=2026-12-15.24"></script>
-  <script src="assets/js/thread.js?v=2026-12-15.24"></script>
-<script src="assets/js/account.js?v=2026-12-15.24"></script>
-<script src="assets/js/ui.js?v=2026-12-15.24"></script>
-<script src="assets/js/leads.js?v=2026-12-15.24"></script>
-<script src="assets/js/desk.js?v=2026-12-15.24"></script>
-<script src="assets/js/desk-ui.js?v=2026-12-15.24"></script>
-<script src="assets/js/staff.js?v=2026-12-15.24"></script>
+<script src="assets/js/config.js?v=2026-12-16.6"></script>
+<script src="assets/js/i18n.js?v=2026-12-16.6"></script>
+<script src="assets/js/content.js?v=2026-12-16.6"></script>
+<script src="assets/js/data.js?v=2026-12-16.6"></script>
+<script src="assets/js/extras.js?v=2026-12-16.6"></script>
+<script src="assets/js/cloud.js?v=2026-12-16.6"></script>
+  <script src="assets/js/thread.js?v=2026-12-16.6"></script>
+<script src="assets/js/people.js?v=2026-12-16.6"></script>
+<script src="assets/js/account.js?v=2026-12-16.6"></script>
+<script src="assets/js/ui.js?v=2026-12-16.6"></script>
+<script src="assets/js/leads.js?v=2026-12-16.6"></script>
+<script src="assets/js/desk.js?v=2026-12-16.6"></script>
+<script src="assets/js/desk-ui.js?v=2026-12-16.6"></script>
+<script src="assets/js/staff.js?v=2026-12-16.6"></script>
 </body>
 </html>

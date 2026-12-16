@@ -347,7 +347,48 @@ window.DARAK_ACCOUNT = (function () {
     return diff === 0;
   }
 
-  async function signInStaff(passcode) {
+  /* The second argument is new, and it is the whole point of the change.
+     The password says you are allowed in. The person says who came in.
+     Before this the site knew only the first half, so every line of the
+     log read "somebody" and the attendance sheet could not be written at
+     all -- which is why both were empty. */
+  /* The database first, this browser second.
+     ------------------------------------------------------------------
+     desk_in checks the password in Postgres and writes the arrival down.
+     It is the one that means something, so it is the one that is asked.
+
+     'notset' means nobody has run the two set_site_secret lines at the
+     bottom of 0007 yet. That is not a reason to refuse somebody who typed
+     the right passcode: fall through to the old check, open the tools,
+     record nothing -- which is exactly how the site behaved yesterday.
+     The day those lines are run the fallback stops being reached and the
+     log starts filling, with no change here. */
+  async function signInStaffDesk(passcode, personId, ownerSecret) {
+    const C = window.DARAK_CLOUD;
+    if (!C || !C.on() || !C.deskIn) return { ok: false, why: 'nocloud' };
+    let r;
+    try { r = await C.deskIn(personId, String(passcode || '').trim(), ownerSecret); }
+    catch (e) { return { ok: false, why: 'offline' }; }
+    if (!r || !r.ok) return r || { ok: false, why: 'badsetup' };
+
+    const ar = !!(window.I18N && I18N.lang === 'ar');
+    set(KEY_ROLE, STAFF);
+    set(KEY_WHO, JSON.stringify({
+      display: (ar ? r.name_ar : r.name_en) || r.person,
+      person: r.person,
+      name_ar: r.name_ar,
+      name_en: r.name_en,
+      agent: r.agent || null,
+      role: r.role || 'agent',
+      may: r.may || {},
+      desk: true,
+      since: new Date().toISOString()
+    }));
+    announce();
+    return { ok: true, person: r };
+  }
+
+  async function signInStaff(passcode, personId) {
     const o = (window.DARAK_CONFIG && window.DARAK_CONFIG.options) || {};
     const pc = o.staff_passcode;
     /* staff_passcode_sha256 is what this used before tools/set-passcode.py
@@ -368,10 +409,26 @@ window.DARAK_ACCOUNT = (function () {
       return { ok: false, why: 'nocrypto' };
     }
     if (!sameSecret(got, want)) return { ok: false, why: 'wrong' };
+
+    /* Refused rather than defaulted. "Darak" as a fallback name is how the
+       log filled up with nothing last time: a value that is always there
+       and never true. If the roster did not load, say so. */
+    const P = window.DARAK_PEOPLE;
+    const person = P && P.byId(personId);
+    if (!person) return { ok: false, why: 'whoareyou' };
+
     set(KEY_ROLE, STAFF);
-    set(KEY_WHO, JSON.stringify({ display: 'Darak', since: new Date().toISOString() }));
+    set(KEY_WHO, JSON.stringify({
+      display: P.name(person),
+      person: person.id,
+      name_ar: person.ar,
+      name_en: person.en,
+      agent: person.agent || null,
+      role: person.role || 'agent',
+      since: new Date().toISOString()
+    }));
     announce();
-    return { ok: true };
+    return { ok: true, person: person };
   }
 
   /* ----------------------------------------------------------------------
@@ -409,6 +466,12 @@ window.DARAK_ACCOUNT = (function () {
   function signOut() {
     drop(KEY_ROLE);
     drop(KEY_WHO);
+    /* Close the shift before the token goes, or the attendance sheet
+       records an arrival with no departure and the next sign-in has to
+       guess. deskOut drops the token itself. */
+    if (window.DARAK_CLOUD && DARAK_CLOUD.deskOut) {
+      try { DARAK_CLOUD.deskOut(); } catch (e) { /* already closed */ }
+    }
     /* Let go of the database session too, or signing out of the page would
        leave a live credential sitting in the same browser. */
     if (window.DARAK_CLOUD && DARAK_CLOUD.on()) {
@@ -470,6 +533,9 @@ window.DARAK_ACCOUNT = (function () {
 
     const cloudFields = form.querySelector('[data-cloud-fields]');
     const passField = form.querySelector('[data-passcode-field]');
+    const whoField = form.querySelector('[data-who-field]');
+    const peopleSel = form.querySelector('[data-people-select]');
+    const bossField = form.querySelector('[data-boss-field]');
     const err = form.querySelector('[data-err]');
     const head = form.querySelector('h2');
     const where = form.querySelector('.gate__where');
@@ -500,6 +566,22 @@ window.DARAK_ACCOUNT = (function () {
        Disabled as well as hidden, when hidden: a hidden input that still
        submits is how a form ends up refusing itself over a field nobody
        can see. */
+    /* The supervisor's second secret, shown only to the names that need
+       it. A consultant who is offered a box they have no password for
+       concludes they are not allowed in -- so the box is not there. The
+       database decides the same thing again regardless of what this
+       does, which is the point: this is a courtesy, not a check. */
+    function showBossBox() {
+      if (!bossField) return;
+      const P = window.DARAK_PEOPLE;
+      const chosen = P && peopleSel && P.byId(peopleSel.value);
+      const boss = !!(chosen && chosen.role && chosen.role !== 'agent');
+      bossField.hidden = !boss;
+      Array.prototype.forEach.call(bossField.querySelectorAll('input'),
+        function (i) { i.disabled = !boss; if (!boss) i.value = ''; });
+    }
+    if (peopleSel) peopleSel.addEventListener('change', showBossBox);
+
     function paint() {
       const cloud = cloudOn();
       if (cloudFields) {
@@ -512,6 +594,14 @@ window.DARAK_ACCOUNT = (function () {
         Array.prototype.forEach.call(passField.querySelectorAll('input'),
           function (i) { i.disabled = false; });
       }
+      /* Rebuilt on every paint, because paint() runs again when the page
+         changes language and the names have to change with it. fillSelect
+         keeps the chosen person across the rebuild. */
+      if (peopleSel && window.DARAK_PEOPLE) {
+        DARAK_PEOPLE.fillSelect(peopleSel, peopleSel.value);
+      }
+      if (whoField) whoField.hidden = false;
+      showBossBox();
       const or = form.querySelector('[data-gate-or]');
       if (or) or.hidden = !cloud;
       if (head) {
@@ -540,9 +630,11 @@ window.DARAK_ACCOUNT = (function () {
       say('');
       if (button) button.disabled = true;
 
-      const email = (form.email && !form.email.disabled && form.email.value || '').trim();
-      const pw    = (form.password && !form.password.disabled && form.password.value) || '';
-      const code  = (form.pass && !form.pass.disabled && form.pass.value) || '';
+      const email  = (form.email && !form.email.disabled && form.email.value || '').trim();
+      const pw     = (form.password && !form.password.disabled && form.password.value) || '';
+      const code   = (form.pass && !form.pass.disabled && form.pass.value) || '';
+      const person = (peopleSel && peopleSel.value) || '';
+      const boss   = (form.boss && !form.boss.disabled && form.boss.value) || '';
 
       let res;
       try {
@@ -556,12 +648,23 @@ window.DARAK_ACCOUNT = (function () {
              below: silently falling back would let a mistyped account
              look like a working one. */
         } else if (code) {
-          res = await signInStaff(code);
+          /* Ask Postgres. Only if it says no secret has been set yet does
+             this browser fall back to checking the passcode itself. */
+          res = await signInStaffDesk(code, person, boss);
+          if (res && !res.ok &&
+              (res.why === 'notset' || res.why === 'nocloud' || res.why === 'offline')) {
+            const offline = res.why === 'offline';
+            res = await signInStaff(code, person);
+            /* Offline and falling back is worth knowing about: the person
+               is in, but this shift will not be in the log. */
+            if (res && res.ok && offline) res.unrecorded = true;
+          }
         } else {
           say(cloudOn()
-            ? (ar() ? 'أدخل بريدك وكلمة المرور، أو رمز الفريق.'
-                    : 'Enter your email and password, or the team passcode.')
-            : (ar() ? 'أدخل رمز الفريق.' : 'Enter the team passcode.'));
+            ? (ar() ? 'اختر اسمك واكتب باسورد الموقع، أو ادخل ببريدك وكلمة مرورك.'
+                    : 'Choose your name and type the site password, or sign in with your own email.')
+            : (ar() ? 'اختر اسمك واكتب باسورد الموقع.'
+                    : 'Choose your name and type the site password.'));
           if (button) button.disabled = false;
           return;
         }
@@ -579,12 +682,25 @@ window.DARAK_ACCOUNT = (function () {
       }
 
       const why = (res && res.why) || 'wrong';
-      if (why === 'wrong') {
+      if (why === 'needowner') {
+        say(ar() ? 'الاسم ده من الإدارة — محتاج كمان الباسورد السري بتاع المشرف.'
+                 : 'That name is a supervisor — it needs the second, private password too.');
+        if (form.boss) try { form.boss.focus(); } catch (e) { }
+      } else if (why === 'ownernotset') {
+        say(ar() ? 'لسه مفيش باسورد مشرف متحدّد. شوف آخر سطرين في supabase/0007.'
+                 : 'No supervisor password has been set yet — see the last two lines of supabase/0007.');
+      } else if (why === 'whoareyou') {
+        /* The password was right. Saying "wrong password" here would send
+           somebody to hunt for a password that is not the problem. */
+        say(ar() ? 'الباسورد صح — بس اختار اسمك من القايمة الأول.'
+                 : 'The password is right — now choose your name from the list.');
+        if (peopleSel) try { peopleSel.focus(); } catch (e) { }
+      } else if (why === 'wrong') {
         /* Name the credential they actually used. "That email and
            password do not match" to somebody who typed a passcode sends
            them to check an email they never entered. */
         if (code && !(email && pw)) {
-          say(ar() ? 'رمز الفريق غير صحيح.' : 'That team passcode is not right.');
+          say(ar() ? 'باسورد الموقع غير صحيح.' : 'That site password is not right.');
         } else {
           say(ar() ? 'البريد أو كلمة المرور غير صحيحة.'
                    : 'That email and password do not match.');
@@ -621,6 +737,7 @@ window.DARAK_ACCOUNT = (function () {
   return {
     VISITOR: VISITOR, OWNER: OWNER, STAFF: STAFF,
     role: role, who: who, available: available,
+    signInStaffDesk: signInStaffDesk,
     signInOwner: signInOwner, signInStaff: signInStaff,
     signInStaffCloud: signInStaffCloud, signOut: signOut,
     wireStaffGate: wireStaffGate,

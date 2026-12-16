@@ -896,9 +896,31 @@
     });
   }
 
+  /* Say whose desk this is. The strip used to read "signed in on this
+     device", which is true of a device and says nothing about a person --
+     and it was true even when fourteen different people had used the same
+     browser. Now it carries the name that the log will carry. */
+  function nameTheDesk() {
+    const el = $('#staff-whoami');
+    if (!el) return;
+    const w = (A.who && A.who()) || null;
+    if (!w) return;
+    /* The per-language name first, not `display`. `display` was written
+       once, at sign-in, in whichever language the page happened to be in
+       then -- so an Arabic sign-in left an Arabic name sitting on the
+       English page for the rest of the week. draw() re-runs on
+       darak:lang, so this swaps with the rest of the page. */
+    const nm = (ar() ? w.name_ar : w.name_en)
+      || w.display || w.email || '';
+    if (!nm) return;
+    el.textContent = nm;
+    el.removeAttribute('data-en');
+  }
+
   function draw() {
     const signedIn = A.require(A.STAFF, gate, page);
     if (signedIn) {
+      nameTheDesk();
       $('#staff-stats').innerHTML = stats();
       $('#staff-ask').innerHTML = askList();
       $('#staff-queue').innerHTML = queueList();

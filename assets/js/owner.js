@@ -29,6 +29,8 @@
   const A = window.DARAK_ACCOUNT;
   const C = window.DARAK_CLOUD;
 
+  let mayManage = true;
+
   function ar()  { return I18N.lang === 'ar'; }
   function t(a, e) { return ar() ? a : e; }
 
@@ -104,11 +106,26 @@
     return ar() ? (row.name_ar || row.name_en || '') : (row.name_en || row.name_ar || '');
   }
 
+  /* Four, in the order Ammar named them: "المالك ده اعلى حاجة، وبعدين
+     المدير، وبعدين قائد الفريق مثلا، وبعد كده الناس الطبيعيين". The order
+     of the keys is the ladder, and the dropdown is built from it. */
   const ROLE_WORD = {
-    owner:   ['المالك',   'Owner'],
-    manager: ['مدير',     'Manager'],
-    agent:   ['مستشار',   'Consultant']
+    owner:   ['المالك',     'Owner'],
+    manager: ['مدير',       'Manager'],
+    lead:    ['قائد فريق',  'Team leader'],
+    agent:   ['مستشار',     'Consultant']
   };
+  const LADDER = ['owner', 'manager', 'lead', 'agent'];
+
+  /* The five powers, in the order he listed them. The label is what the
+     owner reads; the key is what the database column is called. */
+  const RIGHTS = [
+    ['see_all',       'يشوف شغل الكل',      "See everybody's work"],
+    ['edit_others',   'يعدّل على شغل غيره',  "Edit somebody else's"],
+    ['delete',        'يمسح',                'Delete'],
+    ['export',        'يصدّر الداتا',        'Export the data'],
+    ['manage_people', 'يضيف ناس ويغيّر أدوار', 'Add people, change roles']
+  ];
   function roleWord(r) {
     const w = ROLE_WORD[r];
     return w ? t(w[0], w[1]) : (r || '');
@@ -320,6 +337,27 @@
      button, because a save button on a single field is a step that exists
      only to be forgotten.
      ------------------------------------------------------------------- */
+  /* ----------------------------------------------------------------------
+     THE PERMISSIONS SCREEN
+
+     Ammar: "فكره الصلاحيات دي بتبقى في شاشه لوحدها، وانت بتكريت اليوزرات
+             بيبقى فيهم صلاحيات ... بيقدر يعدل او يقدر يمسح او يقدر يضيف
+             او يقدر يعمل اكسبورت للداتا"
+
+     One card per person: the level, and the five powers as switches.
+
+     The level is a shorthand -- picking one ticks the boxes that level
+     usually implies. The boxes are the truth, and either can be changed
+     without the other. That distinction is the whole reason both are on
+     screen: a company has levels, but the first exception to a level
+     arrives within the week, and a model that cannot hold the exception
+     gets worked around rather than used.
+
+     Every switch writes immediately. No save button, because a save
+     button on a page like this is a page that silently does nothing when
+     somebody closes the tab -- and the thing they thought they changed is
+     a permission.
+     ------------------------------------------------------------------- */
   function drawPeople() {
     const host = $('#owner-people');
     if (!host) return;
@@ -328,36 +366,105 @@
     if (rows === null) { host.innerHTML = skeleton(3); return; }
     if (!rows.length) {
       host.innerHTML = empty(
-        t('مفيش حسابات لسه.', 'No accounts yet.'),
-        t('كل واحد في الفريق محتاج حساب باسمه — الرمز المشترك مش بيعرف يقول مين عمل إيه.',
-          'Everybody on the team needs their own account — the shared code cannot say who did what.'));
+        t('مفيش حد في الكشف.', 'Nobody on the roster.'),
+        t('شغّل supabase/0007 الأول — هو اللي بيكتب الأربعتاشر اسم.',
+          'Run supabase/0007 first — it writes the fourteen names.'));
       return;
     }
 
     host.innerHTML = '<div class="ppl">' + rows.map(function (p) {
-      const self = mine && p.id === mine.id;
-      return '<div class="ppl__row' + (p.active ? '' : ' ppl__row--off') + '">' +
-        '<div class="ppl__who">' +
-          '<strong>' + DARAK.esc(personName(p)) + '</strong>' +
-          '<span class="u-small u-muted" dir="ltr">' + DARAK.esc(p.email) + '</span>' +
-        '</div>' +
-        '<div class="ppl__agent u-small u-muted">' +
-          (p.agent_name
-            ? DARAK.esc(p.agent_name)
-            : '<em>' + DARAK.esc(t('مش مربوط بإعلانات', 'not linked to any listings')) + '</em>') +
-        '</div>' +
-        '<div class="ppl__role">' +
+      const self = !!(mine && (p.id === mine.id || p.id === mine.person));
+      const may = p.may || null;
+      const lock = !mayManage;
+
+      const level =
+        '<label class="ppl__lvl">' +
+          '<span class="u-small u-muted" data-en="Level">المستوى</span>' +
           '<select class="input input--sm" data-role-for="' + DARAK.esc(p.id) + '"' +
-            (self ? ' disabled title="' +
-              DARAK.esc(t('مش هتقدر تغيّر دورك إنت', 'you cannot change your own role')) + '"' : '') + '>' +
-            ['owner', 'manager', 'agent'].map(function (r) {
+            (lock ? ' disabled' : self ? ' disabled title="' +
+              DARAK.esc(t('مش هتقدر تنزّل نفسك', 'you cannot demote yourself')) + '"' : '') + '>' +
+            LADDER.map(function (r) {
               return '<option value="' + r + '"' + (p.role === r ? ' selected' : '') + '>' +
                 DARAK.esc(roleWord(r)) + '</option>';
             }).join('') +
           '</select>' +
+        '</label>';
+
+      /* Only the desk door knows the five flags. Through a Supabase
+         account the page still shows the level, and says plainly that
+         the switches are not available rather than drawing five
+         switches that do nothing. */
+      const switches = may
+        ? '<div class="ppl__rights">' + RIGHTS.map(function (r) {
+            const key = r[0];
+            const on = !!may[key];
+            const frozen = lock || (self && key === 'manage_people');
+            return '<label class="ppl__right' + (on ? ' is-on' : '') + '">' +
+              '<input type="checkbox" data-right-for="' + DARAK.esc(p.id) + '"' +
+                ' data-right="' + DARAK.esc(key) + '"' + (on ? ' checked' : '') +
+                (frozen ? ' disabled' : '') + '>' +
+              '<span>' + DARAK.esc(t(r[1], r[2])) + '</span>' +
+            '</label>';
+          }).join('') + '</div>'
+        : '<p class="u-small u-muted">' + DARAK.esc(
+            t('الصلاحيات التفصيلية بتظهر لما تدخل بباسورد الموقع.',
+              'The individual permissions appear when you sign in with the site password.')) +
+          '</p>';
+
+      return '<div class="ppl__row' + (p.active ? '' : ' ppl__row--off') + '">' +
+        '<div class="ppl__who">' +
+          '<strong>' + DARAK.esc(personName(p)) + '</strong>' +
+          (p.email
+            ? '<span class="u-small u-muted" dir="ltr">' + DARAK.esc(p.email) + '</span>'
+            : '<span class="u-small u-muted">' +
+                (p.agent_name
+                  ? DARAK.esc(p.agent_name)
+                  : '<em>' + DARAK.esc(t('مش مربوط بإعلانات', 'no listings linked')) + '</em>') +
+              '</span>') +
         '</div>' +
+        level +
+        switches +
       '</div>';
-    }).join('') + '</div>';
+    }).join('') + '</div>' +
+    (mayManage ? '' : '<p class="u-small u-muted u-mt1">' + DARAK.esc(
+      t('إنت بتشوف بس — تغيير الأدوار للمالك.',
+        'You are reading only — changing roles is the owner\'s.')) + '</p>');
+  }
+
+  /* One listener on the panel rather than one per control: the panel is
+     redrawn after every change, and listeners attached to the old rows
+     would be attached to elements that no longer exist. */
+  function wirePeople() {
+    const host = $('#owner-people');
+    if (!host || host.dataset.wired) return;
+    host.dataset.wired = '1';
+
+    host.addEventListener('change', function (e) {
+      const sel = e.target.closest('[data-role-for]');
+      const box = e.target.closest('[data-right-for]');
+      if (!sel && !box) return;
+      if (!viaDesk()) return;
+
+      const go = sel
+        ? C.deskSetRole(sel.dataset.roleFor, sel.value)
+        : C.deskSetRight(box.dataset.rightFor, box.dataset.right, box.checked);
+
+      e.target.disabled = true;
+      go.then(function (r) {
+        if (!r || !r.ok) {
+          /* Put the control back where it was. A switch that stayed
+             flipped after the database refused it is the worst possible
+             outcome here: the owner believes a permission was granted. */
+          window.alert(t('ما اتغيرش: ', 'Not changed: ') +
+            (r && r.why === 'notyourself'
+              ? t('مش هتقدر تشيل صلاحيتك إنت.', 'you cannot remove your own.')
+              : r && r.why === 'no'
+                ? t('مش من صلاحياتك.', 'not yours to change.')
+                : (r && r.why) || t('مش معروف', 'unknown')));
+        }
+        loadPeople();
+      });
+    });
   }
 
   /* ----------------------------------------------------------------------
@@ -384,19 +491,60 @@
   /* ----------------------------------------------------------------------
      LOADING
      ------------------------------------------------------------------- */
+  /* Two doors lead to this page, and they read from different places.
+     A Supabase account reads the tables behind RLS; the site password
+     reads through the desk_* functions, which check a token instead.
+     Same page, same drawings -- the loaders are the only part that has
+     to know which one it is. */
+  function viaDesk() { return !!(C && C.atDesk && C.atDesk()); }
+
+  function mins(since) {
+    return Math.max(0, Math.round((Date.now() - new Date(since).getTime()) / 60000));
+  }
+
   function loadNow() {
+    if (viaDesk()) {
+      C.deskLive().then(function (r) {
+        cache.now = (r && r.ok ? r.rows : []).map(function (x) {
+          return { name_ar: x.name_ar, name_en: x.name_en, role: x.role,
+                   signed_in_at: x.since, minutes: mins(x.since) };
+        });
+        drawNow();
+      }).catch(function () { cache.now = []; drawNow(); });
+      return;
+    }
     C.whoIsIn().then(function (rows) { cache.now = rows || []; drawNow(); })
                .catch(function () { cache.now = []; drawNow(); });
   }
 
   function loadHours() {
     cache.hours = null; drawHours();
+    if (viaDesk()) {
+      C.deskDays(days).then(function (r) {
+        cache.hours = (r && r.ok) ? r.rows : [];
+        drawHours();
+      }).catch(function (e) { fail($('#owner-hours'), e); });
+      return;
+    }
     C.attendance(days).then(function (rows) { cache.hours = rows || []; drawHours(); })
                       .catch(function (e) { fail($('#owner-hours'), e); });
   }
 
   function loadLog() {
     cache.log = null; drawLog();
+    if (viaDesk()) {
+      C.deskLog(days).then(function (r) {
+        /* desk_log calls them what/ref; the table behind RLS calls them
+           action/target_ref. Renamed here, once, rather than teaching
+           the drawing code about two vocabularies. */
+        cache.log = ((r && r.ok) ? r.rows : []).map(function (x) {
+          return { at: x.at, action: x.what, target_ref: x.ref,
+                   name_ar: x.name_ar, name_en: x.name_en };
+        });
+        drawLog(); drawWho();
+      }).catch(function (e) { fail($('#owner-log'), e); });
+      return;
+    }
     C.activityFeed(200).then(function (rows) {
       cache.log = rows || []; drawLog(); drawWho();
     }).catch(function (e) { fail($('#owner-log'), e); });
@@ -404,6 +552,19 @@
 
   function loadPeople() {
     cache.people = null; drawPeople();
+    if (viaDesk()) {
+      C.deskRoster().then(function (r) {
+        mayManage = !!(r && r.may_manage);
+        cache.people = ((r && r.ok) ? r.rows : []).map(function (x) {
+          return { id: x.person, name_ar: x.name_ar, name_en: x.name_en,
+                   agent_name: x.agent, role: x.role, active: x.active,
+                   may: x.may || {} };
+        });
+        drawPeople();
+      }).catch(function (e) { fail($('#owner-people'), e); });
+      return;
+    }
+    mayManage = true;
     C.people().then(function (rows) { cache.people = rows || []; drawPeople(); })
               .catch(function (e) { fail($('#owner-people'), e); });
   }
@@ -420,7 +581,7 @@
     });
     if (name === 'hours'  && cache.hours  === null) loadHours();
     if (name === 'log'    && cache.log    === null) loadLog();
-    if (name === 'people' && cache.people === null) loadPeople();
+    if (name === 'people') { wirePeople(); if (cache.people === null) loadPeople(); }
     DARAK.hydrateIcons();
   }
 
@@ -438,7 +599,12 @@
       DARAK.hydrateIcons();
     };
 
-    const signedIn = !!(C && C.on && C.on() && C.signedIn());
+    /* Two ways to be in. A Supabase account, or the site password plus
+       the supervisor's second secret. The second one is the one that
+       exists today, and the page used to look straight past it -- which
+       is why Ammar signed in, reached this page, and was told to sign
+       in. */
+    const signedIn = !!(C && C.on && C.on() && (C.signedIn() || viaDesk()));
 
     if (!signedIn) {
       /* Three different people see this branch and only one of them is
@@ -449,7 +615,13 @@
       show(onCode ? code : out);
       return;
     }
-    if (!mine || mine.role !== 'owner') {
+    /* Not "is your role the word owner" any more -- "may you see
+       everybody's work". An owner who gives a manager may_see_all means
+       that manager to be able to open this page, and a check against the
+       word would quietly refuse them. */
+    const allowed = !!(mine && (mine.role === 'owner' ||
+                                (mine.may && mine.may.see_all)));
+    if (!allowed) {
       show(no);
       return;
     }
@@ -469,12 +641,19 @@
 
     /* Who am I? Everything else waits on this, because the whole page is
        either shown or not shown on the strength of one field. */
-    (C.signedIn() ? C.me() : Promise.resolve(null))
+    /* Through the desk door the answer is already in localStorage --
+       desk_in returned it. No round trip, and nothing to go wrong
+       between arriving and knowing who you are. */
+    const whoAmI = viaDesk()
+      ? Promise.resolve((A.who && A.who()) || null)
+      : (C.signedIn() ? C.me() : Promise.resolve(null));
+
+    whoAmI
       .then(function (row) { mine = row; })
       .catch(function () { mine = null; })
       .then(function () {
         paint();
-        if (mine && mine.role === 'owner') {
+        if (mine && (mine.role === 'owner' || (mine.may && mine.may.see_all))) {
           loadNow(); loadHours();
           /* Who is in changes while you watch it; the hours and the log do
              not. One minute is often enough to see somebody arrive. */
