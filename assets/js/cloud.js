@@ -571,6 +571,61 @@ window.DARAK_CLOUD = (function () {
     return deskAsk('desk_set_right', { p_person: person, p_right: right, p_on: !!on_ });
   }
 
+  /* --------------------------------------------------------------------
+     THE DESK DOES THE WORK
+
+     Until 0008 the desk token could see the clock and nothing else, so
+     the team page had nothing to show but attendance and totals. These
+     are the calls that make it a page somebody works in: the day's list,
+     the leads, and the six things you actually do to a lead.
+     -------------------------------------------------------------------- */
+  function deskToday()  { return deskAsk('desk_today'); }
+
+  function deskLeads(which, limit) {
+    return deskAsk('desk_leads', { p_which: which || 'open', p_limit: limit || 100 });
+  }
+
+  /** Somebody rang. Name or phone is enough -- a half-written lead beats
+      a lead that only exists in one person's memory. */
+  function deskLeadAdd(f) {
+    f = f || {};
+    return deskAsk('desk_lead_add', {
+      p_name: f.name || null,
+      p_phone: f.phone || null,
+      p_message: f.message || null,
+      p_property_code: f.code || null,
+      p_purpose: f.purpose || null,
+      p_type: f.type || null,
+      p_budget: (f.budget === '' || f.budget == null) ? null : Number(f.budget),
+      p_beds: (f.beds === '' || f.beds == null) ? null : Number(f.beds)
+    });
+  }
+
+  function deskLeadTake(id)        { return deskAsk('desk_lead_take', { p_id: Number(id) }); }
+  function deskLeadMove(id, st)    { return deskAsk('desk_lead_move', { p_id: Number(id), p_status: st }); }
+
+  function deskLeadVisit(id, v) {
+    v = v || {};
+    return deskAsk('desk_lead_visit', {
+      p_id: Number(id),
+      p_date: v.date || null,
+      p_time: v.time || null,
+      p_state: v.state || null,
+      p_note: v.note || null
+    });
+  }
+
+  function deskRequests(which, limit) {
+    return deskAsk('desk_requests', { p_which: which || 'open', p_limit: limit || 100 });
+  }
+
+  function deskRequestDecide(id, stage, note, code) {
+    return deskAsk('desk_request_decide', {
+      p_id: Number(id), p_stage: stage,
+      p_note: note || null, p_listing_code: code || null
+    });
+  }
+
   return {
     on: on, ping: ping,
     logView: logView, viewStats: viewStats,
@@ -584,6 +639,10 @@ window.DARAK_CLOUD = (function () {
     decide: decide, say: say, updateEnquiry: updateEnquiry,
     deskIn: deskIn, deskOut: deskOut, deskNote: deskNote, atDesk: atDesk,
     deskLive: deskLive, deskHours: deskHours, deskLog: deskLog, deskDays: deskDays,
-    deskRoster: deskRoster, deskSetRole: deskSetRole, deskSetRight: deskSetRight
+    deskRoster: deskRoster, deskSetRole: deskSetRole, deskSetRight: deskSetRight,
+    deskToday: deskToday, deskLeads: deskLeads, deskLeadAdd: deskLeadAdd,
+    deskLeadTake: deskLeadTake, deskLeadMove: deskLeadMove,
+    deskLeadVisit: deskLeadVisit,
+    deskRequests: deskRequests, deskRequestDecide: deskRequestDecide
   };
 })();

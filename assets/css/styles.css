@@ -3110,3 +3110,123 @@ html[dir="rtl"] .zmap__ramp { background: linear-gradient(to left, rgba(201,153,
   padding: .1rem .35rem;
   font-size: .9em;
 }
+
+/* ==========================================================================
+   THE DESK
+
+   "where is the work in the page? all I see is reports and numbers."
+
+   A report is read once and scrolled past. A worklist is touched twenty
+   times a day, often one-handed, often while somebody is talking on the
+   phone. So: big tap targets, the phone number always a link, the day's
+   first list at the top, and no decoration that costs a row of height.
+
+   Everything here is in logical properties -- this page is read in Arabic
+   far more often than in English, and a left/right rule is a bug waiting
+   for the language switch.
+   ========================================================================== */
+
+.work__top {
+  display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
+  margin-block: 1.25rem .5rem;
+}
+.work__top p { margin: 0; flex: 1 1 18rem; }
+.work__add { font-size: 1.02rem; padding-inline: 1.5rem; }
+
+.work__form { margin-block: 1rem 1.5rem; padding: 1.1rem; }
+.work__grid {
+  display: grid; gap: .75rem 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  margin-block-end: .75rem;
+}
+.work__acts { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; margin-block-start: .9rem; }
+
+/* One section per pile of work. The count is the point of the heading --
+   "4" is the thing a person reads, not the words next to it. */
+.wsec { margin-block: 1.75rem; }
+.wsec__h {
+  display: flex; align-items: center; gap: .6rem;
+  font-size: 1.05rem; margin: 0 0 .35rem;
+}
+.wsec__n {
+  display: inline-grid; place-items: center;
+  min-width: 1.6em; padding: .1em .45em;
+  background: var(--gold-050); color: var(--gold-700);
+  border-radius: var(--radius-pill);
+  font-size: .8rem; font-weight: 700;
+}
+.wsec p { margin: 0 0 .6rem; }
+
+.wlist { display: grid; gap: .6rem; margin: 0; padding: 0; list-style: none; }
+
+.wrow {
+  padding: .8rem .9rem;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-s);
+}
+.wrow__head {
+  display: flex; align-items: baseline; gap: .6rem; flex-wrap: wrap;
+}
+.wrow__time {
+  padding: .1em .5em;
+  background: var(--ink); color: #fff;
+  border-radius: var(--radius-s);
+  font-size: .85rem; font-variant-numeric: tabular-nums;
+}
+.wrow__name { font-size: 1.02rem; }
+/* The phone number is the single most-pressed thing on this page. It is a
+   link on every screen, not only on a phone -- a laptop with the desk
+   handset paired still dials from it. */
+.wrow__tel {
+  display: inline-flex; align-items: center; gap: .3em;
+  color: var(--gold-700); font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.wrow__tel svg { width: 1em; height: 1em; }
+.wrow__msg { margin: .45rem 0 0; }
+.wrow__bits { margin: .35rem 0 0; }
+
+.wrow__acts { display: flex; gap: .4rem; flex-wrap: wrap; margin-block-start: .7rem; }
+
+.wbtn {
+  padding: .5em .9em;
+  background: var(--sand-2); color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  font: inherit; font-size: .88rem; font-weight: 600;
+  cursor: pointer;
+  transition: background .15s var(--ease), color .15s var(--ease);
+}
+.wbtn:hover { background: var(--line); }
+.wbtn--go { background: var(--ink); color: #fff; border-color: var(--ink); }
+.wbtn--go:hover { background: #000; }
+.wbtn:disabled { opacity: .5; cursor: progress; }
+
+.wrow__book {
+  display: flex; gap: .4rem; flex-wrap: wrap; align-items: center;
+  margin-block-start: .6rem;
+  padding-block-start: .6rem;
+  border-block-start: 1px dashed var(--line);
+}
+.wrow__book .input { inline-size: auto; flex: 0 1 10rem; }
+
+.wrow [data-rowerr] { display: block; margin-block-start: .5rem; }
+
+.wempty {
+  padding: 2rem 1rem;
+  background: var(--sand);
+  border: 1px dashed var(--line);
+  border-radius: var(--radius);
+  text-align: center; color: var(--muted);
+}
+
+/* A phone is where this page is actually used -- standing in a hallway,
+   not sitting at a desk. Buttons go full width rather than wrapping into
+   a ragged two-and-a-half columns. */
+@media (max-width: 30rem) {
+  .wrow__acts { display: grid; grid-template-columns: 1fr 1fr; }
+  .wbtn { width: 100%; }
+  .wrow__book .input { flex: 1 1 100%; }
+  .work__add { width: 100%; }
+}
