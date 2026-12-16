@@ -687,8 +687,11 @@ window.DARAK_ACCOUNT = (function () {
                  : 'That name is a supervisor — it needs the second, private password too.');
         if (form.boss) try { form.boss.focus(); } catch (e) { }
       } else if (why === 'ownernotset') {
-        say(ar() ? 'لسه مفيش باسورد مشرف متحدّد. شوف آخر سطرين في supabase/0007.'
-                 : 'No supervisor password has been set yet — see the last two lines of supabase/0007.');
+        /* Was "see the last two lines of supabase/0007", which sends the
+           one person who can fix it to go and read a migration file.
+           The box on the owner's page does the same job in two fields. */
+        say(ar() ? 'لسه مفيش باسورد مشرف متحدّد — اظبطه من الصندوق اللي فوق في صفحة المالك.'
+                 : 'No supervisor password has been set yet \u2014 set it in the box at the top of the owner page.');
       } else if (why === 'whoareyou') {
         /* The password was right. Saying "wrong password" here would send
            somebody to hunt for a password that is not the problem. */
@@ -716,8 +719,8 @@ window.DARAK_ACCOUNT = (function () {
         say(ar() ? 'تعذّر الوصول إلى قاعدة البيانات. راجع cloud.url و cloud.anon_key في config.js.'
                  : 'The database could not be reached. Check cloud.url and cloud.anon_key in config.js.');
       } else if (why === 'unset') {
-        say(ar() ? 'لم يُضبط رمز الفريق بعد — شغّل python tools/set-passcode.py'
-                 : 'No staff passcode is set yet — run python tools/set-passcode.py');
+        say(ar() ? 'لسه مفيش باسورد للموقع — اظبطه من الصندوق اللي فوق في صفحة المالك.'
+                 : 'No site password has been set yet \u2014 set it in the box at the top of the owner page.');
       } else if (why === 'nocrypto') {
         /* crypto.subtle exists only over https and on localhost. Opening
            the file with file:// gives none at all, and "wrong passcode"
