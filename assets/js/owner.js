@@ -258,8 +258,62 @@
     'request-reply':  ['ردّ على مالك',          'replied to an owner'],
     'role-change':    ['غيّر دور',              'changed a role'],
     'enquiry-handle': ['ردّ على استفسار',      'handled an enquiry'],
-    'photo-add':      ['رفع صور',              'added photographs']
+    'photo-add':      ['رفع صور',              'added photographs'],
+    /* Added with supabase/0008. Without these the log printed the raw
+       key -- "lead-move" -- at a person who never chose that word. */
+    'lead-add':       ['سجّل عميل جديد',        'wrote down a new client'],
+    'lead-take':      ['خد عميل',               'took a client'],
+    'lead-move':      ['حرّك عميل',             'moved a client'],
+    'lead-visit':     ['ظبط معاينة',            'set a viewing'],
+    'right-change':   ['غيّر صلاحية',           'changed a permission'],
+    'view':           ['فتح صفحة',              'opened a page'],
+    'search':         ['دوّر',                  'searched']
   };
+
+  /* THE DETAIL
+     Every write stores a little jsonb saying what actually changed. "moved
+     a client" is half an answer; "moved a client from working to won" is
+     the answer. He asked to see every small detail, and the small detail
+     was already in the database, unread. */
+  const WORD = {
+    'new':['جديد','new'], 'working':['شغالين عليه','working'],
+    'viewing':['معاينة','viewing'], 'offer':['فيه عرض','offer'],
+    'won':['اتباعت','won'], 'lost':['ضاعت','lost'],
+    'asked':['طلب معاينة','asked'], 'confirmed':['متأكد','confirmed'],
+    'moved':['اتأجلت','moved'], 'done':['تمت','done'],
+    'no_show':['مجاش','no show'], 'none':['\u2014','\u2014'],
+    'sent':['اتبعت','sent'], 'checking':['بنراجعها','being checked'],
+    'listed':['اتنشرت','listed'], 'declined':['اترفضت','declined'],
+    'owner':['المالك','owner'], 'manager':['مدير','manager'],
+    'lead':['قائد فريق','team leader'], 'agent':['مستشار','consultant'],
+    'see_all':['يشوف شغل الكل',"sees everybody's work"],
+    'edit_others':['يعدّل شغل غيره',"edits others' work"],
+    'may_delete':['يمسح','deletes'], 'may_export':['يعمل إكسبورت','exports'],
+    'may_manage_people':['يدير الناس','manages people']
+  };
+
+  function word(v) {
+    const w = WORD[String(v)];
+    return w ? t(w[0], w[1]) : String(v);
+  }
+
+  function detail(r) {
+    const m = r.meta;
+    if (!m || typeof m !== 'object') return '';
+    const bits = [];
+    if (m.from != null && m.to != null) {
+      bits.push(t('من ', 'from ') + word(m.from) + t(' لـ ', ' to ') + word(m.to));
+    } else if (m.to != null) {
+      bits.push(t('لـ ', 'to ') + word(m.to));
+    }
+    if (m.state) bits.push(word(m.state));
+    if (m.date)  bits.push(String(m.date));
+    if (m.right) bits.push(word(m.right) + (m.on === false ? t(' — اتشال', ' \u2014 off')
+                                                           : t(' — اتحط', ' \u2014 on')));
+    if (!bits.length) return '';
+    return ' <span class="olog__d u-small u-muted">' +
+           DARAK.esc(bits.join(' · ')) + '</span>';
+  }
 
   function drawLog() {
     const host = $('#owner-log');
@@ -281,15 +335,20 @@
     host.innerHTML = '<ol class="olog">' + shown.map(function (r) {
       const said = SAYS[r.action];
       const what = said ? t(said[0], said[1]) : DARAK.esc(r.action);
-      const on   = r.target_ref
-        ? ' <a class="olog__t" href="property.html?code=' + encodeURIComponent(r.target_ref) + '">#' +
-          DARAK.esc(r.target_ref) + '</a>'
-        : '';
+      /* Only a unit code is a link. An enquiry id is not a property code,
+         and sending somebody to property.html?code=4 is a 404 dressed up
+         as a reference. */
+      const unit = r.subject === 'listing' || r.subject === 'unit' || !r.subject;
+      const on   = !r.target_ref ? ''
+        : unit
+          ? ' <a class="olog__t" href="property.html?code=' +
+            encodeURIComponent(r.target_ref) + '">#' + DARAK.esc(r.target_ref) + '</a>'
+          : ' <span class="olog__t">#' + DARAK.esc(r.target_ref) + '</span>';
       const quiet = r.action === 'sign-in' || r.action === 'sign-out';
       return '<li class="olog__row' + (quiet ? ' olog__row--quiet' : '') + '">' +
         '<span class="olog__when">' + DARAK.esc(clock(r.at)) + '</span>' +
         '<span class="olog__what">' +
-          '<strong>' + DARAK.esc(personName(r)) + '</strong> ' + what + on +
+          '<strong>' + DARAK.esc(personName(r)) + '</strong> ' + what + on + detail(r) +
         '</span>' +
         '<span class="olog__day u-small u-muted">' + DARAK.esc(shortDay(r.at)) + '</span>' +
       '</li>';
@@ -481,21 +540,59 @@
            '<p>' + DARAK.esc(body) + '</p></div>';
   }
 
+  /* "supabase 401: {"code":"42501",...}" is not a sentence anybody should
+     be shown, least of all the owner of the business standing in front of
+     his own page. Say what it means and what to do; keep the raw text in
+     the console for me. */
   function fail(host, e) {
     if (!host) return;
+    const raw = String((e && e.message) || e || '');
+    if (raw) try { console.warn('[owner]', raw); } catch (_) { }
     host.innerHTML = '<div class="note note--bad"><strong>' +
       DARAK.esc(t('مش قادر أجيب الداتا', 'Could not read this')) + '</strong><p>' +
-      DARAK.esc(String((e && e.message) || e || '')) + '</p></div>';
+      DARAK.esc(t('حاول تاني بعد شوية. لو فضلت كده، سجّل خروج ودخول تاني.',
+                  'Try again shortly. If it keeps happening, sign out and back in.')) +
+      '</p></div>';
+  }
+
+  /* THE ONE REASON EVERY PANEL ON THIS PAGE WAS EMPTY
+     ------------------------------------------------
+     Each loader used to end with a call to the old table-backed function
+     -- attendance(), activity_feed(), who_is_in(), people(). Every one of
+     those is granted to `authenticated`, which means a Supabase account.
+     Signups are disabled on this project and nobody has one, so those
+     calls could not succeed; they could only ever return
+     42501 permission denied. Three of them did, on his screen, all at
+     once, under the heading "Owner".
+
+     They are gone. There is one way into this data and it is the desk
+     token. When there is no token, say so plainly instead of asking the
+     database a question it is not allowed to answer. */
+  function needDesk(host) {
+    if (!host) return;
+    host.innerHTML = '<div class="note note--plain"><strong>' +
+      DARAK.esc(t('الصفحة دي لسه مش موصّلة بقاعدة البيانات',
+                  'This page is not connected to the database yet')) + '</strong><p>' +
+      DARAK.esc(t('الحضور والسجل والصلاحيات كلهم بيتقروا من قاعدة البيانات، ' +
+                  'وقاعدة البيانات مش بتدي أي حاجة من غير جلسة هي اللي طالعاها. ' +
+                  'الجلسة دي بتتعمل لما تسجّل دخول باسمك وباسورد الموقع — ' +
+                  'وده لسه محتاج الباسوردين يتحددوا مرة واحدة.',
+                  'Attendance, the log and the permissions are all read from the ' +
+                  'database, and it gives nothing to a browser without a session ' +
+                  'it issued itself. That session is created when you sign in with ' +
+                  'your name and the site password \u2014 which still needs the two ' +
+                  'passwords set, once.')) + '</p></div>';
   }
 
   /* ----------------------------------------------------------------------
      LOADING
      ------------------------------------------------------------------- */
-  /* Two doors lead to this page, and they read from different places.
-     A Supabase account reads the tables behind RLS; the site password
-     reads through the desk_* functions, which check a token instead.
-     Same page, same drawings -- the loaders are the only part that has
-     to know which one it is. */
+  /* One door, now. Every panel reads through the desk_* functions, which
+     check a token. The second door -- a Supabase account reading the
+     tables behind RLS -- was never opened and cannot be: signups are
+     disabled on the project. Leaving the code for it in place did not
+     make it a fallback, it made it a guaranteed 401 with a heading over
+     it. */
   function viaDesk() { return !!(C && C.atDesk && C.atDesk()); }
 
   /* Connected means a session the DATABASE knows about -- a Supabase
@@ -523,8 +620,8 @@
       }).catch(function () { cache.now = []; drawNow(); });
       return;
     }
-    C.whoIsIn().then(function (rows) { cache.now = rows || []; drawNow(); })
-               .catch(function () { cache.now = []; drawNow(); });
+    cache.now = [];
+    needDesk($('#owner-now'));
   }
 
   function loadHours() {
@@ -536,8 +633,7 @@
       }).catch(function (e) { fail($('#owner-hours'), e); });
       return;
     }
-    C.attendance(days).then(function (rows) { cache.hours = rows || []; drawHours(); })
-                      .catch(function (e) { fail($('#owner-hours'), e); });
+    needDesk($('#owner-hours'));
   }
 
   function loadLog() {
@@ -547,17 +643,22 @@
         /* desk_log calls them what/ref; the table behind RLS calls them
            action/target_ref. Renamed here, once, rather than teaching
            the drawing code about two vocabularies. */
+        /* staff_id, subject and meta used to be dropped here. staff_id is
+           what the person filter is built from, so the filter offered
+           "Everybody" and nobody else -- there was no one to pick. meta is
+           the detail: which status it moved from, to what, on what day.
+           The database had all of it and this line threw it away. */
         cache.log = ((r && r.ok) ? r.rows : []).map(function (x) {
           return { at: x.at, action: x.what, target_ref: x.ref,
+                   staff_id: x.person, subject: x.subject, meta: x.meta,
                    name_ar: x.name_ar, name_en: x.name_en };
         });
         drawLog(); drawWho();
       }).catch(function (e) { fail($('#owner-log'), e); });
       return;
     }
-    C.activityFeed(200).then(function (rows) {
-      cache.log = rows || []; drawLog(); drawWho();
-    }).catch(function (e) { fail($('#owner-log'), e); });
+    needDesk($('#owner-log'));
+    needDesk($('#owner-who'));
   }
 
   function loadPeople() {
@@ -574,9 +675,8 @@
       }).catch(function (e) { fail($('#owner-people'), e); });
       return;
     }
-    mayManage = true;
-    C.people().then(function (rows) { cache.people = rows || []; drawPeople(); })
-              .catch(function (e) { fail($('#owner-people'), e); });
+    mayManage = false;
+    needDesk($('#owner-people'));
   }
 
   /* ----------------------------------------------------------------------
@@ -655,6 +755,17 @@
     if (off) off.hidden = connected();
     const nameEl = $('#owner-name');
     if (nameEl) nameEl.textContent = personName(mine);
+
+    if (!connected()) {
+      /* Every panel, not four of five. "Who is in now" was the one that
+         drew itself empty instead of saying anything, which reads as a
+         panel that is broken rather than one that is waiting. */
+      ['#owner-now', '#owner-hours', '#owner-log', '#owner-who', '#owner-people']
+        .forEach(function (sel) { needDesk($(sel)); });
+      DARAK.hydrateIcons();
+      return;
+    }
+
     drawNow(); drawHours(); drawLog(); drawWho(); drawPeople();
     DARAK.hydrateIcons();
   }
