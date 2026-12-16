@@ -3262,3 +3262,16 @@ html[dir="rtl"] .zmap__ramp { background: linear-gradient(to left, rgba(201,153,
 @media (max-width: 30rem) {
   .setup__acts .btn, .setup__acts a.btn { flex: 1 1 100%; text-align: center; }
 }
+
+/* The note that sends you to the box, and the box noticing you arrived. */
+.nd > button { margin-block-start: .6rem; }
+.setup--look {
+  animation: setupLook 1.6s ease;
+}
+@keyframes setupLook {
+  0%, 100% { box-shadow: none; }
+  25%, 75% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 45%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .setup--look { animation: none; box-shadow: 0 0 0 3px var(--gold); }
+}

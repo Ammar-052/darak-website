@@ -568,21 +568,40 @@
      They are gone. There is one way into this data and it is the desk
      token. When there is no token, say so plainly instead of asking the
      database a question it is not allowed to answer. */
+  /* He scrolled past the setup box at the top of the page, reached the
+     tabs, and read "not connected" for the fifth time in three days. The
+     note was describing a problem while the thing that solves it sat
+     off-screen above him. A panel that states a problem and does not
+     hand you the fix is a panel that wastes your scroll. Every one of
+     them now carries the button, and the button fills the box in. */
   function needDesk(host) {
     if (!host) return;
-    host.innerHTML = '<div class="note note--plain"><strong>' +
-      DARAK.esc(t('الصفحة دي لسه مش موصّلة بقاعدة البيانات',
-                  'This page is not connected to the database yet')) + '</strong><p>' +
-      DARAK.esc(t('الحضور والسجل والصلاحيات كلهم بيتقروا من قاعدة البيانات، ' +
-                  'وقاعدة البيانات مش بتدي أي حاجة من غير جلسة هي اللي طالعاها. ' +
-                  'الجلسة دي بتتعمل لما تسجّل دخول باسمك وباسورد الموقع — ' +
-                  'وده لسه محتاج الباسوردين يتحددوا مرة واحدة.',
+    host.innerHTML = '<div class="note note--plain nd">' +
+      '<strong>' + DARAK.esc(t('باسوردين وتبقى شغالة',
+                               'Two passwords and this fills in')) + '</strong>' +
+      '<p>' + DARAK.esc(t('الحضور والسجل والصلاحيات كلهم بيتقروا من قاعدة البيانات، ' +
+                  'وهي مش بتدي حاجة من غير جلسة هي اللي طالعاها. الجلسة دي ' +
+                  'محتاجة الباسوردين يتحددوا مرة واحدة بس.',
                   'Attendance, the log and the permissions are all read from the ' +
                   'database, and it gives nothing to a browser without a session ' +
-                  'it issued itself. That session is created when you sign in with ' +
-                  'your name and the site password \u2014 which still needs the two ' +
-                  'passwords set, once.')) + '</p></div>';
+                  'it issued itself. That needs the two passwords set, once.')) + '</p>' +
+      '<button class="btn btn--sm btn--primary" type="button" data-gosetup>' +
+      DARAK.esc(t('اظبطهم دلوقتي', 'Set them now')) + '</button></div>';
   }
+
+  /* One delegated listener, because these notes are redrawn constantly. */
+  document.addEventListener('click', function (e) {
+    const b = e.target.closest && e.target.closest('[data-gosetup]');
+    if (!b) return;
+    const box = $('#owner-setup');
+    if (!box) return;
+    box.hidden = false;
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    box.classList.add('setup--look');
+    setTimeout(function () { box.classList.remove('setup--look'); }, 1600);
+    const f = $('#setup-site');
+    if (f) setTimeout(function () { f.focus(); }, 450);
+  });
 
   /* ----------------------------------------------------------------------
      LOADING
