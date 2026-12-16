@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-16.6">
+<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-16.7">
 <title data-en="Owner | Darak">لوحة المالك | دارك</title>
 <meta name="description" content="لوحة المالك: الحضور والانصراف، وسجل ما فعله كل فرد في الفريق.">
 <link rel="canonical" href="https://darakmadinaty.com/owner.html">
@@ -208,32 +208,39 @@
            entire reason this page exists. -->
       <div id="owner-code" class="gate" hidden>
         <div class="note note--plain">
-          <strong data-en="The team code cannot say who you are">رمز الفريق مش بيعرف يقول إنت مين</strong>
-          <p data-en="You are signed in — but with the code everybody shares. This page is one person's, and a shared code has no person behind it. It is also why nothing is being recorded yet: every line in the log would read “somebody”."
-            >إنت مسجّل دخول فعلاً — بس بالرمز اللي الكل بيستخدمه. الصفحة دي لشخص واحد، والرمز المشترك مفيهوش شخص. ودي كمان السبب إن مفيش حاجة بتتسجّل لحد دلوقتي: كل سطر في السجل هيبقى مكتوب فيه «حد».</p>
-          <p data-en="There is no owner password yet, because there is no owner account yet. Everything else is already waiting for it — the name, the role, the permissions. Only the password is missing, and typing a password into a form is the one thing I am not able to do for you. It takes about a minute:"
-            >مفيش باسورد للمالك لحد دلوقتي، لأن مفيش حساب مالك أصلاً. كل حاجة تانية مستنياه — الاسم والدور والصلاحيات. الباسورد بس هو الناقص، وكتابة باسورد في خانة هي الحاجة الوحيدة اللي مش بقدر أعملها بدالك. بتاخد دقيقة:</p>
+          <strong data-en="You are signed in — but not as yourself">إنت مسجّل دخول — بس مش باسمك</strong>
+          <p data-en="This browser got in with the site password on its own, from before the sign-in asked for a name. A shared password has nobody behind it, so this page has no one to show you, and every line in the log would read “somebody”."
+            >المتصفح ده دخل بباسورد الموقع لوحده، من قبل ما تسجيل الدخول يسأل عن الاسم. الباسورد المشترك مفيهوش شخص، فالصفحة دي ملقتش حد تعرضهولك، وكل سطر في السجل كان هيبقى مكتوب فيه «حد».</p>
 
           <ol class="osetup">
-            <li>
-              <a class="btn btn--sm" dir="ltr" target="_blank" rel="noopener"
-                 href="https://supabase.com/dashboard/project/uvuvbrxqrljnqazlaqxp/auth/users"
-                 >Supabase &rarr; Authentication &rarr; Users</a>
-            </li>
-            <li data-en="Add user &rarr; Create new user">Add user ← Create new user</li>
-            <li><span data-en="Email:">الإيميل:</span> <code dir="ltr">ammar@darakmadinaty.com</code></li>
-            <li data-en="Type any password you will remember, and tick Auto Confirm User."
-                >اكتب أي باسورد هتفتكره، وعلّم على Auto Confirm User.</li>
-            <li data-en="Come back here and sign in with that email and that password — not the team code."
-                >ارجع هنا وسجّل دخول بالإيميل ده والباسورد ده — مش برمز الفريق.</li>
+            <li data-en="Press Sign out, below.">دوس خروج، تحت.</li>
+            <li data-en="Sign in again — and this time pick your name from the list first."
+                >سجّل دخول تاني — والمرة دي اختار اسمك من القايمة الأول.</li>
+            <li data-en="Type the site password — the one everybody uses."
+                >اكتب باسورد الموقع — اللي الكل بيستخدمه.</li>
+            <li data-en="A second box appears, because the name you picked is a supervisor's. Type your own password in it."
+                >هتظهر خانة تانية، لأن الاسم اللي اخترته اسم مشرف. اكتب فيها الباسورد بتاعك إنت.</li>
           </ol>
 
-          <p class="u-small u-muted" data-en="From that moment the page below fills itself: every sign-in, to the minute, and everything anyone does."
-            >من اللحظة دي الصفحة اللي تحت بتتملي لوحدها: كل تسجيل دخول بالدقيقة، وكل حاجة أي حد يعملها.</p>
+          <p class="u-small u-muted" data-en="Two passwords, and they answer two different questions. The site one says you are on the team. Yours says you are you — without it, anybody holding the site password could pick your name off that list and stand here."
+            >باسوردين، وكل واحد بيرد على سؤال مختلف. باسورد الموقع بيقول إنك من الفريق. وبتاعك بيقول إنك إنت — من غيره أي حد معاه باسورد الموقع كان يقدر يختار اسمك من القايمة دي ويقف هنا.</p>
+
+          <p class="u-small u-muted" data-en="Only the names that can see everybody's work are asked for the second one. An ordinary agent never sees that box."
+            >التاني بيتطلب بس من الأسامي اللي بتشوف شغل الكل. الموظف العادي عمره ما هيشوف الخانة دي.</p>
+
+          <button class="btn btn--sm" type="button" id="owner-code-out"
+                  data-en="Sign out">خروج</button>
         </div>
       </div>
 
       <div id="owner-page" hidden>
+
+        <!-- Shown when the page knows your name but the database does not
+             know this browser. Four empty panels with no explanation is
+             how a working page gets reported as broken. -->
+        <p class="note note--plain" id="owner-offline" hidden
+           data-en="Not connected to the database. The name and the level below are what this browser remembers. Attendance and the log are empty because neither can be read without a session the database issued — sign in again with both passwords to fill them."
+          >مش متصل بقاعدة البيانات. الاسم والمستوى اللي تحت هما اللي المتصفح فاكرهم. الحضور والسجل فاضيين لأن مفيش فيهم حاجة تتقرى من غير جلسة قاعدة البيانات نفسها طالعاها — سجّل دخول تاني بالباسوردين عشان يتملوا.</p>
 
         <div class="whoami">
           <div>
@@ -431,15 +438,15 @@
   <i data-icon="whatsapp"></i><span data-en="Chat with us">تحدّث معنا</span>
 </a>
 
-<script src="assets/js/config.js?v=2026-12-16.6"></script>
-<script src="assets/js/i18n.js?v=2026-12-16.6"></script>
-<script src="assets/js/content.js?v=2026-12-16.6"></script>
-<script src="assets/js/data.js?v=2026-12-16.6"></script>
-<script src="assets/js/extras.js?v=2026-12-16.6"></script>
-<script src="assets/js/cloud.js?v=2026-12-16.6"></script>
-<script src="assets/js/people.js?v=2026-12-16.6"></script>
-<script src="assets/js/account.js?v=2026-12-16.6"></script>
-<script src="assets/js/ui.js?v=2026-12-16.6"></script>
-<script src="assets/js/owner.js?v=2026-12-16.6"></script>
+<script src="assets/js/config.js?v=2026-12-16.7"></script>
+<script src="assets/js/i18n.js?v=2026-12-16.7"></script>
+<script src="assets/js/content.js?v=2026-12-16.7"></script>
+<script src="assets/js/data.js?v=2026-12-16.7"></script>
+<script src="assets/js/extras.js?v=2026-12-16.7"></script>
+<script src="assets/js/cloud.js?v=2026-12-16.7"></script>
+<script src="assets/js/people.js?v=2026-12-16.7"></script>
+<script src="assets/js/account.js?v=2026-12-16.7"></script>
+<script src="assets/js/ui.js?v=2026-12-16.7"></script>
+<script src="assets/js/owner.js?v=2026-12-16.7"></script>
 </body>
 </html>

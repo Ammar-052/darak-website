@@ -498,6 +498,16 @@
      to know which one it is. */
   function viaDesk() { return !!(C && C.atDesk && C.atDesk()); }
 
+  /* Connected means a session the DATABASE knows about -- a Supabase
+     account or a desk token. Being signed in does not imply it: the site
+     password on its own is checked here in the browser, so this page can
+     know your name perfectly well and still have nothing it is allowed
+     to read. Those are two different questions and the page used to ask
+     only the first one. */
+  function connected() {
+    return !!(C && C.on && C.on() && (C.signedIn() || viaDesk()));
+  }
+
   function mins(since) {
     return Math.max(0, Math.round((Date.now() - new Date(since).getTime()) / 60000));
   }
@@ -604,7 +614,13 @@
        exists today, and the page used to look straight past it -- which
        is why Ammar signed in, reached this page, and was told to sign
        in. */
-    const signedIn = !!(C && C.on && C.on() && (C.signedIn() || viaDesk()));
+    /* Three ways to be in, not two. A Supabase account, the desk door,
+       or -- when the desk has not been set up yet, or the cloud is
+       unreachable -- the site password alone, which still knows which
+       name was picked from the list. The third was missing, so an owner
+       who had signed in, correctly, was told to sign in. */
+    const signedIn = connected() ||
+      !!(A && A.role && A.STAFF && A.role() === A.STAFF && A.who());
 
     if (!signedIn) {
       /* Three different people see this branch and only one of them is
@@ -627,6 +643,10 @@
     }
 
     show(page);
+    /* Say so, rather than showing four empty panels and letting him
+       wonder which part is broken. */
+    const off = $('#owner-offline');
+    if (off) off.hidden = connected();
     const nameEl = $('#owner-name');
     if (nameEl) nameEl.textContent = personName(mine);
     drawNow(); drawHours(); drawLog(); drawWho(); drawPeople();
@@ -637,23 +657,30 @@
      START
      ------------------------------------------------------------------- */
   DARAK.boot(function () {
-    if (!C || !C.on || !C.on()) { paint(); return; }
+    /* This used to return early when the cloud was off, which skipped
+       every listener below it -- Sign out included. So the one button
+       that could free a browser stuck on a stale session was dead
+       exactly when it was needed. Nothing returns early here now. */
 
     /* Who am I? Everything else waits on this, because the whole page is
        either shown or not shown on the strength of one field. */
-    /* Through the desk door the answer is already in localStorage --
-       desk_in returned it. No round trip, and nothing to go wrong
+    /* Through the desk door, and on the site password alone, the answer
+       is already in localStorage. No round trip, and nothing to go wrong
        between arriving and knowing who you are. */
-    const whoAmI = viaDesk()
-      ? Promise.resolve((A.who && A.who()) || null)
-      : (C.signedIn() ? C.me() : Promise.resolve(null));
+    const whoAmI = (connected() && !viaDesk())
+      ? C.me()
+      : Promise.resolve((A && A.who && A.who()) || null);
 
     whoAmI
       .then(function (row) { mine = row; })
       .catch(function () { mine = null; })
       .then(function () {
         paint();
-        if (mine && (mine.role === 'owner' || (mine.may && mine.may.see_all))) {
+        /* Only ask the database for things if the database knows us.
+           Without this the loaders fire on a browser holding nothing but
+           the site password, and all four panels fill with an error. */
+        if (connected() &&
+            mine && (mine.role === 'owner' || (mine.may && mine.may.see_all))) {
           loadNow(); loadHours();
           /* Who is in changes while you watch it; the hours and the log do
              not. One minute is often enough to see somebody arrive. */
@@ -661,11 +688,11 @@
         }
       });
 
-    $('#owner-signout').addEventListener('click', function () {
-      A.signOut();
-      mine = null;
-      paint();
-    });
+    const bye = function () { A.signOut(); mine = null; paint(); };
+    const so  = $('#owner-signout');
+    const so2 = $('#owner-code-out');
+    if (so)  so.addEventListener('click', bye);
+    if (so2) so2.addEventListener('click', bye);
 
     /* Delegated, because every one of these is redrawn from scratch. */
     document.addEventListener('click', function (ev) {
