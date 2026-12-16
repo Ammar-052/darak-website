@@ -556,7 +556,17 @@ window.DARAK_CLOUD = (function () {
     if (!t || !on()) return Promise.resolve({ ok: false, why: 'out' });
     const body = { p_token: t };
     for (const k in (extra || {})) body[k] = extra[k];
-    return rpc(fn, body).catch(function () { return { ok: false, why: 'offline' }; });
+    return rpc(fn, body).then(function (out) {
+      /* 'gone' means the database does not know this token: the session was
+         signed out, or wiped. Keeping it in the browser leaves the page
+         convinced it has a session, so it shows "sign in again" next to a
+         sign-in form it refuses to draw. Drop it and let the page fall
+         back to the signed-out state it should have been in. */
+      if (out && out.ok === false && out.why === 'gone') {
+        try { localStorage.removeItem('darak.desk.token'); } catch (e) { }
+      }
+      return out;
+    }).catch(function () { return { ok: false, why: 'offline' }; });
   }
 
   function deskLive()         { return deskAsk('desk_live'); }
@@ -615,6 +625,11 @@ window.DARAK_CLOUD = (function () {
     });
   }
 
+  function deskMessages(id) { return deskAsk('desk_messages', { p_id: Number(id) }); }
+  function deskSay(id, body) {
+    return deskAsk('desk_say', { p_id: Number(id), p_body: String(body || '').trim() });
+  }
+
   function deskRequests(which, limit) {
     return deskAsk('desk_requests', { p_which: which || 'open', p_limit: limit || 100 });
   }
@@ -643,6 +658,8 @@ window.DARAK_CLOUD = (function () {
     deskToday: deskToday, deskLeads: deskLeads, deskLeadAdd: deskLeadAdd,
     deskLeadTake: deskLeadTake, deskLeadMove: deskLeadMove,
     deskLeadVisit: deskLeadVisit,
+    deskMessages: deskMessages,
+    deskSay: deskSay,
     deskRequests: deskRequests, deskRequestDecide: deskRequestDecide
   };
 })();

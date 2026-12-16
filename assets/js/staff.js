@@ -430,15 +430,25 @@
     if (!cloudOn() || pulling) return;
     pulling = true;
     try {
-      const rows = await C.requests(200);
-      cloudRows = (rows || []).map(fromCloud);
+      /* C.requests() reads the table directly and the table is granted to
+         `authenticated`, a role nobody on this team can hold. It answered
+         401 every time, which is what "the list could not be read" was.
+         The desk reads it with the token the team actually has. */
+      const out  = await C.deskRequests('open', 200);
+      if (!out || out.ok !== true) throw new Error((out && out.why) || 'desk');
+      cloudRows = (out.rows || []).map(fromCloud);
       cloudErr = false;
     } catch (e) {
       /* Signed in to the page but not to the database, or the project is
          unreachable. Either way: say so, do not draw an empty queue that
          means "nothing is waiting". */
       console.warn('[Darak] the shared queue could not be read:', e);
-      cloudErr = true;
+      /* "Could not be read" covers two different situations and only one
+         of them is a fault. No desk session is not a failure, it is a
+         sign-in that has not happened; saying "check the connection" to
+         somebody whose connection is fine sends them hunting for a
+         problem that is not there. */
+      cloudErr = (e && (e.message === 'out' || e.message === 'gone')) ? 'out' : true;
     }
     pulling = false;
     draw();
@@ -459,8 +469,18 @@
           const id = Number(box.getAttribute('data-thread-for'));
           DARAK_THREAD.mount(box, {
             me: 'staff',
-            load: function () { return C.messagesFor(id); },
-            post: function (body) { return C.say(id, body); }
+            load: function () {
+              return C.deskMessages(id).then(function (o) {
+                if (!o || o.ok !== true) throw new Error((o && o.why) || 'desk');
+                return o.rows || [];
+              });
+            },
+            post: function (body) {
+              return C.deskSay(id, body).then(function (o) {
+                if (!o || o.ok !== true) throw new Error((o && o.why) || 'desk');
+                return o;
+              });
+            }
           });
         });
       });
@@ -473,6 +493,12 @@
         ? 'هذه القائمة تقرأ قاعدة البيانات المشتركة — يراها كل الفريق، وأي قرار هنا يظهر لصاحب الوحدة في صفحته.'
         : 'This list reads the shared database — the whole team sees it, and a decision here shows up on the owner\'s own page.') + '</p>';
 
+      if (cloudErr === 'out') {
+        return head + '<p class="u-muted">' + (ar()
+          ? 'القائمة دي بتتقرى من قاعدة البيانات المشتركة، ودي محتاجة تسجيل دخول بالاسم والباسورد. القائمة الفاضية مكانتش هتعني إن مفيش حد مستني.'
+          : 'This list is read from the shared database, which needs a sign-in with your name and the password. An empty list would not have meant nobody is waiting.') +
+          '</p>';
+      }
       if (cloudErr) {
         return head + '<p class="u-muted">' + (ar()
           ? 'تعذّر قراءة القائمة. سجّل الخروج والدخول مرة أخرى، أو تحقّق من الاتصال. قائمة فارغة لم تكن ستعني أن لا أحد ينتظر.'
@@ -872,7 +898,8 @@
       const row = card.getAttribute('data-id');
       if (row) {
         btn.disabled = true;
-        C.decide(Number(row), stage, note).then(function () {
+        C.deskRequestDecide(Number(row), stage, note).then(function (o) {
+          if (!o || o.ok !== true) throw new Error((o && o.why) || 'desk');
           DARAK.toast(DARAK.stageLabel(stage) + ' \u00b7 ' +
             card.getAttribute('data-ref'));
           return pull();

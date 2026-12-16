@@ -756,6 +756,9 @@
     const nameEl = $('#owner-name');
     if (nameEl) nameEl.textContent = personName(mine);
 
+    const setup = $('#owner-setup');
+    if (setup) setup.hidden = connected();
+
     if (!connected()) {
       /* Every panel, not four of five. "Who is in now" was the one that
          drew itself empty instead of saying anything, which reads as a
@@ -773,6 +776,67 @@
   /* ----------------------------------------------------------------------
      START
      ------------------------------------------------------------------- */
+  /* THE LAST STEP
+     Two fields and a clipboard, instead of a paragraph in a text file he
+     has to open in an editor. The passwords never leave this page: they
+     go on the clipboard, which is how they were reaching the SQL editor
+     anyway, and nothing here stores or sends them. */
+  function wireSetup() {
+    const btn = $('#setup-copy');
+    if (!btn || btn.__wired) return;
+    btn.__wired = true;
+    btn.addEventListener('click', function () {
+      const said = $('#setup-said');
+      const a = (($('#setup-site')  || {}).value || '').trim();
+      const b = (($('#setup-owner') || {}).value || '').trim();
+      function tell(msg, good) {
+        if (!said) return;
+        said.hidden = false;
+        said.textContent = msg;
+        said.style.color = good ? '' : 'var(--bad, #b3261e)';
+      }
+      if (a.length < 8 || b.length < 8) {
+        tell(t('الاتنين لازم يكونوا ٨ حروف على الأقل.',
+               'Both need to be at least 8 characters.'), false);
+        return;
+      }
+      if (a === b) {
+        tell(t('لازم يكونوا مختلفين — دي كل الفكرة.',
+               'They have to be different \u2014 that is the whole point.'), false);
+        return;
+      }
+      /* A single quote inside a password would close the SQL string early.
+         Doubling it is how Postgres escapes one. */
+      function q(v) { return "'" + v.replace(/'/g, "''") + "'"; }
+      const line =
+        "select public.set_site_secret('site',  " + q(a) + ');\n' +
+        "select public.set_site_secret('owner', " + q(b) + ');';
+
+      (navigator.clipboard && navigator.clipboard.writeText
+        ? navigator.clipboard.writeText(line)
+        : Promise.reject(new Error('no clipboard'))
+      ).then(function () {
+        tell(t('اتنسخ. افتح المحرّر، Ctrl+V، Ctrl+Enter.',
+               'Copied. Open the editor, Ctrl+V, Ctrl+Enter.'), true);
+      }).catch(function () {
+        /* The clipboard refused. Show the line rather than leave him with
+           a button that did nothing. */
+        let pre = $('#setup-fallback');
+        if (!pre) {
+          pre = document.createElement('textarea');
+          pre.id = 'setup-fallback';
+          pre.readOnly = true; pre.rows = 2;
+          pre.style.width = '100%'; pre.style.marginBlockStart = '.6rem';
+          btn.parentNode.insertAdjacentElement('afterend', pre);
+        }
+        pre.value = line;
+        pre.select();
+        tell(t('المتصفح رفض النسخ — السطر تحت، اختاره وانسخه.',
+               'The browser refused to copy \u2014 the line is below, select it.'), false);
+      });
+    });
+  }
+
   DARAK.boot(function () {
     /* This used to return early when the cloud was off, which skipped
        every listener below it -- Sign out included. So the one button
@@ -806,6 +870,8 @@
       });
 
     const bye = function () { A.signOut(); mine = null; paint(); };
+    wireSetup();
+
     const so  = $('#owner-signout');
     const so2 = $('#owner-code-out');
     if (so)  so.addEventListener('click', bye);

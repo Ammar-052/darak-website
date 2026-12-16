@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-16.14">
+<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-16.17">
 <title data-en="Owner | Darak">لوحة المالك | دارك</title>
 <meta name="description" content="لوحة المالك: الحضور والانصراف، وسجل ما فعله كل فرد في الفريق.">
 <link rel="canonical" href="https://darakmadinaty.com/owner.html">
@@ -242,6 +242,42 @@
            data-en="Not connected to the database. The name and the level below are what this browser remembers. Attendance and the log are empty because neither can be read without a session the database issued — sign in again with both passwords to fill them."
           >مش متصل بقاعدة البيانات. الاسم والمستوى اللي تحت هما اللي المتصفح فاكرهم. الحضور والسجل فاضيين لأن مفيش فيهم حاجة تتقرى من غير جلسة قاعدة البيانات نفسها طالعاها — سجّل دخول تاني بالباسوردين عشان يتملوا.</p>
 
+        <!-- THE LAST STEP, done from here instead of from a text file.
+             Everything on this page is ready; it needs two passwords
+             stored in the database, and that is one line of SQL. He types
+             them here, the page writes the line, he pastes it. Nothing is
+             sent anywhere by this box and nothing is saved in the browser:
+             it formats text and puts it on the clipboard. -->
+        <section class="setup" id="owner-setup" hidden>
+          <h2 class="setup__h" data-en="Two passwords, once, and the site is connected">باسوردين، مرة واحدة، والموقع يبقى موصّل</h2>
+          <p class="u-small u-muted"
+             data-en="Pick them yourself. The first is the one the whole team types to sign in. The second is yours alone, and it is what makes this page show you attendance, the log and everybody's permissions. Nobody else needs to know the second one."
+            >اختارهم إنت. الأول ده اللي الفريق كله هيكتبه عشان يسجّل دخول. التاني بتاعك إنت لوحدك، وهو اللي بيخلّي الصفحة دي تورّيك الحضور والسجل وصلاحيات كل الناس. محدش تاني محتاج يعرف التاني.</p>
+
+          <div class="setup__row">
+            <label class="setup__f">
+              <span data-en="Password for the whole team">باسورد الفريق كله</span>
+              <input type="text" id="setup-site" autocomplete="off" spellcheck="false">
+            </label>
+            <label class="setup__f">
+              <span data-en="Your own password">الباسورد بتاعك إنت</span>
+              <input type="text" id="setup-owner" autocomplete="off" spellcheck="false">
+            </label>
+          </div>
+
+          <div class="setup__acts">
+            <button class="btn btn--primary" type="button" id="setup-copy"
+                    data-en="Copy the line">انسخ السطر</button>
+            <a class="btn btn--ghost" id="setup-open" target="_blank" rel="noopener"
+               href="https://supabase.com/dashboard/project/uvuvbrxqrljnqazlaqxp/sql/new"
+               data-en="Open the SQL editor">افتح محرّر SQL</a>
+          </div>
+          <p class="u-small u-muted setup__after"
+             data-en="Then: click in the black editor, press Ctrl+V, press Ctrl+Enter. It says Success. Come back here and sign in again."
+            >بعد كده: دوس جوه المحرّر الأسود، اضغط Ctrl+V، اضغط Ctrl+Enter. هيقول Success. ارجع هنا وسجّل دخول تاني.</p>
+          <p class="setup__done u-small" id="setup-said" hidden></p>
+        </section>
+
         <div class="whoami">
           <div>
             <span class="whoami__role whoami__role--owner" data-en="Owner">المالك</span>
@@ -438,15 +474,15 @@
   <i data-icon="whatsapp"></i><span data-en="Chat with us">تحدّث معنا</span>
 </a>
 
-<script src="assets/js/config.js?v=2026-12-16.14"></script>
-<script src="assets/js/i18n.js?v=2026-12-16.14"></script>
-<script src="assets/js/content.js?v=2026-12-16.14"></script>
-<script src="assets/js/data.js?v=2026-12-16.14"></script>
-<script src="assets/js/extras.js?v=2026-12-16.14"></script>
-<script src="assets/js/cloud.js?v=2026-12-16.14"></script>
-<script src="assets/js/people.js?v=2026-12-16.14"></script>
-<script src="assets/js/account.js?v=2026-12-16.14"></script>
-<script src="assets/js/ui.js?v=2026-12-16.14"></script>
-<script src="assets/js/owner.js?v=2026-12-16.14"></script>
+<script src="assets/js/config.js?v=2026-12-16.17"></script>
+<script src="assets/js/i18n.js?v=2026-12-16.17"></script>
+<script src="assets/js/content.js?v=2026-12-16.17"></script>
+<script src="assets/js/data.js?v=2026-12-16.17"></script>
+<script src="assets/js/extras.js?v=2026-12-16.17"></script>
+<script src="assets/js/cloud.js?v=2026-12-16.17"></script>
+<script src="assets/js/people.js?v=2026-12-16.17"></script>
+<script src="assets/js/account.js?v=2026-12-16.17"></script>
+<script src="assets/js/ui.js?v=2026-12-16.17"></script>
+<script src="assets/js/owner.js?v=2026-12-16.17"></script>
 </body>
 </html>

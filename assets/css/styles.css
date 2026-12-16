@@ -3230,3 +3230,35 @@ html[dir="rtl"] .zmap__ramp { background: linear-gradient(to left, rgba(201,153,
   .wrow__book .input { flex: 1 1 100%; }
   .work__add { width: 100%; }
 }
+
+/* ----------------------------------------------------------------------
+   THE LAST STEP
+
+   A box on the page instead of a paragraph in a text file he has to open
+   in an editor. He picks the two passwords, it writes the SQL.
+   ---------------------------------------------------------------------- */
+.setup {
+  border: 1px solid var(--line);
+  border-inline-start: 3px solid var(--gold);
+  border-radius: var(--r);
+  padding: 1.1rem 1.2rem;
+  margin-block-end: 1.25rem;
+  background: var(--card);
+}
+.setup__h { margin: 0 0 .35rem; font-size: 1.05rem; }
+.setup__row {
+  display: grid; gap: .75rem; margin-block: .9rem .75rem;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+}
+.setup__f { display: grid; gap: .3rem; font-size: .85rem; }
+.setup__f input {
+  font: inherit; padding: .5rem .6rem; border: 1px solid var(--line);
+  border-radius: calc(var(--r) / 2); background: var(--bg); color: var(--ink);
+}
+.setup__f input:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+.setup__acts { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.setup__after { margin-block: .7rem 0; }
+.setup__done { margin-block: .5rem 0; color: var(--good, #1a7f4b); font-weight: 600; }
+@media (max-width: 30rem) {
+  .setup__acts .btn, .setup__acts a.btn { flex: 1 1 100%; text-align: center; }
+}
