@@ -155,8 +155,12 @@ window.DARAK_CLOUD = (function () {
   async function signOut() {
     const s = session();
     /* Before the token is thrown away, not after: session_end() needs it to
-       know whose shift to close. */
-    try { await rpc('session_end', {}); } catch (e) { }
+       know whose shift to close. Only when there IS one to close, though.
+       Called with nothing but the publishable key it is a guaranteed 401 --
+       which is what anybody signing out of the desk door saw in the
+       console, and a red 401 on sign-out reads as "sign-out is broken"
+       long before anyone checks which call it was. */
+    if (s) { try { await rpc('session_end', {}); } catch (e) { } }
     keepSession(null);
     if (!s || !on()) return;
     try {

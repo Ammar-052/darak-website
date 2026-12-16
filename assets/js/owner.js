@@ -638,7 +638,13 @@
     const allowed = !!(mine && (mine.role === 'owner' ||
                                 (mine.may && mine.may.see_all)));
     if (!allowed) {
-      show(no);
+      /* A session made before the sign-in asked for a name has no person
+         in it at all -- it is the browser Ammar was still carrying from
+         last week, signed in as the word "Darak". Telling him he is not
+         allowed is both false and useless; what he needs is the panel
+         that says sign out and come back as yourself. Refuse a real
+         person by name, refuse a nameless session by explaining. */
+      show(mine && mine.person ? no : code);
       return;
     }
 
