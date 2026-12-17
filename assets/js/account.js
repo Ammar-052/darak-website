@@ -685,6 +685,19 @@ window.DARAK_ACCOUNT = (function () {
       if (why === 'needowner') {
         say(ar() ? 'الاسم ده من الإدارة — محتاج كمان الباسورد السري بتاع المشرف.'
                  : 'That name is a supervisor — it needs the second, private password too.');
+        /* The browser decides whether to show this box from `role`, which
+           is all the local list carries. The database decides from
+           may_see_all or may_manage_people. Grant a consultant see_all
+           and the two disagree: the database demands a password for a box
+           that is hidden and disabled, and the person is locked out of a
+           field they cannot see. The database has just told us it wants
+           it, so open it, whatever the local list thinks. */
+        const bf = form.querySelector('[data-boss-field]');
+        if (bf) {
+          bf.hidden = false;
+          Array.prototype.forEach.call(bf.querySelectorAll('input'),
+            function (i) { i.disabled = false; });
+        }
         if (form.boss) try { form.boss.focus(); } catch (e) { }
       } else if (why === 'ownernotset') {
         /* Was "see the last two lines of supabase/0007", which sends the
