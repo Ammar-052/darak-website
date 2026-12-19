@@ -37,7 +37,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-19.2">
+<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-19.4">
 
 <!-- Structured data. Every value below is taken from Darak's own public
      profiles (Property Finder #4316, Facebook /VillamadinatyDarak,
@@ -261,83 +261,121 @@
 
 <main id="main">
 
-  <!-- ============================== HERO =============================== -->
-  <section class="hero">
-    <!-- A real photograph of Madinaty. home.js fills the src from data.js
-         (hero_img), so the picture is changed in one place and the black
-         brand ground stands in until it arrives. -->
+  <!-- ============================== HERO ===============================
+       What the six big portals we read put first (RESEARCH.md, part E):
+       one short promise, a search you can TYPE into the way you would say
+       it, popular searches with their counts under it, and real numbers
+       instead of adjectives. Every number here is counted from data.js by
+       home.js -- none is typed into this file. -->
+  <section class="hero hero--home">
     <img class="hero__photo" data-photo="hero" alt="" width="1600" height="1067"
          fetchpriority="high" decoding="async" hidden>
-    <div class="container hero__inner">
-      <span class="hero__eyebrow"><span class="dot"></span><span data-en="Madinaty specialists since 2010">متخصصون في مدينتي منذ 2010</span></span>
-      <h1>
-        <span data-en="Find your unit in Madinaty">ابحث عن وحدتك في مدينتي</span>
-        <span class="accent" data-en="— with the full numbers, not guesses.">— بالأرقام الكاملة، لا بالتقديرات.</span>
-      </h1>
-      <p class="hero__sub" data-en="Every unit we list shows the complete picture: cash price, down payment, monthly instalment, years remaining and handover date — so you can compare properly before you visit.">
-        كل وحدة معروضة هنا تظهر بالصورة الكاملة: سعر الكاش، المقدم، القسط الشهري، عدد السنوات المتبقية وتاريخ الاستلام — حتى تقارن بشكل صحيح قبل المعاينة.
-      </p>
+    <div class="container hero__inner hero__layout">
+      <div class="hero__main">
+        <span class="hero__eyebrow"><span class="dot"></span><span data-en="Madinaty specialists since 2010">متخصصون في مدينتي منذ 2010</span></span>
+        <h1>
+          <span data-en="Find your home in Madinaty">ابحث عن بيتك في مدينتي</span>
+          <span class="accent" data-en="and know if the price is fair.">واعرف إن كان سعره عادلاً.</span>
+        </h1>
+        <p class="hero__sub" data-hero-sub></p>
 
-      <!-- ---------------------------- SEARCH --------------------------- -->
-      <form class="searchcard" id="hero-search" role="search">
-        <div class="searchcard__tabs" role="tablist" aria-label="الغرض">
-          <button type="button" role="tab" data-purpose="" aria-selected="true" data-en="All">الكل</button>
-          <button type="button" role="tab" data-purpose="sale_cash" aria-selected="false" data-en="Sale — cash">بيع كاش</button>
-          <button type="button" role="tab" data-purpose="sale_installment" aria-selected="false" data-en="Sale — instalments">بيع بالتقسيط</button>
-          <button type="button" role="tab" data-purpose="rent_newlaw" aria-selected="false" data-en="Rent — new law">إيجار قانون جديد</button>
-          <button type="button" role="tab" data-purpose="rent_furnished" aria-selected="false" data-en="Rent — furnished">إيجار مفروش</button>
+        <!-- ---------------------------- SEARCH --------------------------- -->
+        <form class="searchcard" id="hero-search" role="search">
+          <div class="searchcard__tabs" role="tablist" aria-label="الغرض" data-en-aria-label="Purpose">
+            <button type="button" role="tab" data-purpose="" aria-selected="true" data-en="All">الكل</button>
+            <button type="button" role="tab" data-purpose="sale_cash" aria-selected="false" data-en="Sale — cash">بيع كاش</button>
+            <button type="button" role="tab" data-purpose="sale_installment" aria-selected="false" data-en="Sale — instalments">بيع بالتقسيط</button>
+            <button type="button" role="tab" data-purpose="rent_newlaw" aria-selected="false" data-en="Rent — new law">إيجار قانون جديد</button>
+            <button type="button" role="tab" data-purpose="rent_furnished" aria-selected="false" data-en="Rent — furnished">إيجار مفروش</button>
+          </div>
+
+          <div class="smartbar">
+            <i class="smartbar__eye" data-icon="search"></i>
+            <label class="sr-only" for="hs-ask" data-en="Say what you are looking for">اكتب ما تبحث عنه</label>
+            <input class="smartbar__input" id="hs-ask" type="search" autocomplete="off" enterkeyhint="search"
+                   placeholder="اكتب ما تريده… مثلاً: شقة 3 غرف في B10 تحت 8 مليون"
+                   data-en-placeholder="Type what you want… e.g. 3 bed apartment in B10 under 8 million">
+            <button class="smartbar__mic" id="hs-mic" type="button" aria-label="تحدّث" title="تحدّث" data-en-aria-label="Speak" data-en-title="Speak">
+              <i data-icon="mic"></i>
+            </button>
+            <button class="btn btn--gold smartbar__go" type="submit"><i data-icon="search"></i><span data-en="Search">ابحث</span></button>
+          </div>
+          <p class="smartbar__said" id="hs-said" hidden></p>
+
+          <div class="quick" data-quick aria-label="عمليات بحث شائعة" data-en-aria-label="Popular searches"></div>
+
+          <details class="searchcard__more" id="hs-more">
+            <summary><i data-icon="list"></i><span data-en="Choose from lists: area, type, bedrooms, price">اختر من القوائم: المنطقة، النوع، الغرف، السعر</span></summary>
+            <div class="searchcard__grid">
+              <div class="field">
+                <label for="hs-city" data-en="City / project">المدينة أو المشروع</label>
+                <select class="select" id="hs-city" name="city"></select>
+              </div>
+              <div class="field">
+                <label for="hs-type" data-en="Property type">نوع العقار</label>
+                <select class="select" id="hs-type" name="type"></select>
+              </div>
+              <div class="field">
+                <label for="hs-phase" data-en="Area / group">المنطقة</label>
+                <select class="select" id="hs-phase" name="phase"></select>
+              </div>
+              <div class="field">
+                <label for="hs-beds" data-en="Bedrooms">غرف النوم</label>
+                <select class="select" id="hs-beds" name="beds">
+                  <option value="" data-en="Any">الكل</option>
+                  <option value="1">1</option>
+                  <option value="2">2</option>
+                  <option value="3">3</option>
+                  <option value="4">4</option>
+                  <option value="5">5+</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="hs-budget" data-en="Max total price (EGP)">أقصى سعر إجمالي (ج.م)</label>
+                <input class="input" id="hs-budget" name="price_max" type="number" inputmode="numeric" min="0" step="100000"
+                       placeholder="مثال: 8,000,000" data-en-placeholder="e.g. 8,000,000">
+              </div>
+            </div>
+          </details>
+
+          <div class="searchcard__foot">
+            <strong class="u-small" data-en="Know the reference?">تعرف كود الوحدة؟</strong>
+            <span class="codeform">
+              <input class="input" id="hs-code" type="text" inputmode="numeric" placeholder="كود العقار" data-en-placeholder="Unit reference" aria-label="كود العقار" data-en-aria-label="Unit reference">
+              <button class="btn btn--ghost btn--sm" type="button" id="hs-code-go" data-en="Open">افتح</button>
+            </span>
+            <span class="topbar__spacer"></span>
+            <a class="arrowlink" href="properties.html"><span data-en="Browse all units">تصفّح كل الوحدات</span><i data-icon="arrow"></i></a>
+          </div>
+        </form>
+
+        <!-- Live numbers, each one a door into the search it counts. -->
+        <ul class="hero__live" data-hero-live></ul>
+      </div>
+
+      <!-- One real unit from the catalogue, chosen by home.js: a unit with
+           photographs whose asking price is clearly below similar units.
+           Hidden on a phone, where the shelf below shows the same thing. -->
+      <aside class="spot" data-spotlight hidden></aside>
+    </div>
+  </section>
+
+  <!-- ======================= THE SHELF ================================
+       Realtor.com and Property Finder open on rows of real listings under
+       the search. Three rows, one at a time: what the office is pushing,
+       what is new, and what is asking less than units like it. -->
+  <section class="section section--sand shelf" id="shelf">
+    <div class="container">
+      <div class="section-head">
+        <div class="section-head__text">
+          <span class="eyebrow" data-en="On the market now">المعروض الآن</span>
+          <h2 data-en="Units worth a look today">وحدات تستحق نظرة اليوم</h2>
         </div>
-
-        <div class="searchcard__grid">
-          <div class="field">
-            <label for="hs-city" data-en="City / project">المدينة أو المشروع</label>
-            <select class="select" id="hs-city" name="city"></select>
-          </div>
-          <div class="field">
-            <label for="hs-type" data-en="Property type">نوع العقار</label>
-            <select class="select" id="hs-type" name="type"></select>
-          </div>
-          <div class="field">
-            <label for="hs-phase" data-en="Area / group">المنطقة</label>
-            <select class="select" id="hs-phase" name="phase"></select>
-          </div>
-          <div class="field">
-            <label for="hs-beds" data-en="Bedrooms">غرف النوم</label>
-            <select class="select" id="hs-beds" name="beds">
-              <option value="" data-en="Any">الكل</option>
-              <option value="1">1</option>
-              <option value="2">2</option>
-              <option value="3">3</option>
-              <option value="4">4</option>
-              <option value="5">5+</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="hs-budget" data-en="Max total price (EGP)">أقصى سعر إجمالي (ج.م)</label>
-            <input class="input" id="hs-budget" name="price_max" type="number" inputmode="numeric" min="0" step="100000"
-                   placeholder="مثال: 8,000,000" data-en-placeholder="e.g. 8,000,000">
-          </div>
-          <div class="field">
-            <button class="btn btn--gold btn--block" type="submit"><i data-icon="search"></i><span data-en="Search">ابحث</span></button>
-          </div>
-        </div>
-
-        <div class="searchcard__foot">
-          <strong class="u-small" data-en="Know the reference?">تعرف كود الوحدة؟</strong>
-          <span class="codeform">
-            <input class="input" id="hs-code" type="text" inputmode="numeric" placeholder="كود العقار" data-en-placeholder="Unit reference" aria-label="كود العقار">
-            <button class="btn btn--ghost btn--sm" type="button" id="hs-code-go" data-en="Open">افتح</button>
-          </span>
-          <span class="topbar__spacer"></span>
-          <a class="arrowlink" href="properties.html"><span data-en="Browse all units">تصفّح كل الوحدات</span><i data-icon="arrow"></i></a>
-        </div>
-      </form>
-
-      <ul class="hero__trust">
-        <li><i data-icon="shield"></i><span data-en="Verified units — inspected before listing">وحدات موثّقة — نعاينها قبل العرض</span></li>
-        <li><i data-icon="chart"></i><span data-en="Real contract prices, phase by phase">أسعار تعاقدات حقيقية لكل مرحلة</span></li>
-        <li><i data-icon="users"></i><span data-en="Arabic & English service for buyers abroad">خدمة بالعربية والإنجليزية للمشترين بالخارج</span></li>
-      </ul>
+        <a class="btn btn--ghost" href="properties.html" data-shelf-all data-en="See them all">اعرض الكل</a>
+      </div>
+      <div class="shelf__tabs" role="tablist" data-shelf-tabs></div>
+      <p class="shelf__note u-small u-muted" data-shelf-note></p>
+      <div class="cards" data-shelf role="tabpanel"></div>
     </div>
   </section>
 
@@ -357,25 +395,8 @@
     </div>
   </section>
 
-  <!-- ======================= FEATURED PROPERTIES ======================= -->
-  <section class="section section--sand">
-    <div class="container">
-      <div class="section-head">
-        <div class="section-head__text">
-          <span class="eyebrow" data-en="Hand-picked">اختيار المكتب</span>
-          <h2 data-en="Featured units this week">وحدات مميزة هذا الأسبوع</h2>
-          <p data-en="Units our consultants rate as the best value currently on our books.">
-            وحدات يرى مستشارونا أنها الأفضل سعراً وموقعاً بين المعروض حالياً.
-          </p>
-        </div>
-        <a class="btn btn--ghost" href="properties.html?featured=1" data-en="See all featured">كل الوحدات المميزة</a>
-      </div>
-      <div class="cards" data-featured></div>
-    </div>
-  </section>
-
   <!-- ============================= AREAS =============================== -->
-  <section class="section">
+  <section class="section" id="areas">
     <div class="container">
       <div class="section-head">
         <div class="section-head__text">
@@ -387,6 +408,26 @@
         </div>
       </div>
       <div class="area-grid" data-area-tiles></div>
+    </div>
+  </section>
+
+  <!-- ========================== WHAT IS IT WORTH =======================
+       Rightmove and Zoopla both put a valuation near the top: an owner is
+       a visitor too, and usually the one with something to sell. The
+       tool is the honest one already on add-property.html. -->
+  <section class="section section--tight">
+    <div class="container">
+      <div class="valband">
+        <div class="valband__text">
+          <span class="eyebrow" data-en="For owners">لأصحاب الوحدات</span>
+          <h2 data-en="What is your unit worth today?">كم تساوي وحدتك اليوم؟</h2>
+          <p data-en="Enter the size and the group, and we work out a price range from similar units on the market now. Free, and under a minute.">اكتب المساحة والمجموعة، ونحسب لك نطاق السعر من الوحدات المشابهة المعروضة الآن. مجاناً، وفي أقل من دقيقة.</p>
+        </div>
+        <div class="valband__acts">
+          <a class="btn btn--gold btn--lg" href="add-property.html#valu"><i data-icon="chart"></i><span data-en="Value my unit">احسب سعر وحدتك</span></a>
+          <a class="btn btn--ghost btn--lg" href="add-property.html" data-en="List it with us">اعرض وحدتك معنا</a>
+        </div>
+      </div>
     </div>
   </section>
 
@@ -731,16 +772,17 @@
   <i data-icon="whatsapp"></i><span data-en="Chat with us">تحدّث معنا</span>
 </a>
 
-<script src="assets/js/config.js?v=2026-12-19.2"></script>
-<script src="assets/js/i18n.js?v=2026-12-19.2"></script>
-<script src="assets/js/content.js?v=2026-12-19.2"></script>
-<script src="assets/js/data.js?v=2026-12-19.2"></script>
-<script src="assets/js/extras.js?v=2026-12-19.2"></script>
-<script src="assets/js/cloud.js?v=2026-12-19.2"></script>
-<script src="assets/js/account.js?v=2026-12-19.2"></script>
-<script src="assets/js/ui.js?v=2026-12-19.2"></script>
-<script src="assets/js/shortlist.js?v=2026-12-19.2"></script>
-<script src="assets/js/leads.js?v=2026-12-19.2"></script>
-<script src="assets/js/home.js?v=2026-12-19.2"></script>
+<script src="assets/js/config.js?v=2026-12-19.4"></script>
+<script src="assets/js/i18n.js?v=2026-12-19.4"></script>
+<script src="assets/js/content.js?v=2026-12-19.4"></script>
+<script src="assets/js/data.js?v=2026-12-19.4"></script>
+<script src="assets/js/extras.js?v=2026-12-19.4"></script>
+<script src="assets/js/cloud.js?v=2026-12-19.4"></script>
+<script src="assets/js/account.js?v=2026-12-19.4"></script>
+<script src="assets/js/ui.js?v=2026-12-19.4"></script>
+<script src="assets/js/ask.js?v=2026-12-19.4"></script>
+<script src="assets/js/shortlist.js?v=2026-12-19.4"></script>
+<script src="assets/js/leads.js?v=2026-12-19.4"></script>
+<script src="assets/js/home.js?v=2026-12-19.4"></script>
 </body>
 </html>

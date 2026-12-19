@@ -633,9 +633,29 @@ const DARAK = (function () {
     const at = (sorted.length - 1) * f, lo = Math.floor(at), hi = Math.ceil(at);
     return lo === hi ? sorted[lo] : sorted[lo] + (sorted[hi] - sorted[lo]) * (at - lo);
   }
-  /** null, or how this unit's price per m² sits among similar units. */
+  /** null, or how this unit's price per m² sits among similar units.
+      Remembered per unit: the search counts every filter chip by running
+      every unit through matches(), and this is the dearest test in it. */
+  let fairMemo = null, fairMemoFrom = null;
   function fairPrice(p) {
-    if (!p || !(p.price > 0) || !(p.area > 0) || p.installment || p.ask) return null;
+    if (!p) return null;
+    if (fairMemoFrom !== DATA()) { fairMemo = new Map(); fairMemoFrom = DATA(); }
+    const key = p.code != null ? String(p.code) : null;
+    if (key && fairMemo.has(key)) return fairMemo.get(key);
+    const out = fairPriceOf(p);
+    if (key) fairMemo.set(key, out);
+    return out;
+  }
+  /** Clearly below similar units: 8% or more. Past 30% it is far more
+      likely a typing slip in the advert than a bargain, so it is not
+      called one. */
+  const DEAL_AT = -0.08, DEAL_FLOOR = -0.3;
+  function isDeal(p) {
+    const f = fairPrice(p);
+    return !!(f && f.diff <= DEAL_AT && f.diff > DEAL_FLOOR);
+  }
+  function fairPriceOf(p) {
+    if (!(p.price > 0) || !(p.area > 0) || p.installment || p.ask) return null;
     const g = lk.purpose(p.purpose) && lk.purpose(p.purpose).group;
     if (g !== 'sale') return null;
     let set = (fairBase()[p.type] || []).filter(function (x) { return x.code !== p.code; });
@@ -659,12 +679,12 @@ const DARAK = (function () {
   }
   /** The card's badge: only when the price is clearly below similar units. */
   function fairBadge(p) {
+    if (!isDeal(p)) return '';
     const f = fairPrice(p);
-    if (!f || f.diff > -0.08) return '';
     const pc = Math.round(-f.diff * 100);
     const ar = I18N.lang === 'ar';
     const tip = ar
-      ? 'سعر المتر أقل بـ ' + pc + '% من متوسط ' + f.n + ' وحدة مشابهة معروضة للبيع كاش على دارك. أسعار معروضة، مش أسعار بيع نهائية.'
+      ? 'سعر المتر أقل بـ ' + pc + '% من متوسط ' + f.n + ' وحدة مشابهة معروضة للبيع كاش على دارك. أسعار معروضة، وليست أسعار بيع نهائية.'
       : 'Price per m² is ' + pc + '% below the median of ' + f.n + ' similar units for sale for cash on Darak. Asking prices, not sale prices.';
     return '<div class="pcard__deal" title="' + esc(tip) + '">' + icon('tag') +
       '<span>' + esc(ar ? 'أقل من المشابه بـ ' + pc + '%' : pc + '% below similar units') + '</span></div>';
@@ -678,12 +698,12 @@ const DARAK = (function () {
     const days = Math.round((Date.parse(today() + 'T00:00:00Z') - Date.parse(String(p.added).slice(0, 10) + 'T00:00:00Z')) / 86400000);
     if (!(days >= 0)) return '';
     const ar = I18N.lang === 'ar';
-    if (days === 0) return ar ? 'اتنزلت النهارده' : 'Listed today';
-    if (days === 1) return ar ? 'اتنزلت امبارح' : 'Listed yesterday';
-    if (days < 31) return ar ? 'اتنزلت من ' + days + ' يوم' : 'Listed ' + days + ' days ago';
+    if (days === 0) return ar ? 'أُضيفت اليوم' : 'Listed today';
+    if (days === 1) return ar ? 'أُضيفت أمس' : 'Listed yesterday';
+    if (days < 31) return ar ? 'أُضيفت منذ ' + days + ' يوم' : 'Listed ' + days + ' days ago';
     const m = Math.round(days / 30.4);
-    if (m < 12) return ar ? 'اتنزلت من ' + (m === 1 ? 'شهر' : m + ' شهور') : 'Listed ' + (m === 1 ? 'a month' : m + ' months') + ' ago';
-    return ar ? 'اتنزلت من أكتر من سنة' : 'Listed over a year ago';
+    if (m < 12) return ar ? 'أُضيفت منذ ' + (m === 1 ? 'شهر' : m + ' شهور') : 'Listed ' + (m === 1 ? 'a month' : m + ' months') + ' ago';
+    return ar ? 'أُضيفت منذ أكثر من سنة' : 'Listed over a year ago';
   }
 
   /* ========================= PROPERTY CARD ============================== */
@@ -1009,6 +1029,9 @@ const DARAK = (function () {
        keeps working and starts including Premium, which is what whoever
        saved it wanted. */
     if (f.featured && !(tierPaid(p) && !tierExpired(p))) return false;
+
+    /* ?deal=1 -- asking clearly below similar units (see fairPrice). */
+    if (f.deal && !isDeal(p)) return false;
 
     /* The explicit tier filter the desk uses: ?tier=premium,featured.
        Matches what is in force today, so an upgrade that lapsed last week
@@ -1679,7 +1702,7 @@ const DARAK = (function () {
     statusOf, isOpen, tierBadge, statusBadge, today,
     renderPhotos,
     stageLabel, stageNote, stageTone,
-    unitTitle, builtTitle, fairPrice, listedText,
+    unitTitle, builtTitle, fairPrice, isDeal, listedText,
     PHOTO_SIZE, PLACEHOLDER,
     countIf, priceBounds, areaBounds, BEDS_PLUS, fillSelect, toast,
     params, setParams, boot, initChrome, fillChrome

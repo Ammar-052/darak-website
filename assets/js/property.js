@@ -328,7 +328,7 @@
       '</div>' +
       '<div class="fair__scale"><span>' + esc(ar ? 'أرخص' : 'Cheaper') + '</span><span>' + esc(ar ? 'المتوسط ' : 'Median ') + I18N.money(Math.round(f.mid)) + '</span><span>' + esc(ar ? 'أغلى' : 'Dearer') + '</span></div>' +
       '<p class="fair__note">' + esc(ar
-        ? 'مقارنة بـ ' + f.n + ' ' + what.join(' ') + '، معروضة للبيع كاش على دارك. دي أسعار معروضة، مش أسعار بيع نهائية.'
+        ? 'مقارنة بـ ' + f.n + ' ' + what.join(' ') + '، معروضة للبيع كاش على دارك. هذه أسعار معروضة، وليست أسعار بيع نهائية.'
         : 'Compared with ' + f.n + ' ' + what.join(' ') + ' for sale for cash on Darak. Asking prices, not final sale prices.') + '</p>' +
     '</div>';
   }

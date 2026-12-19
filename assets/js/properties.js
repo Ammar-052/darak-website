@@ -59,6 +59,7 @@
       if (v) state[k] = v.split(',').map(s => s.trim()).filter(Boolean);
     });
     if (q.get('featured')) state.featured = '1';
+    if (q.get('deal')) state.deal = '1';
 
     state.group = q.get('group') === 'rent' ? 'rent' : DEFAULT_GROUP;
     // A specific purpose implies its group; keep the two consistent.
@@ -596,6 +597,7 @@
     if (state.max_down)  add('max_down', I18N.t('max_down') + ' ' + money(state.max_down));
     if (state.min_years) add('min_years', I18N.num(state.min_years) + '+ ' + (I18N.lang === 'ar' ? 'سنوات' : 'years'));
     if (state.featured)  add('featured', I18N.lang === 'ar' ? 'المدفوعة فقط' : 'Paid adverts only');
+    if (state.deal)      add('deal', I18N.lang === 'ar' ? 'أقل من المشابه' : 'Below similar units');
     (state.amenities || []).forEach(a => addItem('amenities', a, DARAK.label(D.amenities, a)));
     PICKS.forEach(spec => (state[spec.field] || []).forEach(v =>
       addItem(spec.field, v, DARAK.label(D[spec.list], v))));

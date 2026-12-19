@@ -59,6 +59,29 @@ Columns: **what they do well** → **what Darak takes** → **where it goes**.
 | 31 | Dubizzle Egypt | Egypt | Phase chips with counts (B6 727, B1 578…); Ready / Off-plan; "1 week ago"; Call + WhatsApp on cards | Freshness; (phase counts already on our filter) | Cards |
 | 32 | Booking.com | Netherlands | Every filter shows how many results it leaves; distance and a location score on cards | (Already: counts on our filters) | — |
 
+## E. Home pages: what a visitor sees first (read 19 December 2026)
+
+Six home pages could be read. Zillow, Realtor.com, Aqarmap, PropertyGuru,
+Idealista, realestate.com.au, Domain and 99acres refused automated reading
+(403/429) and were not retried.
+
+| Site | What is at the top | What Darak took |
+|------|--------------------|-----------------|
+| Property Finder Egypt | Short promise over a photo; Buy / Rent / New projects tabs; Ready / Off-plan chips | Purpose tabs kept; a short promise |
+| Bayut Egypt | A box you type a sentence into, with examples, and "or use the filters" under it | The sentence search is now the main search; the lists fold under it |
+| Nawy | "Search and compare among 15000+ properties", with the counts in the promise; area cards with counts | Live counts under the search, each a link; counts on every quick search |
+| Dubizzle Egypt | Every filter chip shows how many it finds | Quick searches show how many units each finds right now |
+| Rightmove | Classic / AI search; a free valuation card right under the search | A "what is your unit worth" band linking to our valuation tool |
+| Zoopla | "Just ask Zoopla"; a valuation call-out in the middle of the page | Same: the sentence search and the valuation band |
+
+Also from part D: rows of real listings under the search (Realtor.com),
+which became the three-tab shelf (our picks / newest / below similar), and
+a market line per area (Zillow), which became the price per m² on each
+group tile.
+
+We did not copy app-download banners or long SEO link grids. Darak has no
+app, and its footer already links every purpose and group.
+
 ## What we deliberately do not copy
 
 - The example CRM's audit log shows raw record IDs. Ours already says

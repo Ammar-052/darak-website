@@ -36,10 +36,144 @@
     }).join('');
   }
 
-  /* --------------------------- featured -------------------------------- */
-  function renderFeatured() {
-    const box = $('[data-featured]');
+  /* ============================ THE TOP ================================
+     RESEARCH.md part E. What the big portals put first, done honestly:
+     every number below is counted from the catalogue as the page loads. */
+  const AR = () => I18N.lang === 'ar';
+  const L = (ar, en) => AR() ? ar : en;
+  const num = n => I18N.num(n);
+  const withLang = url => I18N.lang === 'en' ? url + (url.indexOf('?') > -1 ? '&' : '?') + 'lang=en' : url;
+  const open = () => (DARAK.data().properties || []).filter(DARAK.isOpen);
+
+  /* Days since the listing went up; null when the date is missing. */
+  function ageDays(p) {
+    if (!p.added || !/^\d{4}-\d{2}-\d{2}/.test(p.added)) return null;
+    return Math.round((Date.parse(DARAK.today() + 'T00:00:00Z') -
+                       Date.parse(String(p.added).slice(0, 10) + 'T00:00:00Z')) / 86400000);
+  }
+  /* "New" means the last week -- unless nothing went up this week, in
+     which case the honest window is the last fortnight or month. */
+  function newWindow() {
+    const ages = open().map(ageDays).filter(d => d !== null && d >= 0);
+    for (const w of [7, 14, 30]) {
+      const n = ages.filter(d => d <= w).length;
+      if (n >= 3) return { days: w, n: n };
+    }
+    return null;
+  }
+  function median(arr) {
+    if (!arr.length) return 0;
+    const s = arr.slice().sort((a, b) => a - b), h = s.length >> 1;
+    return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2;
+  }
+  /* Price per m² of cash sale units -- the same pool the comparison on
+     every unit page uses: no instalment totals, no flagged prices. */
+  function cashPpm(list) {
+    return list.filter(p => {
+      const g = DARAK.lk.purpose(p.purpose) && DARAK.lk.purpose(p.purpose).group;
+      if (g !== 'sale' || p.installment || p.ask || !(p.price > 0) || !(p.area > 0)) return false;
+      const v = p.price / p.area;
+      return v > 1000 && v < 500000;
+    }).map(p => p.price / p.area);
+  }
+  function deals() {
+    return open().filter(p => DARAK.isDeal(p) && DARAK.photoCount(p) > 0)
+      .sort((a, b) => DARAK.tierRank(b) - DARAK.tierRank(a) ||
+                      DARAK.fairPrice(a).diff - DARAK.fairPrice(b).diff);
+  }
+
+  function renderHeroSub() {
+    const box = $('[data-hero-sub]');
     if (!box) return;
+    const n = open().length;
+    box.textContent = L(
+      num(n) + ' وحدة معروضة من مكتب دارك مباشرة. كل وحدة بسعرها الكامل، ومعها مقارنة صريحة بالوحدات المشابهة لها.',
+      num(n) + ' units on Darak\u2019s own books. Every one shows its full price, and an honest comparison with units like it.');
+  }
+
+  function renderLive() {
+    const box = $('[data-hero-live]');
+    if (!box) return;
+    const items = [];
+    items.push({ n: num(open().length), t: L('وحدة معروضة الآن', 'units on the market'), href: 'properties.html' });
+    const w = newWindow();
+    if (w) items.push({ n: num(w.n), t: L('جديدة آخر ' + w.days + ' يوم', 'new in the last ' + w.days + ' days'), href: '#shelf', shelf: 'new' });
+    const d = open().filter(DARAK.isDeal).length;
+    if (d) items.push({ n: num(d), t: L('بسعر أقل من المشابه', 'priced below similar units'), href: 'properties.html?deal=1' });
+    const apt = cashPpm(open().filter(p => p.type === 'apartment' && p.city === 'madinaty'));
+    if (apt.length >= 20) items.push({
+      n: I18N.money(Math.round(median(apt) / 100) * 100),
+      t: L('متوسط سعر متر الشقة كاش في مدينتي', 'median cash price per m², Madinaty flats'), href: '#areas'
+    });
+    box.innerHTML = items.map(x =>
+      '<li><a href="' + (x.href.charAt(0) === '#' ? x.href : withLang(x.href)) + '"' + (x.shelf ? ' data-goshelf="' + x.shelf + '"' : '') + '>' +
+        '<b>' + DARAK.esc(x.n) + '</b><span>' + DARAK.esc(x.t) + '</span></a></li>').join('');
+  }
+
+  /* Popular searches, each with how many units it finds right now. A
+     search that would find nothing is not offered. */
+  function renderQuick() {
+    const box = $('[data-quick]');
+    if (!box) return;
+    const D = DARAK.data();
+    const byPhase = {};
+    open().forEach(p => { if (p.city === 'madinaty' && p.phase) byPhase[p.phase] = (byPhase[p.phase] || 0) + 1; });
+    const topPhases = Object.keys(byPhase).filter(id => D.phases.some(ph => ph.id === id))
+      .sort((a, b) => byPhase[b] - byPhase[a]).slice(0, 2);
+    const phaseName = id => /^B\d+$/i.test(id) ? id.toUpperCase()
+      : (I18N.pick(D.phases.find(ph => ph.id === id)) || id).replace(/^(المجموعة|Group)\s+/, '');
+    const list = [
+      { ar: 'شقق 3 غرف', en: '3-bed flats', f: { group: 'sale', type: ['apartment'], beds: '3' }, q: 'type=apartment&beds=3' },
+      { ar: 'فيلات', en: 'Villas', f: { group: 'sale', type: ['villa'] }, q: 'type=villa' }
+    ].concat(topPhases.map(id => ({ ar: phaseName(id), en: phaseName(id), f: { group: 'sale', zones: [id] }, q: 'zones=' + encodeURIComponent(id) })))
+     .concat([
+      { ar: 'تحت 5 مليون', en: 'Under 5 million', f: { group: 'sale', price_max: 5000000 }, q: 'price_max=5000000' },
+      { ar: 'إيجار مفروش', en: 'Furnished to let', f: { group: 'rent', purpose: 'rent_furnished' }, q: 'purpose=rent_furnished&group=rent' },
+      { ar: 'أقل من المشابه', en: 'Below similar units', f: { group: 'sale', deal: '1' }, q: 'deal=1', hot: true }
+    ]);
+    const html = list.map(x => {
+      const n = DARAK.search(x.f).length;
+      if (!n) return '';
+      return '<a class="quick__chip' + (x.hot ? ' quick__chip--hot' : '') + '" href="' + withLang('properties.html?' + x.q) + '">' +
+        (x.hot ? DARAK.icon('tag') : '') + '<span>' + DARAK.esc(AR() ? x.ar : x.en) + '</span><b>' + num(n) + '</b></a>';
+    }).join('');
+    box.innerHTML = html ? '<span class="quick__label">' + DARAK.esc(L('بحث سريع:', 'Quick searches:')) + '</span>' + html : '';
+  }
+
+  /* One real unit on the hero: a unit with photographs asking clearly
+     less than units like it. A different one each day from the best few,
+     so the page someone opens every morning does not stand still. */
+  function renderSpotlight() {
+    const box = $('[data-spotlight]');
+    if (!box) return;
+    /* A moderate discount first: the biggest gaps are the likeliest to be
+       a slip in the advert, and this is the most-seen unit on the site. */
+    const all = deals().filter(p => DARAK.photoCount(p) > 1);
+    const calm = all.filter(p => DARAK.fairPrice(p).diff >= -0.22);
+    const top = (calm.length ? calm : all).slice(0, 6);
+    if (!top.length) { box.hidden = true; return; }
+    const day = Math.floor(Date.parse(DARAK.today() + 'T00:00:00Z') / 86400000);
+    const p = top[day % top.length];
+    const f = DARAK.fairPrice(p);
+    const pc = Math.round(-f.diff * 100);
+    box.hidden = false;
+    box.innerHTML =
+      '<div class="spot__head"><span class="spot__tag">' + DARAK.icon('tag') + DARAK.esc(L('لقطة اليوم', 'Today\u2019s pick')) + '</span>' +
+        '<span class="spot__why">' + DARAK.esc(L('سعر المتر أقل بـ ' + pc + '% من ' + num(f.n) + ' وحدة مشابهة',
+                                                  pc + '% under ' + num(f.n) + ' similar units per m²')) + '</span></div>' +
+      DARAK.card(p) +
+      '<a class="spot__more" href="' + withLang('properties.html?deal=1') + '">' +
+        DARAK.esc(L('كل الوحدات الأقل من المشابه', 'Every unit priced below similar ones')) + DARAK.icon('arrow') + '</a>';
+  }
+
+  /* ----------------------------- the shelf ------------------------------ */
+  let shelfTab = 'featured';
+  function shelfItems(tab) {
+    if (tab === 'new') {
+      return open().filter(p => ageDays(p) !== null)
+        .sort((a, b) => String(b.added).localeCompare(String(a.added))).slice(0, 6);
+    }
+    if (tab === 'deals') return deals().slice(0, 6);
     /* Paid adverts, dearest tier first. Premium before Featured, because
        the homepage shelf is the most-seen strip on the site and that is
        the order the money bought. Lapsed upgrades drop out on their own:
@@ -48,13 +182,49 @@
       .filter(p => DARAK.tierPaid(p) && !DARAK.tierExpired(p) && DARAK.isOpen(p))
       .sort((a, b) => DARAK.tierRank(b) - DARAK.tierRank(a));
     if (items.length < 6) {
-      // top up with the newest units so the row never looks half-empty
       const extra = DARAK.search({}, 'new').filter(p => !DARAK.tierPaid(p));
-      items = items.concat(extra).slice(0, 6);
-    } else {
-      items = items.slice(0, 6);
+      items = items.concat(extra);
     }
-    box.innerHTML = items.map(DARAK.card).join('');
+    return items.slice(0, 6);
+  }
+  function renderShelf() {
+    const box = $('[data-shelf]');
+    if (!box) return;
+    const tabs = $('[data-shelf-tabs]'), note = $('[data-shelf-note]'), all = $('[data-shelf-all]');
+    const w = newWindow();
+    const T = {
+      featured: { t: L('اختيار المكتب', 'Our picks'), href: 'properties.html?featured=1',
+                  note: L('وحدات يرشّحها مستشارونا الآن.', 'Units our consultants are recommending now.') },
+      new:      { t: L('الأحدث', 'Newest'), href: 'properties.html',
+                  note: L('آخر ما نزل على الموقع' + (w ? '. ' + num(w.n) + ' وحدة في آخر ' + w.days + ' يوم.' : '.'),
+                          'The latest to go up' + (w ? ': ' + num(w.n) + ' in the last ' + w.days + ' days.' : '.')) },
+      deals:    { t: L('أقل من المشابه', 'Below similar units'), href: 'properties.html?deal=1',
+                  note: L('سعر المتر في هذه الوحدات أقل بـ 8% أو أكثر من متوسط الوحدات المشابهة لها (نفس النوع، وغالباً نفس المجموعة والغرف والمساحة). أسعار معروضة، وليست أسعار بيع نهائية.',
+                          'Each asks at least 8% less per m² than the median of similar units (same type, and where there are enough, the same group, bedrooms and size). Asking prices, not sale prices.') }
+    };
+    if (!deals().length) delete T.deals;
+    if (!T[shelfTab]) shelfTab = 'featured';
+    tabs.innerHTML = Object.keys(T).map(k =>
+      '<button type="button" role="tab" data-shelf-tab="' + k + '" aria-selected="' + (k === shelfTab) + '">' +
+        DARAK.esc(T[k].t) + '</button>').join('');
+    note.textContent = T[shelfTab].note;
+    all.setAttribute('href', withLang(T[shelfTab].href));
+    box.innerHTML = shelfItems(shelfTab).map(DARAK.card).join('');
+    if (window.DARAK_SHORTLIST && DARAK_SHORTLIST.paint) DARAK_SHORTLIST.paint();
+    DARAK.hydrateIcons();
+  }
+  function initShelf() {
+    document.addEventListener('click', e => {
+      const t = e.target.closest('[data-shelf-tab]');
+      if (t) { shelfTab = t.getAttribute('data-shelf-tab'); renderShelf(); return; }
+      const g = e.target.closest('[data-goshelf]');
+      if (g) {
+        e.preventDefault();
+        shelfTab = g.getAttribute('data-goshelf'); renderShelf();
+        const sec = $('#shelf');
+        if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    });
   }
 
   /* ------------------------- page photography --------------------------- */
@@ -106,10 +276,27 @@
 
     const unit = n => I18N.lang === 'ar' ? (n + ' وحدة') : (n + (n === 1 ? ' unit' : ' units'));
 
+    /* The one market fact a buyer wants per group (Zillow puts it above
+       its results): what a square metre asks there. Measured on the
+       group's commonest type only -- a villa metre and a flat metre are
+       different things -- and left out under six units. */
+    const ppmLine = ph => {
+      const units = open().filter(p => p.phase === ph.id);
+      const byType = {};
+      units.forEach(p => { byType[p.type] = (byType[p.type] || 0) + 1; });
+      const type = Object.keys(byType).sort((a, b) => byType[b] - byType[a])[0];
+      const v = cashPpm(units.filter(p => p.type === type));
+      if (v.length < 6) return '';
+      const name = String(DARAK.typeLabel(type) || '');
+      return I18N.lang === 'ar'
+        ? ' · متر ' + (type === 'apartment' ? 'الشقة' : type === 'villa' ? 'الفيلا' : name) + ' ' + I18N.money(Math.round(median(v) / 1000) * 1000, { short: true })
+        : ' · ' + I18N.money(Math.round(median(v) / 1000) * 1000, { short: true }) + '/m² (' + name.toLowerCase() + ')';
+    };
+
     box.innerHTML =
       groups.map(({ ph, n }) => areaTile(
         'properties.html?city=madinaty&phase=' + ph.id, ph.img,
-        AREA_ICON[ph.id] || 'building', I18N.pick(ph), unit(n))).join('') +
+        AREA_ICON[ph.id] || 'building', I18N.pick(ph), unit(n) + ppmLine(ph))).join('') +
       cities.map(({ c, n }) => areaTile(
         'properties.html?city=' + c.id, c.img,
         AREA_ICON[c.id] || 'building', I18N.pick(c), unit(n))).join('');
@@ -261,6 +448,9 @@
 
     form.addEventListener('submit', e => {
       e.preventDefault();
+      /* A typed sentence is the smart bar's job (initSmartBar). */
+      const typed = $('#hs-ask');
+      if (typed && typed.value.trim() && window.DARAK_ASK) return;
       const q = new URLSearchParams();
       const val = k => {
         const el = form.querySelector('[name="' + k + '"]');
@@ -291,6 +481,77 @@
     };
     $('#hs-code-go').addEventListener('click', go);
     $('#hs-code').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+
+    initSmartBar(form, () => purpose, axis);
+  }
+
+  /* ---------------------------- the smart bar ---------------------------
+     Bayut, Rightmove and Zoopla all open on a box you can type a sentence
+     into. Ours already exists on the units page (ask.js) and reads Arabic
+     and English the way people say it; here it gets the front door. While
+     you type it says what it understood, so nothing is guessed silently. */
+  function initSmartBar(form, getPurpose, axis) {
+    const input = $('#hs-ask'), said = $('#hs-said'), mic = $('#hs-mic');
+    if (!input || !window.DARAK_ASK) return;
+
+    function understood() {
+      const raw = input.value.trim();
+      if (!raw) { said.hidden = true; return null; }
+      const r = DARAK_ASK.parse(raw);
+      said.hidden = false;
+      if (r.empty) {
+        said.className = 'smartbar__said smartbar__said--miss';
+        said.textContent = L('لم أفهم بعد. جرّب: شقة، فيلا، B12، 3 غرف، تحت 6 مليون، إيجار.',
+                             'Not sure yet. Try: flat, villa, B12, 3 bedrooms, under 6 million, rent.');
+      } else {
+        const bits = (r.known || []).concat((r.written || []).map(w => '\u201C' + w + '\u201D'));
+        said.className = 'smartbar__said';
+        said.innerHTML = DARAK.icon('check') + '<span>' + DARAK.esc(L('سنبحث عن: ', 'Searching for: ')) +
+          bits.map(b => '<b>' + DARAK.esc(b) + '</b>').join(' · ') + '</span>';
+      }
+      return r;
+    }
+    let t = 0;
+    input.addEventListener('input', () => { clearTimeout(t); t = setTimeout(understood, 180); });
+
+    form.addEventListener('submit', e => {
+      const raw = input.value.trim();
+      if (!raw) return;                      // the list search handles it
+      e.preventDefault();
+      const r = understood();
+      if (!r || r.empty) { input.focus(); return; }
+      const f = Object.assign({}, r.f);
+      /* The tab above counts too, unless the sentence said otherwise. */
+      const pur = getPurpose();
+      const pg = pur && DARAK.lk.purpose(pur) && DARAK.lk.purpose(pur).group;
+      if (pur && !f.purpose && (!f.group || f.group === pg)) { f.purpose = pur; f.group = pg; }
+      const q = new URLSearchParams();
+      Object.keys(f).forEach(k => {
+        const v = f[k];
+        if (Array.isArray(v)) { if (v.length) q.set(k, v.join(',')); }
+        else if (v !== '' && v != null) q.set(k, v);
+      });
+      if (I18N.lang === 'en') q.set('lang', 'en');
+      location.href = 'properties.html?' + q;
+    });
+
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!mic) return;
+    if (!SR) { mic.remove(); return; }
+    mic.addEventListener('click', () => {
+      let rec;
+      try { rec = new SR(); } catch (err) { return; }
+      rec.lang = I18N.lang === 'ar' ? 'ar-EG' : 'en-GB';
+      rec.interimResults = false;
+      mic.classList.add('is-live');
+      rec.onresult = ev => {
+        const txt = ev.results && ev.results[0] && ev.results[0][0] && ev.results[0][0].transcript;
+        if (txt) { input.value = txt; understood(); }
+      };
+      rec.onerror = ev => DARAK.toast(I18N.t(ev.error === 'not-allowed' ? 'ask_mic_denied' : 'ask_mic_failed'));
+      rec.onend = () => mic.classList.remove('is-live');
+      try { rec.start(); } catch (err) { mic.classList.remove('is-live'); }
+    });
   }
 
   /* -------------------------- calculator ------------------------------- */
@@ -411,8 +672,12 @@
   /* ------------------------------ render ------------------------------- */
   function renderAll() {
     fillSelects();
+    renderHeroSub();
+    renderLive();
+    renderQuick();
+    renderSpotlight();
+    renderShelf();
     renderPurposeTiles();
-    renderFeatured();
     renderAreas();
     renderStats();
     renderServices();
@@ -425,6 +690,7 @@
   DARAK.boot(function () {
     renderAll();
     initHeroSearch();
+    initShelf();
     initCalculator();
     DARAK_LEADS.init();
     document.addEventListener('darak:lang', renderAll);
