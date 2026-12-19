@@ -725,6 +725,7 @@
 
     const show = function (which) {
       [out, code, no, page].forEach(function (el) { if (el) el.hidden = el !== which; });
+      document.body.classList.toggle('ws', which === page);
       DARAK.hydrateIcons();
     };
 
@@ -768,6 +769,10 @@
     }
 
     show(page);
+    /* Signed in and allowed: a workspace, dark, like the team page. */
+    document.body.classList.add('ws');
+    const OV = window.DARAK_OVERVIEW;
+    if (OV) { OV.head(mine); OV.draw(); }
     /* Say so, rather than showing four empty panels and letting him
        wonder which part is broken. */
     const off = $('#owner-offline');
@@ -782,7 +787,7 @@
       /* Every panel, not four of five. "Who is in now" was the one that
          drew itself empty instead of saying anything, which reads as a
          panel that is broken rather than one that is waiting. */
-      ['#owner-now', '#owner-hours', '#owner-log', '#owner-who', '#owner-people']
+      ['#owner-overview', '#owner-now', '#owner-hours', '#owner-log', '#owner-who', '#owner-people']
         .forEach(function (sel) { needDesk($(sel)); });
       DARAK.hydrateIcons();
       return;
@@ -882,6 +887,7 @@
         if (connected() &&
             mine && (mine.role === 'owner' || (mine.may && mine.may.see_all))) {
           loadNow(); loadHours();
+          if (window.DARAK_OVERVIEW) DARAK_OVERVIEW.load(days);
           /* Who is in changes while you watch it; the hours and the log do
              not. One minute is often enough to see somebody arrive. */
           setInterval(loadNow, 60000);
@@ -909,6 +915,7 @@
           else b.removeAttribute('aria-pressed');
         });
         loadHours();
+        if (window.DARAK_OVERVIEW) DARAK_OVERVIEW.load(days);
         return;
       }
 

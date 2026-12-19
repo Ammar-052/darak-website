@@ -630,6 +630,63 @@ window.DARAK_CLOUD = (function () {
     return deskAsk('desk_say', { p_id: Number(id), p_body: String(body || '').trim() });
   }
 
+  /* --------------------------------------------------------------------
+     EVERY CLIENT HAS A NEXT STEP (supabase/0011)
+
+     The team page's working calls. Each one is refused by the database,
+     not by the page, when it breaks the rule it exists for: a contact on
+     an open client with no next step is 'nonext', a lost client with no
+     reason is 'noreason'.
+     -------------------------------------------------------------------- */
+  function deskMe() { return deskAsk('desk_me'); }
+
+  function iso(v) {
+    if (!v) return null;
+    const d = v instanceof Date ? v : new Date(v);
+    return isNaN(d) ? null : d.toISOString();
+  }
+  function n_(v) {
+    if (v === null || v === undefined || v === '') return null;
+    const n = Number(v);
+    return isFinite(n) ? n : null;
+  }
+
+  function deskLeadNew(f) {
+    f = f || {};
+    return deskAsk('desk_lead_new', {
+      p_name: f.name || null, p_phone: f.phone || null,
+      p_message: f.message || null, p_code: f.code || null,
+      p_purpose: f.purpose || null, p_type: f.type || null,
+      p_budget: n_(f.budget), p_beds: n_(f.beds),
+      p_temp: f.temp || null, p_next_at: iso(f.next_at),
+      p_next_step: f.next_step || null, p_force: !!f.force
+    });
+  }
+
+  function deskLeadLog(id, f) {
+    f = f || {};
+    return deskAsk('desk_lead_log', {
+      p_id: Number(id), p_how: f.how, p_note: f.note || null,
+      p_status: f.status || null, p_next_at: iso(f.next_at),
+      p_next_step: f.next_step || null, p_temp: f.temp || null,
+      p_lost_reason: f.reason || null
+    });
+  }
+
+  function deskLeadNext(id, when, step) {
+    return deskAsk('desk_lead_next', {
+      p_id: Number(id), p_next_at: iso(when), p_next_step: step || null
+    });
+  }
+
+  function deskLeadAssign(id, person) {
+    return deskAsk('desk_lead_assign', { p_id: Number(id), p_person: person });
+  }
+
+  function deskLeadStory(id) { return deskAsk('desk_lead_story', { p_id: Number(id) }); }
+
+  function deskOverview(days) { return deskAsk('desk_overview', { p_days: days || 30 }); }
+
   function deskRequests(which, limit) {
     return deskAsk('desk_requests', { p_which: which || 'open', p_limit: limit || 100 });
   }
@@ -660,6 +717,9 @@ window.DARAK_CLOUD = (function () {
     deskLeadVisit: deskLeadVisit,
     deskMessages: deskMessages,
     deskSay: deskSay,
-    deskRequests: deskRequests, deskRequestDecide: deskRequestDecide
+    deskRequests: deskRequests, deskRequestDecide: deskRequestDecide,
+    deskMe: deskMe, deskLeadNew: deskLeadNew, deskLeadLog: deskLeadLog,
+    deskLeadNext: deskLeadNext, deskLeadAssign: deskLeadAssign,
+    deskLeadStory: deskLeadStory, deskOverview: deskOverview
   };
 })();

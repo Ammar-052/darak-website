@@ -290,6 +290,49 @@
   }
 
   /* ------------------------------ price box ---------------------------- */
+  /* HOW THIS PRICE COMPARES (RESEARCH.md: Zillow, Rightmove, Property
+     Finder). Where the unit's price per m² sits between the cheaper and
+     the dearer quarter of similar units for sale for cash -- with the
+     number of units, what "similar" meant, and the warning that these
+     are asking prices. No answer when fewer than six compare. */
+  function fairBox(p) {
+    const f = DARAK.fairPrice && DARAK.fairPrice(p);
+    if (!f) return '';
+    const ar = I18N.lang === 'ar';
+    const pc = Math.round(Math.abs(f.diff) * 100);
+    const tone = f.diff <= -0.03 ? 'low' : f.diff >= 0.03 ? 'high' : 'mid';
+    const verdict = tone === 'mid'
+      ? (ar ? 'قريب من المتوسط' : 'Close to the median')
+      : tone === 'low'
+        ? (ar ? 'أقل من المتوسط بـ ' + pc + '%' : pc + '% below the median')
+        : (ar ? 'أعلى من المتوسط بـ ' + pc + '%' : pc + '% above the median');
+    const D = DARAK.data();
+    const what = [];
+    let noun = DARAK.typeLabel(p.type) || (ar ? 'وحدة' : 'unit');
+    if (!ar) { noun = String(noun).toLowerCase(); if (!/s$/.test(noun)) noun += 's'; }
+    what.push(noun);
+    if (f.used.indexOf('beds') > -1 && p.beds) what.push(ar ? 'بـ ' + p.beds + ' غرف' : 'with ' + p.beds + ' bedrooms');
+    if (f.used.indexOf('size') > -1) what.push(ar ? 'بمساحة قريبة' : 'of a similar size');
+    if (f.used.indexOf('phase') > -1 && p.phase) what.push((ar ? 'في ' : 'in ') + (DARAK.label(D.phases, p.phase) || p.phase));
+    /* Where the marker sits on a track from the cheap quarter to the dear
+       one, with a little room either side. */
+    const lo = f.low * 0.9, hi = f.high * 1.1;
+    const at = Math.max(2, Math.min(98, (f.mine - lo) / (hi - lo) * 100));
+    const a = Math.max(0, Math.min(100, (f.low - lo) / (hi - lo) * 100));
+    const b = Math.max(0, Math.min(100, (f.high - lo) / (hi - lo) * 100));
+    return '<div class="fair fair--' + tone + '">' +
+      '<div class="fair__head"><b>' + esc(verdict) + '</b><span>' + esc(ar ? 'سعر المتر' : 'per m²') + '</span></div>' +
+      '<div class="fair__track" role="img" aria-label="' + esc(verdict) + '">' +
+        '<span class="fair__band" style="inset-inline-start:' + a.toFixed(1) + '%;inline-size:' + (b - a).toFixed(1) + '%"></span>' +
+        '<span class="fair__me" style="inset-inline-start:' + at.toFixed(1) + '%"></span>' +
+      '</div>' +
+      '<div class="fair__scale"><span>' + esc(ar ? 'أرخص' : 'Cheaper') + '</span><span>' + esc(ar ? 'المتوسط ' : 'Median ') + I18N.money(Math.round(f.mid)) + '</span><span>' + esc(ar ? 'أغلى' : 'Dearer') + '</span></div>' +
+      '<p class="fair__note">' + esc(ar
+        ? 'مقارنة بـ ' + f.n + ' ' + what.join(' ') + '، معروضة للبيع كاش على دارك. دي أسعار معروضة، مش أسعار بيع نهائية.'
+        : 'Compared with ' + f.n + ' ' + what.join(' ') + ' for sale for cash on Darak. Asking prices, not final sale prices.') + '</p>' +
+    '</div>';
+  }
+
   function pricebox(p) {
     let big, label, sub = '', rows = '';
 
@@ -325,16 +368,20 @@
       ? I18N.t('available_now')
       : I18N.t('available_from') + ' ' + I18N.date(p.availability);
 
+    const listed = DARAK.listedText ? DARAK.listedText(p) : '';
+
     return '<div class="pricebox">' +
       '<div class="pricebox__label">' + label + '</div>' +
       '<div class="pricebox__big">' + big + '</div>' +
       '<div class="pricebox__sub">' + esc(sub) + '</div>' +
+      fairBox(p) +
       (p.ask ? '<p class="pricebox__ask">' + (I18N.lang === 'ar'
         ? '\u0627\u0644\u0633\u0639\u0631 \u0627\u0644\u0645\u0646\u0634\u0648\u0631 \u0639\u0644\u0649 \u0627\u0644\u0645\u0646\u0635\u0627\u062a \u063a\u064a\u0631 \u0645\u0624\u0643\u0651\u062f \u0644\u0647\u0630\u0647 \u0627\u0644\u0648\u062d\u062f\u0629\u060c \u0648\u0644\u0627 \u0646\u0646\u0634\u0631 \u0631\u0642\u0645\u064b\u0627 \u0644\u0645 \u0646\u062a\u0623\u0643\u0651\u062f \u0645\u0646\u0647. \u062a\u0648\u0627\u0635\u0644 \u0645\u0639\u0646\u0627 \u0648\u0633\u0646\u0624\u0643\u0651\u062f \u0644\u0643 \u0627\u0644\u0633\u0639\u0631 \u0627\u0644\u062d\u0627\u0644\u064a.'
         : 'The figure published for this unit elsewhere does not hold up, and we will not print a number we have not confirmed. Ask us and we will give you the current price.') +
         '</p>' : '') +
       '<div class="pricebox__rows">' + rows +
         '<div><span>' + (I18N.lang === 'ar' ? 'التوافر' : 'Availability') + '</span><b>' + availability + '</b></div>' +
+        (listed ? '<div><span>' + (I18N.lang === 'ar' ? 'على الموقع' : 'On the site') + '</span><b>' + esc(listed) + '</b></div>' : '') +
       '</div>' +
       '<div class="pricebox__actions">' +
         '<a class="btn btn--wa btn--lg" target="_blank" rel="noopener" href="' + DARAK.waAboutProperty(p) + '">' +

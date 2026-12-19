@@ -600,6 +600,92 @@ const DARAK = (function () {
     return t ? '<div class="pcard__offer">' + icon('tag') + '<span>' + esc(t) + '</span></div>' : '';
   }
 
+  /* ===================== HOW THIS PRICE COMPARES ========================
+     What Zillow, Rightmove and Property Finder all give a buyer and Darak
+     did not: is this price high or low for what it is? (RESEARCH.md)
+
+     Honest by construction:
+       * Only cash asking prices, never instalment totals, never a price
+         the import guard flagged (p.ask), never the unit itself.
+       * The same type always; then the same group, the same bedrooms and
+         a size within a quarter -- each narrowing kept only while at
+         least six units are left. Fewer than six and there is no answer,
+         rather than a confident one built on two flats.
+       * Asking prices, and it says so. They are what sellers want, not
+         what buyers paid.
+     ===================================================================== */
+  const FAIR_MIN = 6;
+  let fairPool = null, fairFrom = null;
+  function fairBase() {
+    const D = DATA();
+    if (fairPool && fairFrom === D) return fairPool;
+    fairFrom = D;
+    fairPool = {};
+    ((D && D.properties) || []).forEach(function (x) {
+      const g = lk.purpose(x.purpose) && lk.purpose(x.purpose).group;
+      if (g !== 'sale' || !(x.price > 0) || !(x.area > 0) || x.installment || x.ask) return;
+      if (statusOf(x) !== 'live') return;
+      (fairPool[x.type] = fairPool[x.type] || []).push(x);
+    });
+    return fairPool;
+  }
+  function fairQ(sorted, f) {
+    const at = (sorted.length - 1) * f, lo = Math.floor(at), hi = Math.ceil(at);
+    return lo === hi ? sorted[lo] : sorted[lo] + (sorted[hi] - sorted[lo]) * (at - lo);
+  }
+  /** null, or how this unit's price per m² sits among similar units. */
+  function fairPrice(p) {
+    if (!p || !(p.price > 0) || !(p.area > 0) || p.installment || p.ask) return null;
+    const g = lk.purpose(p.purpose) && lk.purpose(p.purpose).group;
+    if (g !== 'sale') return null;
+    let set = (fairBase()[p.type] || []).filter(function (x) { return x.code !== p.code; });
+    if (set.length < FAIR_MIN) return null;
+    const used = [];
+    const narrow = function (fn, tag) {
+      const t = set.filter(fn);
+      if (t.length >= FAIR_MIN) { set = t; used.push(tag); }
+    };
+    if (p.phase) narrow(function (x) { return x.phase === p.phase; }, 'phase');
+    if (p.beds) narrow(function (x) { return Number(x.beds) === Number(p.beds); }, 'beds');
+    narrow(function (x) { return x.area >= p.area * 0.75 && x.area <= p.area * 1.25; }, 'size');
+    const ppm = set.map(function (x) { return x.price / x.area; }).sort(function (a, b) { return a - b; });
+    const mid = fairQ(ppm, 0.5);
+    const mine = p.price / p.area;
+    return {
+      n: set.length, used: used, mine: mine, mid: mid,
+      low: fairQ(ppm, 0.25), high: fairQ(ppm, 0.75),
+      diff: mid ? (mine / mid - 1) : 0
+    };
+  }
+  /** The card's badge: only when the price is clearly below similar units. */
+  function fairBadge(p) {
+    const f = fairPrice(p);
+    if (!f || f.diff > -0.08) return '';
+    const pc = Math.round(-f.diff * 100);
+    const ar = I18N.lang === 'ar';
+    const tip = ar
+      ? 'سعر المتر أقل بـ ' + pc + '% من متوسط ' + f.n + ' وحدة مشابهة معروضة للبيع كاش على دارك. أسعار معروضة، مش أسعار بيع نهائية.'
+      : 'Price per m² is ' + pc + '% below the median of ' + f.n + ' similar units for sale for cash on Darak. Asking prices, not sale prices.';
+    return '<div class="pcard__deal" title="' + esc(tip) + '">' + icon('tag') +
+      '<span>' + esc(ar ? 'أقل من المشابه بـ ' + pc + '%' : pc + '% below similar units') + '</span></div>';
+  }
+
+  /* ===================== HOW LONG IT HAS BEEN LISTED ====================
+     Rightmove and Zoopla print "Added on"; a buyer reads it as how much
+     room there is to talk. p.added is the day the listing went up. */
+  function listedText(p) {
+    if (!p || !p.added || !/^\d{4}-\d{2}-\d{2}/.test(p.added)) return '';
+    const days = Math.round((Date.parse(today() + 'T00:00:00Z') - Date.parse(String(p.added).slice(0, 10) + 'T00:00:00Z')) / 86400000);
+    if (!(days >= 0)) return '';
+    const ar = I18N.lang === 'ar';
+    if (days === 0) return ar ? 'اتنزلت النهارده' : 'Listed today';
+    if (days === 1) return ar ? 'اتنزلت امبارح' : 'Listed yesterday';
+    if (days < 31) return ar ? 'اتنزلت من ' + days + ' يوم' : 'Listed ' + days + ' days ago';
+    const m = Math.round(days / 30.4);
+    if (m < 12) return ar ? 'اتنزلت من ' + (m === 1 ? 'شهر' : m + ' شهور') : 'Listed ' + (m === 1 ? 'a month' : m + ' months') + ' ago';
+    return ar ? 'اتنزلت من أكتر من سنة' : 'Listed over a year ago';
+  }
+
   /* ========================= PROPERTY CARD ============================== */
   function card(p) {
     const url = propertyUrl(p.code);
@@ -655,12 +741,14 @@ const DARAK = (function () {
         (window.DARAK_SHORTLIST ? DARAK_SHORTLIST.button(p.code) : '') +
         '<div class="pcard__body">' +
           priceMarkup(p) +
+          fairBadge(p) +
           offerMarkup(p) +
           '<h3 class="pcard__title"><a href="' + url + '">' + esc(title) + '</a></h3>' +
           '<div class="pcard__loc">' + icon('pin') + '<span>' + esc(locationLine(p)) + '</span></div>' +
           (specs.length ? '<ul class="pcard__specs">' + specs.join('') + '</ul>' : '') +
           fin +
           '<div class="pcard__meta">' + avail + ref + '</div>' +
+          (listedText(p) ? '<div class="pcard__listed">' + icon('clock') + '<span>' + esc(listedText(p)) + '</span></div>' : '') +
           '<div class="pcard__foot">' +
             '<a class="btn btn--sm" href="' + url + '">' + I18N.t('view_details') + '</a>' +
             '<a class="btn btn--sm btn--wa btn--icon" href="' + waAboutProperty(p) + '" target="_blank" rel="noopener" ' +
@@ -1591,7 +1679,7 @@ const DARAK = (function () {
     statusOf, isOpen, tierBadge, statusBadge, today,
     renderPhotos,
     stageLabel, stageNote, stageTone,
-    unitTitle, builtTitle,
+    unitTitle, builtTitle, fairPrice, listedText,
     PHOTO_SIZE, PLACEHOLDER,
     countIf, priceBounds, areaBounds, BEDS_PLUS, fillSelect, toast,
     params, setParams, boot, initChrome, fillChrome

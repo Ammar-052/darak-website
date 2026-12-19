@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-17">
+<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-19.2">
 <title data-en="Owner | Darak">لوحة المالك | دارك</title>
 <meta name="description" content="لوحة المالك: الحضور والانصراف، وسجل ما فعله كل فرد في الفريق.">
 <link rel="canonical" href="https://darakmadinaty.com/owner.html">
@@ -278,22 +278,37 @@
           <p class="setup__done u-small" id="setup-said" hidden></p>
         </section>
 
-        <div class="whoami">
-          <div>
+        <!-- =========================================================
+             HOW THE BUSINESS IS DOING (RESEARCH.md)
+
+             Shopify's home and Stripe's dashboard open on one sentence
+             and a row of numbers, each against the period before. The
+             sentence and every number come from desk_overview() in the
+             database -- overview.js only draws them.
+             ========================================================= -->
+        <header class="wsh">
+          <div class="wsh__hi">
+            <p class="wsh__date" id="ov-date"></p>
+            <h1 class="wsh__title" id="ov-hello" data-en="Welcome">أهلاً</h1>
+            <p class="wsh__line" id="ov-line"></p>
+          </div>
+          <div class="wsh__acts">
+            <div class="seg" role="group" aria-label="Period">
+              <button class="seg__b" type="button" data-days="7" data-en="7 days">7 أيام</button>
+              <button class="seg__b" type="button" data-days="30" aria-pressed="true" data-en="30 days">30 يوم</button>
+              <button class="seg__b" type="button" data-days="90" data-en="90 days">90 يوم</button>
+            </div>
+          </div>
+          <div class="wsh__me">
             <span class="whoami__role whoami__role--owner" data-en="Owner">المالك</span>
             <strong id="owner-name"></strong>
-          </div>
-          <div class="whoami__acts">
-            <a class="btn btn--sm btn--ghost" href="staff.html" data-en="The desk">المكتب</a>
+            <a class="btn btn--sm btn--ghost" href="staff.html"><i data-icon="users"></i><span data-en="Team page">صفحة الفريق</span></a>
             <button class="btn btn--sm btn--ghost" type="button" id="owner-signout" data-en="Sign out">خروج</button>
           </div>
-        </div>
+        </header>
 
-        <!-- =====================================================
-             IN RIGHT NOW
-             Top of the page because it is the only thing here that
-             is true at this second rather than about the past.
-             ===================================================== -->
+        <div id="owner-overview" class="ov"></div>
+
         <h2 class="section__title" data-en="In right now">موجودين دلوقتي</h2>
         <div id="owner-now" data-must-fill class="onnow"></div>
 
@@ -311,9 +326,9 @@
         <div class="opanel" data-opanel="hours">
           <div class="orange">
             <span class="u-small u-muted" data-en="Showing">بيعرض</span>
-            <button class="chip" type="button" data-days="7"  data-en="7 days">٧ أيام</button>
-            <button class="chip" type="button" data-days="30" aria-pressed="true" data-en="30 days">٣٠ يوم</button>
-            <button class="chip" type="button" data-days="90" data-en="90 days">٩٠ يوم</button>
+            <button class="chip" type="button" data-days="7"  data-en="7 days">7 أيام</button>
+            <button class="chip" type="button" data-days="30" aria-pressed="true" data-en="30 days">30 يوم</button>
+            <button class="chip" type="button" data-days="90" data-en="90 days">90 يوم</button>
           </div>
           <p class="u-small u-muted" data-en="Times are Cairo time, to the minute, as the browser reported them when the person signed in. A shift left open by a closed laptop is marked — that is a lid, not a person leaving."
             >المواعيد بتوقيت القاهرة، بالدقيقة، زي ما المتصفح بعتها وقت تسجيل الدخول. الوردية اللي فضلت مفتوحة لأن اللابتوب اتقفل بتبقى متعلّم عليها — ده غطا لابتوب، مش شخص مشي.</p>
@@ -474,15 +489,16 @@
   <i data-icon="whatsapp"></i><span data-en="Chat with us">تحدّث معنا</span>
 </a>
 
-<script src="assets/js/config.js?v=2026-12-17"></script>
-<script src="assets/js/i18n.js?v=2026-12-17"></script>
-<script src="assets/js/content.js?v=2026-12-17"></script>
-<script src="assets/js/data.js?v=2026-12-17"></script>
-<script src="assets/js/extras.js?v=2026-12-17"></script>
-<script src="assets/js/cloud.js?v=2026-12-17"></script>
-<script src="assets/js/people.js?v=2026-12-17"></script>
-<script src="assets/js/account.js?v=2026-12-17"></script>
-<script src="assets/js/ui.js?v=2026-12-17"></script>
-<script src="assets/js/owner.js?v=2026-12-17"></script>
+<script src="assets/js/config.js?v=2026-12-19.2"></script>
+<script src="assets/js/i18n.js?v=2026-12-19.2"></script>
+<script src="assets/js/content.js?v=2026-12-19.2"></script>
+<script src="assets/js/data.js?v=2026-12-19.2"></script>
+<script src="assets/js/extras.js?v=2026-12-19.2"></script>
+<script src="assets/js/cloud.js?v=2026-12-19.2"></script>
+<script src="assets/js/people.js?v=2026-12-19.2"></script>
+<script src="assets/js/account.js?v=2026-12-19.2"></script>
+<script src="assets/js/ui.js?v=2026-12-19.2"></script>
+<script src="assets/js/overview.js?v=2026-12-19.2"></script>
+<script src="assets/js/owner.js?v=2026-12-19.2"></script>
 </body>
 </html>

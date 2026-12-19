@@ -116,18 +116,22 @@
   }
 
   function counts() {
-    const n = ['#staff-diary', '#staff-queue', '#staff-leads', '#desk-money']
-      .reduce(function (sum, sel) {
+    function badge(name, n) {
+      const el = $('[data-dcount="' + name + '"]');
+      if (!el) return;
+      el.textContent = n ? I18N.num(n) : '';
+      el.hidden = !n;
+    }
+    const q = $('#staff-queue');
+    badge('requests', q ? q.querySelectorAll('.qrow, .lead').length : 0);
+    /* With a session, crm.js counts Today from the database. Without one,
+       count what the browser-only lists drew. */
+    if (!(C && C.atDesk && C.atDesk())) {
+      const n = ['#staff-diary', '#staff-leads'].reduce(function (sum, sel) {
         const host = $(sel);
-        if (!host) return sum;
-        return sum + host.querySelectorAll(
-          '.lead, .qrow, .dmoney__row, .diary__row, li, tbody tr').length;
+        return sum + (host ? host.querySelectorAll('.lead, .diary__row, li').length : 0);
       }, 0);
-
-    const badge = $('[data-dcount="today"]');
-    if (badge) {
-      badge.textContent = I18N.num(n);
-      badge.hidden = !n;
+      badge('today', n);
     }
   }
 
@@ -946,6 +950,9 @@
 
   function draw() {
     const signedIn = A.require(A.STAFF, gate, page);
+    /* The signed-in page is a workspace, not a brochure: dark, the
+       public page heading folded away. Signed out, it is the site. */
+    document.body.classList.toggle('ws', !!signedIn);
     if (signedIn) {
       nameTheDesk();
       $('#staff-stats').innerHTML = stats();
@@ -1008,13 +1015,18 @@
         } else if (door) {
           door.hidden = !ownerDoor;
         }
+      } else if (door && atDesk()) {
+        /* At the desk the database says who may open the owner's page:
+           crm.js sets this from desk_me() the moment it answers. Until
+           then, the level remembered at sign-in. */
+        const w = A.who && A.who();
+        door.hidden = !(w && (w.role === 'owner' || w.role === 'manager'));
       } else if (door) {
         door.hidden = false;
       }
 
       wireTabs();
-      wireWork();
-      drawWork();
+      drawWorkspace();
       wireQueue();
       wireLeads();
       wireFind();
@@ -1037,289 +1049,27 @@
 
 
   /* ======================================================================
-     THE DESK
+     THE DESK -- now crm.js
 
-     "where is the work in the page? all I see is reports and numbers."
-
-     He was right, and it was not a design problem. Until supabase/0008 a
-     desk token could read the clock and nothing else -- no lead, no
-     viewing, no owner's offer -- so there was nothing here anyone could
-     DO. Everything below writes to the shared database under the name of
-     whoever is signed in, and every write lands in the owner's log.
+     The four piles that used to be drawn here (today's viewings, nobody
+     answered, mine, three days quiet) are the Today tab of crm.js, built
+     after studying 32 sites (RESEARCH.md). This file keeps the parts that
+     are not about clients: the owners' units queue, the catalogue, the
+     numbers, and the door.
      ====================================================================== */
-
   function atDesk() { return !!(C && C.atDesk && C.atDesk()); }
 
-  const STATUS = {
-    'new':     ['جديد',          'New'],
-    'working': ['شغالين عليه',   'Working'],
-    'viewing': ['معاينة',        'Viewing'],
-    'offer':   ['فيه عرض',       'Offer in'],
-    'won':     ['اتباعت',        'Won'],
-    'lost':    ['ضاعت',          'Lost']
-  };
-
-  const VISIT = {
-    'asked':     ['طلب معاينة', 'Asked'],
-    'confirmed': ['متأكد',      'Confirmed'],
-    'moved':     ['اتأجلت',     'Moved'],
-    'done':      ['تمت',        'Done'],
-    'no_show':   ['مجاش',       'No show']
-  };
-
-  /* The order is the order a day happens in: who is coming, who nobody
-     has answered, what I am carrying, what I am about to lose. */
-  const LISTS = [
-    ['visits', 'معاينات النهاردة', "Today's viewings",
-     'حد مستني يشوف شقة النهاردة. أكّد قبل ما يقف على الباب ومحدش جاي.',
-     'Somebody is expecting to see a flat today. Confirm before they stand at a door nobody opens.'],
-    ['fresh', 'لسه محدش رد عليهم', 'Nobody has answered yet',
-     'أول واحد يدوس «خدها» يبقى هو المسؤول، واسمه يتكتب عليها.',
-     'Whoever presses Take it first owns it, by name.'],
-    ['mine', 'اللي إنت شغال عليهم', 'What you are working on',
-     '', ''],
-    ['stale', 'بقالهم تلات أيام من غير حركة', 'Three days without a move',
-     'دول اللي بيموتوا. اتصل النهاردة أو قفلها.',
-     'These are the ones that die. Call today, or close them.']
-  ];
-
-  function tel(ph) {
-    if (!ph) return '';
-    const clean = String(ph).replace(/[^\d+]/g, '');
-    return '<a class="wrow__tel" href="tel:' + DARAK.esc(clean) + '" dir="ltr">' +
-           DARAK.icon('phone') + DARAK.esc(ph) + '</a>';
-  }
-
-  function pick(map, key) {
-    const row = map[key];
-    if (!row) return key || '';
-    return ar_() ? row[0] : row[1];
-  }
-
-  function btn(act, id, label, extra) {
-    return '<button class="wbtn' + (extra || '') + '" type="button" data-work="' +
-           act + '" data-id="' + id + '">' + DARAK.esc(label) + '</button>';
-  }
-
-  function workRow(l, kind) {
-    const id   = Number(l.id);
-    const name = DARAK.esc(l.name || (ar_() ? 'بدون اسم' : 'No name'));
-    const when = l.visit_time ? DARAK.esc(l.visit_time) : '';
-
-    let acts = '';
-    if (kind === 'visits') {
-      acts = btn('v-confirmed', id, T('أكّدها', 'Confirm'), ' wbtn--go') +
-             btn('v-done',      id, T('تمت', 'Done')) +
-             btn('v-moved',     id, T('اتأجلت', 'Moved')) +
-             btn('v-no_show',   id, T('مجاش', 'No show'));
-    } else if (kind === 'fresh') {
-      acts = btn('take', id, T('خدها', 'Take it'), ' wbtn--go') +
-             btn('book', id, T('احجز معاينة', 'Book a viewing'));
-    } else {
-      acts = btn('book',    id, T('احجز معاينة', 'Book a viewing'), ' wbtn--go') +
-             btn('s-offer', id, T('قدّم عرض', 'Offer in')) +
-             btn('s-won',   id, T('اتباعت', 'Won')) +
-             btn('s-lost',  id, T('ضاعت', 'Lost'));
-      if (kind === 'stale' && !l.assigned_to) {
-        acts = btn('take', id, T('خدها', 'Take it'), ' wbtn--go') + acts;
-      }
+  function drawWorkspace() {
+    const old = $('#desk-old');
+    const crm = window.DARAK_CRM;
+    if (atDesk() && crm) {
+      if (old) old.hidden = true;
+      crm.start();
+    } else if (old) {
+      old.hidden = false;
+      const t = $('#crm-today');
+      if (t) t.innerHTML = '';
     }
-
-    const bits = [];
-    if (l.property_code) bits.push(DARAK.esc(l.property_code));
-    if (l.status)      bits.push(pick(STATUS, l.status));
-    if (l.visit_state && l.visit_state !== 'none') bits.push(pick(VISIT, l.visit_state));
-    if (l.assigned_to && kind !== 'mine') bits.push(DARAK.esc(l.assigned_to));
-
-    return '<li class="wrow" data-row="' + id + '">' +
-      '<div class="wrow__head">' +
-        (when ? '<b class="wrow__time" dir="ltr">' + when + '</b>' : '') +
-        '<b class="wrow__name">' + name + '</b>' +
-        tel(l.phone) +
-      '</div>' +
-      (l.message ? '<p class="wrow__msg">' + DARAK.esc(l.message) + '</p>' : '') +
-      (bits.length ? '<p class="wrow__bits u-small u-muted">' + bits.join(' · ') + '</p>' : '') +
-      '<div class="wrow__acts">' + acts + '</div>' +
-      /* The date box lives in the row, closed. A consultant with somebody
-         on the line is not going to a second screen to book a viewing. */
-      '<div class="wrow__book" hidden>' +
-        '<input class="input" type="date" data-bdate>' +
-        '<input class="input" type="time" data-btime>' +
-        '<button class="wbtn wbtn--go" type="button" data-work="book-save" data-id="' +
-          id + '">' + DARAK.esc(T('احجز', 'Book')) + '</button>' +
-      '</div>' +
-      '<small class="err" data-rowerr hidden></small>' +
-    '</li>';
-  }
-
-  function drawWork() {
-    const box  = $('#desk-work');
-    const old  = $('#desk-old');
-    const host = $('#desk-lists');
-    if (!box || !host) return;
-
-    if (!atDesk()) {
-      /* Not a failure, and not worth a red box. The old browser-only
-         lists are still there and still work. */
-      box.hidden = true;
-      if (old) old.hidden = false;
-      host.innerHTML = '';
-      return;
-    }
-    box.hidden = false;
-    if (old) old.hidden = true;
-
-    if (!host.innerHTML) {
-      host.innerHTML = '<p class="u-small u-muted">' +
-        DARAK.esc(T('بيحمّل شغل النهاردة…', 'Loading today...')) + '</p>';
-    }
-
-    C.deskToday().then(function (r) {
-      if (!r || !r.ok) {
-        host.innerHTML = '<p class="u-small u-muted">' +
-          DARAK.esc(r && r.why === 'gone'
-            ? T('الجلسة قفلت. سجّل دخول تاني.', 'The session closed. Sign in again.')
-            : T('مش قادر أوصل لقاعدة البيانات دلوقتي.',
-                'Cannot reach the database right now.')) + '</p>';
-        return;
-      }
-      let html = '';
-      let total = 0;
-      LISTS.forEach(function (sec) {
-        const rows = r[sec[0]] || [];
-        if (!rows.length) return;
-        total += rows.length;
-        html += '<section class="wsec">' +
-          '<h3 class="wsec__h">' + DARAK.esc(T(sec[1], sec[2])) +
-            '<b class="wsec__n">' + rows.length + '</b></h3>' +
-          (sec[3] ? '<p class="u-small u-muted">' + DARAK.esc(T(sec[3], sec[4])) + '</p>' : '') +
-          '<ul class="wlist">' +
-            rows.map(function (l) { return workRow(l, sec[0]); }).join('') +
-          '</ul></section>';
-      });
-
-      if (!total) {
-        html = '<p class="wempty">' + DARAK.esc(
-          T('مفيش حاجة مستنياك دلوقتي. لو حد اتصل، دوس «حد اتصل» فوق.',
-            'Nothing is waiting on you. If somebody rings, press "Someone called" above.')) +
-          '</p>';
-      }
-      host.innerHTML = html;
-      DARAK.hydrateIcons();
-
-      const tally = $('[data-dcount="today"]');
-      if (tally) { tally.textContent = total || ''; tally.hidden = !total; }
-    });
-  }
-
-  function rowFail(el, msg) {
-    const row = el.closest ? el.closest('.wrow') : null;
-    const err = row && row.querySelector('[data-rowerr]');
-    if (!err) { window.alert(msg); return; }
-    err.textContent = msg;
-    err.hidden = false;
-  }
-
-  const WHY = {
-    gone:      ['الجلسة قفلت. سجّل دخول تاني.', 'The session closed. Sign in again.'],
-    nottheirs: ['دي مع حد تاني. اللي بيشوف شغل الكل هو اللي يقدر ياخدها منه.',
-                'Somebody else has this one. Only a name that sees everybody\u2019s work can move it.'],
-    noagent:   ['اسمك مش مربوط بحساب مستشار، فمينفعش تتكتب عليه وحدة.',
-                'Your name is not tied to a consultant record, so work cannot be put under it.'],
-    nosuch:    ['مش لاقيها. يمكن حد مسحها.', 'Not found \u2014 somebody may have removed it.'],
-    empty:     ['اكتب اسم أو تليفون على الأقل.', 'Write a name or a phone number, at least.'],
-    out:       ['إنت مش مسجّل دخول.', 'You are not signed in.'],
-    offline:   ['مفيش نت. حاول تاني.', 'No connection. Try again.']
-  };
-
-  function sayWhy(why) {
-    const r = WHY[why];
-    return r ? T(r[0], r[1]) : T('مش ناجح.', 'That did not work.');
-  }
-
-  function wireWork() {
-    const box = $('#desk-work');
-    if (!box || box.dataset.wired) return;
-    box.dataset.wired = '1';
-
-    const form = $('#desk-new-form');
-    const open = $('#desk-new');
-
-    open.addEventListener('click', function () {
-      form.hidden = !form.hidden;
-      if (!form.hidden) { form.reset(); form.querySelector('[name=name]').focus(); }
-    });
-    form.querySelector('[data-work-cancel]').addEventListener('click', function () {
-      form.hidden = true;
-    });
-
-    form.addEventListener('submit', function (ev) {
-      ev.preventDefault();
-      const err = form.querySelector('[data-work-err]');
-      err.hidden = true;
-      const f = new FormData(form);
-      const go = form.querySelector('[type=submit]');
-      go.disabled = true;
-      C.deskLeadAdd({
-        name: f.get('name'), phone: f.get('phone'), message: f.get('message'),
-        code: f.get('code'), purpose: f.get('purpose'),
-        budget: f.get('budget'), beds: f.get('beds')
-      }).then(function (r) {
-        go.disabled = false;
-        if (!r || !r.ok) {
-          err.textContent = sayWhy(r && r.why);
-          err.hidden = false;
-          return;
-        }
-        form.reset();
-        form.hidden = true;
-        drawWork();
-      });
-    });
-
-    /* One listener for every button in every row, because every row is
-       redrawn from the database after every change -- a handler bound to
-       a button would be bound to a button that no longer exists. */
-    box.addEventListener('click', function (ev) {
-      const b = ev.target.closest && ev.target.closest('[data-work]');
-      if (!b) return;
-      const act = b.dataset.work;
-      const id  = Number(b.dataset.id);
-      const row = b.closest('.wrow');
-
-      if (act === 'book') {
-        const panel = row.querySelector('.wrow__book');
-        panel.hidden = !panel.hidden;
-        if (!panel.hidden) panel.querySelector('[data-bdate]').focus();
-        return;
-      }
-
-      let job;
-      if (act === 'take') {
-        job = C.deskLeadTake(id);
-      } else if (act === 'book-save') {
-        const d = row.querySelector('[data-bdate]').value;
-        const t = row.querySelector('[data-btime]').value;
-        if (!d) { rowFail(b, T('اختار اليوم الأول.', 'Pick the day first.')); return; }
-        job = C.deskLeadVisit(id, { date: d, time: t, state: 'confirmed' });
-      } else if (act.indexOf('v-') === 0) {
-        job = C.deskLeadVisit(id, { state: act.slice(2) });
-      } else if (act.indexOf('s-') === 0) {
-        job = C.deskLeadMove(id, act.slice(2));
-      } else {
-        return;
-      }
-
-      b.disabled = true;
-      job.then(function (r) {
-        b.disabled = false;
-        /* Redraw from the database, never from what the button hoped
-           would happen. A row that the database refused must not be
-           left looking as though it went through. */
-        if (!r || !r.ok) { rowFail(b, sayWhy(r && r.why)); return; }
-        drawWork();
-      });
-    });
   }
 
   DARAK.boot(function () {

@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-17">
+<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-19.2">
 <title data-en="Staff tools | Darak">أدوات الفريق | دارك</title>
 <meta name="description" content="أدوات فريق دارك: إضافة الإعلانات، مراجعة الكتالوج، وتشغيل الاختبارات.">
 <link rel="canonical" href="https://darakmadinaty.com/staff.html">
@@ -223,176 +223,87 @@
             </label>
             <small class="err" data-err hidden></small>
             <button class="btn btn--lg btn--block" type="submit" data-en="Open the tools">افتح الأدوات</button>
-            <p class="u-small u-muted gate__where" data-en="Where it is: open STAFF-PASSCODE.local in the project folder and copy the single indented line. That file name is not the passcode — the passcode is inside it. Run python tools/check-passcode.py --show to print just that line.">أين تجده: افتح ملف STAFF-PASSCODE.local في مجلد المشروع وانسخ السطر المُزاح وحده. اسم الملف ليس هو الرمز — الرمز بداخله. أو شغّل python tools/check-passcode.py --show ليطبع لك ذلك السطر فقط.</p>
+            <p class="u-small u-muted gate__where" data-en="Pick your name, then type the site password Ammar gave the team. Names that can see everybody's work are also asked for the supervisor's password."
+              >اختار اسمك واكتب باسورد الموقع اللي عمار إداه للفريق. الأسامي اللي بتشوف شغل الكل بيتطلب منها كمان باسورد المشرف.</p>
           </form>
         </div>
       </div>
 
       <div id="staff-page" hidden>
-        <div class="whoami">
-          <div>
-            <span class="whoami__role whoami__role--staff" data-en="Darak staff">فريق دارك</span>
-            <!-- Filled by staff.js with whoever signed in. The text here is
-                 the fallback for a session opened before names existed. -->
-            <strong id="staff-whoami" data-en="Signed in on this device">مسجّل الدخول على هذا الجهاز</strong>
+
+        <!-- =========================================================
+             THE WORKSPACE (RESEARCH.md)
+
+             Attio and the Dribbble boards open on the day, said as a
+             sentence; ITAG and Lofty put four tiles under it. The
+             greeting, the date and the sentence are drawn by crm.js
+             from the database, so they are never a slogan.
+             ========================================================= -->
+        <header class="wsh">
+          <div class="wsh__hi">
+            <p class="wsh__date" id="ws-date"></p>
+            <h1 class="wsh__title" id="ws-hello" data-en="Welcome">أهلاً</h1>
+            <p class="wsh__line" id="ws-line"></p>
           </div>
-          <div class="whoami__acts">
+          <div class="wsh__acts">
+            <button class="btn wsh__new" type="button" id="ws-new">
+              <i data-icon="phone"></i><span data-en="Someone called">حد اتصل</span><kbd>N</kbd>
+            </button>
+            <label class="wsh__find">
+              <i data-icon="search"></i>
+              <span class="sr-only" data-en="Find a client">دوّر على عميل</span>
+              <input type="search" id="ws-find" autocomplete="off"
+                     placeholder="دوّر على عميل: اسم أو رقم" data-en-placeholder="Find a client: name or number">
+              <kbd>/</kbd>
+            </label>
+          </div>
+          <div class="wsh__me">
+            <span class="whoami__role whoami__role--staff" data-en="Darak team">فريق دارك</span>
+            <strong id="staff-whoami" data-en="Signed in on this device">مسجّل الدخول على هذا الجهاز</strong>
+            <a class="btn btn--sm btn--ghost" href="admin.html"><i data-icon="plus"></i><span data-en="Add a unit">أضف وحدة</span></a>
+            <a class="btn btn--sm btn--ghost dacts__owner" href="owner.html" data-owner-only hidden>
+              <i data-icon="chart"></i><span data-en="Owner's page">صفحة المالك</span></a>
             <button class="btn btn--sm btn--ghost" type="button" id="staff-out" data-en="Sign out">خروج</button>
           </div>
-        </div>
+        </header>
 
-        <!-- =========================================================
-             WHAT YOU CAME HERE TO DO
-
-             This used to be five large cards stacked above the work, so
-             the first screenful of the team's own page was a menu. The
-             things you actually press are one row now; the two test
-             runners, which are a once-a-week job and not a daily one,
-             moved to the Numbers tab where they belong.
-             ========================================================= -->
-        <div class="dacts">
-          <a class="btn btn--sm" href="admin.html">
-            <i data-icon="plus"></i><span data-en="Add a unit">أضف وحدة</span></a>
-          <a class="btn btn--sm btn--ghost" href="properties.html">
-            <i data-icon="search"></i><span data-en="The live site">الموقع المنشور</span></a>
-          <!-- It said "Hours and the log", which is what the page CONTAINS.
-               Ammar was looking for the owner's page and read straight past
-               it, twice, because nothing in that row said owner. Name a
-               door for where it goes, not for what is behind it. -->
-          <a class="btn btn--sm dacts__owner" href="owner.html" data-owner-only hidden>
-            <i data-icon="user"></i><span data-en="Owner's page">صفحة المالك</span></a>
-        </div>
-
-
-        <!-- =========================================================
-             THE DESK
-
-             Ordered by urgency, not by how interesting it is. Money
-             going out for nothing comes first because it is the only
-             thing here that is costing something while you read it.
-             ========================================================= -->
-
-        <!-- =========================================================
-             THE DESK
-
-             Four tabs, not one scroll of twelve headings. The twelve
-             are still all here; what changed is that you no longer
-             have to scroll past the ones that are not your job this
-             minute to reach the one that is. The first tab is the
-             only one with a deadline on it -- somebody is waiting at
-             the other end of every item in it -- so it opens first
-             and carries a count.
-             ========================================================= -->
         <div class="dnav" role="tablist" aria-label="Desk">
-          <button class="dnav__t" type="button" role="tab" data-dtab="today" aria-selected="true"><i data-icon="clock"></i><span data-en="Today">شغل النهاردة</span><b class="dnav__n" data-dcount="today" hidden></b></button>
+          <button class="dnav__t" type="button" role="tab" data-dtab="today" aria-selected="true"><i data-icon="clock"></i><span data-en="Today">النهارده</span><b class="dnav__n" data-dcount="today" hidden></b></button>
+          <button class="dnav__t" type="button" role="tab" data-dtab="clients" aria-selected="false"><i data-icon="users"></i><span data-en="Clients">العملاء</span><b class="dnav__n" data-dcount="clients" hidden></b></button>
+          <button class="dnav__t" type="button" role="tab" data-dtab="requests" aria-selected="false"><i data-icon="key"></i><span data-en="Owners' units">وحدات الملاك</span><b class="dnav__n" data-dcount="requests" hidden></b></button>
           <button class="dnav__t" type="button" role="tab" data-dtab="units" aria-selected="false"><i data-icon="search"></i><span data-en="Units">الوحدات</span><b class="dnav__n" data-dcount="units" hidden></b></button>
           <button class="dnav__t" type="button" role="tab" data-dtab="team" aria-selected="false"><i data-icon="user"></i><span data-en="The team">الفريق</span><b class="dnav__n" data-dcount="team" hidden></b></button>
           <button class="dnav__t" type="button" role="tab" data-dtab="numbers" aria-selected="false"><i data-icon="chart"></i><span data-en="Numbers">الأرقام</span><b class="dnav__n" data-dcount="numbers" hidden></b></button>
         </div>
 
         <div class="dtabpane" data-dtabpane="today">
+          <!-- crm.js: four tiles, who is waiting for a first reply, and
+               what is due -- each row with call, WhatsApp, log, later. -->
+          <div id="crm-today" class="crm"></div>
 
-        <!-- =========================================================
-             A DESK, NOT A DASHBOARD
-
-             Ammar, after looking at this page for the third time:
-             "where is the work in the page? all I see is reports and
-             numbers." He was right, and the cause was a level down,
-             not in the CSS: until supabase/0008 the desk token could
-             read the clock and nothing else, so there was literally
-             nothing on this page a person could DO -- only things
-             they could look at. The enquiry list even said so out
-             loud: "this browser only".
-
-             Everything below writes to the shared database, under the
-             name of whoever is signed in. The reports moved to the
-             Numbers tab, which is where you go when you want to read
-             rather than work.
-             ========================================================= -->
-
-        <div class="work" id="desk-work" hidden>
-
-          <div class="work__top">
-            <button class="btn work__add" type="button" id="desk-new">
-              <i data-icon="phone"></i>
-              <span data-en="Someone called">حد اتصل</span>
-            </button>
-            <p class="u-small u-muted" data-en="A buyer on the phone, or standing in front of you. Write them down before they are gone \u2014 it takes fifteen seconds, and it is the whole difference between a client and a memory."
-              >مشتري على التليفون، أو واقف قدّامك. اكتبه قبل ما يمشي — بياخد ١٥ ثانية، وده الفرق كله بين عميل وذكرى.</p>
+          <!-- Only when this browser has no session with the database:
+               the old browser-only lists, so nothing is ever blank. -->
+          <div id="desk-old" hidden>
+            <p class="note note--plain" data-en="Not connected to the shared database, so these are only what this browser has seen. Sign out and sign in again with your name and the site password to work on the team's clients."
+              >مش متصل بقاعدة البيانات المشتركة، فدول بس اللي المتصفح ده شافه. اخرج وادخل تاني باسمك وباسورد الموقع عشان تشتغل على عملاء الفريق.</p>
+            <h2 class="section__title u-mt3" data-en="Viewings asked for">معاينات مطلوبة</h2>
+            <div id="staff-diary" data-must-fill></div>
+            <h2 class="section__title u-mt3" data-en="Enquiries and viewings">طلبات المشترين والمعاينات</h2>
+            <div id="staff-leads" data-must-fill></div>
           </div>
-
-          <!-- The form opens here, on this page. A consultant with
-               somebody on the line cannot go and find another screen. -->
-          <form class="work__form card" id="desk-new-form" hidden novalidate>
-            <div class="work__grid">
-              <label class="field">
-                <span data-en="Name">الاسم</span>
-                <input class="input" name="name" autocomplete="off">
-              </label>
-              <label class="field">
-                <span data-en="Phone">التليفون</span>
-                <input class="input" name="phone" type="tel" inputmode="tel"
-                       dir="ltr" autocomplete="off" placeholder="01xxxxxxxxx">
-              </label>
-              <label class="field">
-                <span data-en="Unit code, if they named one">كود الوحدة، لو قال واحد</span>
-                <input class="input" name="code" dir="ltr" autocomplete="off">
-              </label>
-              <label class="field">
-                <span data-en="Budget">الميزانية</span>
-                <input class="input" name="budget" type="number" inputmode="numeric"
-                       min="0" step="50000" autocomplete="off">
-              </label>
-              <label class="field">
-                <span data-en="Bedrooms">عدد الغرف</span>
-                <input class="input" name="beds" type="number" inputmode="numeric"
-                       min="0" max="10" autocomplete="off">
-              </label>
-              <label class="field">
-                <span data-en="Buying or renting?">بيشتري ولا بيأجر؟</span>
-                <select class="input" name="purpose">
-                  <option value="" data-en="Did not say">مقالش</option>
-                  <option value="sale" data-en="Buying">شراء</option>
-                  <option value="rent" data-en="Renting">إيجار</option>
-                </select>
-              </label>
-            </div>
-            <label class="field">
-              <span data-en="What did they ask for?">طلب إيه؟</span>
-              <textarea class="input" name="message" rows="2"
-                        data-en-placeholder="Three bedrooms, B6, ready to move in"
-                        placeholder="٣ غرف، B6، جاهزة للسكن"></textarea>
-            </label>
-            <div class="work__acts">
-              <button class="btn" type="submit" data-en="Save">احفظ</button>
-              <button class="btn btn--ghost" type="button" data-work-cancel
-                      data-en="Cancel">إلغاء</button>
-              <small class="err" data-work-err hidden></small>
-            </div>
-            <p class="u-small u-muted" data-en="It lands in your name, as something you are working on. Everybody on the team sees it; nobody else can take it without saying so."
-              >بيتسجّل باسمك، كحاجة إنت شغال عليها. كل الفريق بيشوفه، ومحدش يقدر ياخده من غير ما يتسجّل.</p>
-          </form>
-
-          <!-- Filled from desk_today(). Four lists, each one a pile of
-               things a person picks up and deals with, in the order a
-               day actually happens: who is coming today, who nobody has
-               answered, what I am carrying, what I am about to lose. -->
-          <div id="desk-lists" data-must-fill></div>
         </div>
 
-        <!-- Nothing is thrown away when the desk is not reachable. These
-             are the old browser-only lists; they still work, they just
-             are not the page any more. -->
-        <div id="desk-old">
-        <h2 class="section__title u-mt3" data-en="Viewings asked for">معاينات مطلوبة</h2>
-        <div id="staff-diary" data-must-fill></div>
-
-        <h2 class="section__title u-mt3" data-en="Requests waiting on you">طلبات تنتظرك</h2>
-        <div id="staff-queue" data-must-fill></div>
-
-        <h2 class="section__title u-mt3" data-en="Enquiries and viewings">طلبات المشترين والمعاينات</h2>
-        <div id="staff-leads" data-must-fill></div>
+        <div class="dtabpane" data-dtabpane="clients" hidden>
+          <!-- crm.js: the board (count and value per stage, a dot for the
+               next step on every card), smart lists, and a table view. -->
+          <div id="crm-clients" class="crm"></div>
         </div>
+
+        <div class="dtabpane" data-dtabpane="requests" hidden>
+          <h2 class="section__title" data-en="Owners offering their units">ملاك عايزين يعرضوا وحداتهم</h2>
+          <p class="u-small u-muted" data-en="Somebody with a flat filled in the form. Read it, talk to them in the thread, then say yes or no. The owner sees every word you write here on their own page."
+            >حد عنده شقة ملى الفورم. اقراه، كلّمه في المحادثة، وبعدين قول آه أو لأ. صاحب الوحدة بيشوف كل كلمة بتكتبها هنا في صفحته.</p>
+          <div id="staff-queue" data-must-fill></div>
         </div>
 
         <div class="dtabpane" data-dtabpane="units" hidden>
@@ -537,19 +448,20 @@
   <i data-icon="whatsapp"></i><span data-en="Chat with us">تحدّث معنا</span>
 </a>
 
-<script src="assets/js/config.js?v=2026-12-17"></script>
-<script src="assets/js/i18n.js?v=2026-12-17"></script>
-<script src="assets/js/content.js?v=2026-12-17"></script>
-<script src="assets/js/data.js?v=2026-12-17"></script>
-<script src="assets/js/extras.js?v=2026-12-17"></script>
-<script src="assets/js/cloud.js?v=2026-12-17"></script>
-  <script src="assets/js/thread.js?v=2026-12-17"></script>
-<script src="assets/js/people.js?v=2026-12-17"></script>
-<script src="assets/js/account.js?v=2026-12-17"></script>
-<script src="assets/js/ui.js?v=2026-12-17"></script>
-<script src="assets/js/leads.js?v=2026-12-17"></script>
-<script src="assets/js/desk.js?v=2026-12-17"></script>
-<script src="assets/js/desk-ui.js?v=2026-12-17"></script>
-<script src="assets/js/staff.js?v=2026-12-17"></script>
+<script src="assets/js/config.js?v=2026-12-19.2"></script>
+<script src="assets/js/i18n.js?v=2026-12-19.2"></script>
+<script src="assets/js/content.js?v=2026-12-19.2"></script>
+<script src="assets/js/data.js?v=2026-12-19.2"></script>
+<script src="assets/js/extras.js?v=2026-12-19.2"></script>
+<script src="assets/js/cloud.js?v=2026-12-19.2"></script>
+  <script src="assets/js/thread.js?v=2026-12-19.2"></script>
+<script src="assets/js/people.js?v=2026-12-19.2"></script>
+<script src="assets/js/account.js?v=2026-12-19.2"></script>
+<script src="assets/js/ui.js?v=2026-12-19.2"></script>
+<script src="assets/js/leads.js?v=2026-12-19.2"></script>
+<script src="assets/js/desk.js?v=2026-12-19.2"></script>
+<script src="assets/js/desk-ui.js?v=2026-12-19.2"></script>
+<script src="assets/js/crm.js?v=2026-12-19.2"></script>
+<script src="assets/js/staff.js?v=2026-12-19.2"></script>
 </body>
 </html>
