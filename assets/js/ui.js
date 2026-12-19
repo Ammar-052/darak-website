@@ -693,6 +693,18 @@ const DARAK = (function () {
   /* ===================== HOW LONG IT HAS BEEN LISTED ====================
      Rightmove and Zoopla print "Added on"; a buyer reads it as how much
      room there is to talk. p.added is the day the listing went up. */
+  /* Arabic counts the noun three ways: 2 is a dual, 3 to 10 take the
+     plural, 11 and up the singular with tanween. "7 يوم" is a slip a
+     reader notices at once, so every count of days or months on the
+     public pages goes through here. */
+  function arCount(n, one, two, few, many) {
+    if (n === 1) return one;
+    if (n === 2) return two;
+    return n + ' ' + (n >= 3 && n <= 10 ? few : many);
+  }
+  const arDays = n => arCount(n, 'يوم واحد', 'يومين', 'أيام', 'يوماً');
+  const arMonths = n => arCount(n, 'شهر', 'شهرين', 'أشهر', 'شهراً');
+
   function listedText(p) {
     if (!p || !p.added || !/^\d{4}-\d{2}-\d{2}/.test(p.added)) return '';
     const days = Math.round((Date.parse(today() + 'T00:00:00Z') - Date.parse(String(p.added).slice(0, 10) + 'T00:00:00Z')) / 86400000);
@@ -700,9 +712,9 @@ const DARAK = (function () {
     const ar = I18N.lang === 'ar';
     if (days === 0) return ar ? 'أُضيفت اليوم' : 'Listed today';
     if (days === 1) return ar ? 'أُضيفت أمس' : 'Listed yesterday';
-    if (days < 31) return ar ? 'أُضيفت منذ ' + days + ' يوم' : 'Listed ' + days + ' days ago';
+    if (days < 31) return ar ? 'أُضيفت منذ ' + arDays(days) : 'Listed ' + days + ' days ago';
     const m = Math.round(days / 30.4);
-    if (m < 12) return ar ? 'أُضيفت منذ ' + (m === 1 ? 'شهر' : m + ' شهور') : 'Listed ' + (m === 1 ? 'a month' : m + ' months') + ' ago';
+    if (m < 12) return ar ? 'أُضيفت منذ ' + arMonths(m) : 'Listed ' + (m === 1 ? 'a month' : m + ' months') + ' ago';
     return ar ? 'أُضيفت منذ أكثر من سنة' : 'Listed over a year ago';
   }
 
@@ -1702,7 +1714,7 @@ const DARAK = (function () {
     statusOf, isOpen, tierBadge, statusBadge, today,
     renderPhotos,
     stageLabel, stageNote, stageTone,
-    unitTitle, builtTitle, fairPrice, isDeal, listedText,
+    unitTitle, builtTitle, fairPrice, isDeal, listedText, arDays,
     PHOTO_SIZE, PLACEHOLDER,
     countIf, priceBounds, areaBounds, BEDS_PLUS, fillSelect, toast,
     params, setParams, boot, initChrome, fillChrome

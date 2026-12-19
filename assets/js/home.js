@@ -97,7 +97,7 @@
     const items = [];
     items.push({ n: num(open().length), t: L('وحدة معروضة الآن', 'units on the market'), href: 'properties.html' });
     const w = newWindow();
-    if (w) items.push({ n: num(w.n), t: L('جديدة آخر ' + w.days + ' يوم', 'new in the last ' + w.days + ' days'), href: '#shelf', shelf: 'new' });
+    if (w) items.push({ n: num(w.n), t: L('جديدة في آخر ' + DARAK.arDays(w.days), 'new in the last ' + w.days + ' days'), href: '#shelf', shelf: 'new' });
     const d = open().filter(DARAK.isDeal).length;
     if (d) items.push({ n: num(d), t: L('بسعر أقل من المشابه', 'priced below similar units'), href: 'properties.html?deal=1' });
     const apt = cashPpm(open().filter(p => p.type === 'apartment' && p.city === 'madinaty'));
@@ -120,7 +120,8 @@
     open().forEach(p => { if (p.city === 'madinaty' && p.phase) byPhase[p.phase] = (byPhase[p.phase] || 0) + 1; });
     const topPhases = Object.keys(byPhase).filter(id => D.phases.some(ph => ph.id === id))
       .sort((a, b) => byPhase[b] - byPhase[a]).slice(0, 2);
-    const phaseName = id => /^B\d+$/i.test(id) ? id.toUpperCase()
+    /* "B10" alone means nothing to someone new to Madinaty. */
+    const phaseName = id => /^B\d+$/i.test(id) ? L('مجموعة ', 'Group ') + id.toUpperCase()
       : (I18N.pick(D.phases.find(ph => ph.id === id)) || id).replace(/^(المجموعة|Group)\s+/, '');
     const list = [
       { ar: 'شقق 3 غرف', en: '3-bed flats', f: { group: 'sale', type: ['apartment'], beds: '3' }, q: 'type=apartment&beds=3' },
@@ -178,14 +179,25 @@
        the homepage shelf is the most-seen strip on the site and that is
        the order the money bought. Lapsed upgrades drop out on their own:
        tierNow reports what is in force today. */
-    let items = DARAK.data().properties
+    return paidNow().concat(DARAK.search({}, 'new').filter(p => !DARAK.tierPaid(p))).slice(0, 6);
+  }
+  function paidNow() {
+    return DARAK.data().properties
       .filter(p => DARAK.tierPaid(p) && !DARAK.tierExpired(p) && DARAK.isOpen(p))
       .sort((a, b) => DARAK.tierRank(b) - DARAK.tierRank(a));
-    if (items.length < 6) {
-      const extra = DARAK.search({}, 'new').filter(p => !DARAK.tierPaid(p));
-      items = items.concat(extra);
-    }
-    return items.slice(0, 6);
+  }
+  /* This tab is paid placement, so it says so. A buyer who read "our
+     picks" would take it as advice, and it is an advert (Gemini's
+     review, 2026-12-19). When fewer than six are paid for, the rest are
+     simply the newest, and the note says that too. */
+  function featuredNote() {
+    const n = Math.min(paidNow().length, 6);
+    if (!n) return L('لا توجد إعلانات مميّزة الآن، فهذه أحدث الوحدات.', 'No featured adverts right now, so these are the newest units.');
+    return n >= 6
+      ? L('إعلانات مدفوعة لأصحابها، تظهر أولاً. كل وحدة عليها شارة "مميز" أو "بريميوم".',
+          'Paid adverts, shown first. Each one carries a Featured or Premium badge.')
+      : L('الإعلانات المدفوعة أولاً (عليها شارة "مميز" أو "بريميوم")، ثم أحدث الوحدات.',
+          'Paid adverts first (each with a Featured or Premium badge), then the newest units.');
   }
   function renderShelf() {
     const box = $('[data-shelf]');
@@ -193,10 +205,9 @@
     const tabs = $('[data-shelf-tabs]'), note = $('[data-shelf-note]'), all = $('[data-shelf-all]');
     const w = newWindow();
     const T = {
-      featured: { t: L('اختيار المكتب', 'Our picks'), href: 'properties.html?featured=1',
-                  note: L('وحدات يرشّحها مستشارونا الآن.', 'Units our consultants are recommending now.') },
+      featured: { t: L('مميّزة', 'Featured'), href: 'properties.html?featured=1', note: featuredNote() },
       new:      { t: L('الأحدث', 'Newest'), href: 'properties.html',
-                  note: L('آخر ما نزل على الموقع' + (w ? '. ' + num(w.n) + ' وحدة في آخر ' + w.days + ' يوم.' : '.'),
+                  note: L('آخر ما نزل على الموقع' + (w ? ': ' + num(w.n) + ' وحدة في آخر ' + DARAK.arDays(w.days) + '.' : '.'),
                           'The latest to go up' + (w ? ': ' + num(w.n) + ' in the last ' + w.days + ' days.' : '.')) },
       deals:    { t: L('أقل من المشابه', 'Below similar units'), href: 'properties.html?deal=1',
                   note: L('سعر المتر في هذه الوحدات أقل بـ 8% أو أكثر من متوسط الوحدات المشابهة لها (نفس النوع، وغالباً نفس المجموعة والغرف والمساحة). أسعار معروضة، وليست أسعار بيع نهائية.',
@@ -205,18 +216,51 @@
     if (!deals().length) delete T.deals;
     if (!T[shelfTab]) shelfTab = 'featured';
     tabs.innerHTML = Object.keys(T).map(k =>
-      '<button type="button" role="tab" data-shelf-tab="' + k + '" aria-selected="' + (k === shelfTab) + '">' +
+      '<button type="button" role="tab" id="shelf-tab-' + k + '" aria-controls="shelf-panel" data-shelf-tab="' + k +
+        '" aria-selected="' + (k === shelfTab) + '" tabindex="' + (k === shelfTab ? 0 : -1) + '">' +
         DARAK.esc(T[k].t) + '</button>').join('');
+    box.setAttribute('aria-labelledby', 'shelf-tab-' + shelfTab);
     note.textContent = T[shelfTab].note;
     all.setAttribute('href', withLang(T[shelfTab].href));
     box.innerHTML = shelfItems(shelfTab).map(DARAK.card).join('');
     if (window.DARAK_SHORTLIST && DARAK_SHORTLIST.paint) DARAK_SHORTLIST.paint();
     DARAK.hydrateIcons();
   }
+  /* Arrow keys inside a row of tabs or radio buttons, the way a screen
+     reader user expects. In Arabic the row runs right to left, so the
+     left arrow means "next". */
+  function initArrowKeys() {
+    document.addEventListener('keydown', e => {
+      const btn = e.target.closest && e.target.closest('[role="tab"], [role="radio"]');
+      if (!btn) return;
+      const row = btn.closest('[role="tablist"], [role="radiogroup"]');
+      if (!row) return;
+      const all = Array.from(row.querySelectorAll('[role="tab"], [role="radio"]'));
+      const i = all.indexOf(btn), rtl = document.documentElement.dir === 'rtl';
+      let j = -1;
+      if (e.key === 'ArrowRight') j = rtl ? i - 1 : i + 1;
+      else if (e.key === 'ArrowLeft') j = rtl ? i + 1 : i - 1;
+      else if (e.key === 'Home') j = 0;
+      else if (e.key === 'End') j = all.length - 1;
+      else return;
+      e.preventDefault();
+      const next = all[(j + all.length) % all.length];
+      next.focus();
+      next.click();
+    });
+  }
+
   function initShelf() {
+    initArrowKeys();
     document.addEventListener('click', e => {
       const t = e.target.closest('[data-shelf-tab]');
-      if (t) { shelfTab = t.getAttribute('data-shelf-tab'); renderShelf(); return; }
+      if (t) {
+        shelfTab = t.getAttribute('data-shelf-tab'); renderShelf();
+        /* Re-rendering replaced the button; keep the keyboard where it was. */
+        const again = $('#shelf-tab-' + shelfTab);
+        if (again && e.detail === 0) again.focus();
+        return;
+      }
       const g = e.target.closest('[data-goshelf]');
       if (g) {
         e.preventDefault();
@@ -435,11 +479,15 @@
       lab.textContent = I18N.pick(t);
     }
 
+    /* One choice out of five that changes no panel: a radio group, not
+       tabs. One Tab stop for the group; the arrows move inside it. */
     $$('.searchcard__tabs button').forEach(btn => {
       btn.addEventListener('click', () => {
         purpose = btn.getAttribute('data-purpose');
-        $$('.searchcard__tabs button').forEach(b =>
-          b.setAttribute('aria-selected', String(b === btn)));
+        $$('.searchcard__tabs button').forEach(b => {
+          b.setAttribute('aria-checked', String(b === btn));
+          b.tabIndex = b === btn ? 0 : -1;
+        });
         syncBudgetLabel();
       });
     });
@@ -473,7 +521,12 @@
     });
 
     const go = () => {
-      const code = ($('#hs-code').value || '').trim();
+      /* Codes are digits. People type them on an Arabic keyboard (١٣٠٢…)
+         or paste them from WhatsApp as "#130286990" or "كود 130286990". */
+      const code = ($('#hs-code').value || '')
+        .replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 0x0660))
+        .replace(/[\u06F0-\u06F9]/g, d => String(d.charCodeAt(0) - 0x06F0))
+        .replace(/\D/g, '');
       if (!code) { $('#hs-code').focus(); return; }
       const hit = DARAK.data().properties.find(p => String(p.code) === code);
       if (hit) location.href = DARAK.propertyUrl(code);
@@ -521,6 +574,18 @@
       const r = understood();
       if (!r || r.empty) { input.focus(); return; }
       const f = Object.assign({}, r.f);
+      /* Choices made in the lists under the bar count too, wherever the
+         sentence did not say otherwise: "3 bedrooms" typed with B10 picked
+         in the list means 3 bedrooms in B10. */
+      const pick = k => { const el = form.querySelector('[name="' + k + '"]'); return el && el.value ? String(el.value).trim() : ''; };
+      if (pick('city') && !f.city) f.city = pick('city');
+      if (pick('type') && !(f.type && f.type.length)) f.type = [pick('type')];
+      if (pick('phase') && !(f.zones && f.zones.length)) f.zones = [pick('phase')];
+      if (pick('beds') && !f.beds) f.beds = pick('beds');
+      if (pick('price_max') && !f.price_max && !f.price_min) {
+        f.price_max = pick('price_max');
+        if (!f.group) f.group = axis();
+      }
       /* The tab above counts too, unless the sentence said otherwise. */
       const pur = getPurpose();
       const pg = pur && DARAK.lk.purpose(pur) && DARAK.lk.purpose(pur).group;

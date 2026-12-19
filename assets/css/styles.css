@@ -425,7 +425,7 @@ html[dir="rtl"] .drawer__panel { transform: translateX(-100%); }
   transition: all .15s var(--ease);
 }
 .searchcard__tabs button:hover { background: var(--brand-050); color: var(--brand-800); }
-.searchcard__tabs button[aria-selected="true"] { background: var(--brand-700); border-color: var(--brand-700); color: #fff; }
+.searchcard__tabs button[aria-checked="true"] { background: var(--brand-700); border-color: var(--brand-700); color: #fff; }
 .searchcard__grid { display: grid; gap: .7rem; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); align-items: end; }
 .searchcard__grid .field { margin: 0; }
 .searchcard__grid .btn { height: 42px; }
@@ -3822,7 +3822,7 @@ body.ws-dragging, body.ws-dragging * { cursor: grabbing !important; user-select:
   flex: 1 1 auto; min-width: 0; min-height: 48px; border: 0; outline: 0; background: transparent;
   font: inherit; font-size: clamp(.95rem, .9rem + .25vw, 1.08rem); color: var(--ink);
 }
-.smartbar__input::placeholder { color: #8A8578; }
+.smartbar__input::placeholder { color: #6B665A; }
 .smartbar__input::-webkit-search-cancel-button { cursor: pointer; }
 .smartbar__mic {
   flex: 0 0 auto; inline-size: 44px; block-size: 44px; display: grid; place-items: center;
@@ -3840,12 +3840,11 @@ body.ws-dragging, body.ws-dragging * { cursor: grabbing !important; user-select:
 .quick { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin-top: .8rem; }
 .quick__label { font-size: .8rem; font-weight: 700; color: var(--muted); margin-inline-end: .15rem; }
 .quick__chip {
-  display: inline-flex; align-items: center; gap: .4rem; padding: .36em .45em .36em .8em;
+  display: inline-flex; align-items: center; gap: .4rem; padding-block: .36em; padding-inline: .8em .45em;
   border-radius: 999px; background: var(--sand-2); border: 1px solid transparent;
   font-size: .85rem; font-weight: 600; color: var(--ink); text-decoration: none; white-space: nowrap;
   transition: border-color .15s var(--ease), background .15s var(--ease);
 }
-[dir="rtl"] .quick__chip { padding: .36em .8em .36em .45em; }
 .quick__chip:hover { border-color: var(--gold-500, #C9992F); background: #fff; }
 .quick__chip b { min-inline-size: 1.7em; padding: .1em .5em; border-radius: 999px; background: #fff; font-size: .75rem; color: var(--muted); text-align: center; }
 .quick__chip svg { width: 14px; height: 14px; }
