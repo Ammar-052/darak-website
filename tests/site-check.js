@@ -48,6 +48,10 @@
        was checking at all. */
     'admin.html',
     'admin.html#signedin',
+    /* The inventory. Signed out it is the gate; signed in the old way it
+       must say plainly that it needs a sign-in by name, not draw nothing. */
+    'inventory.html',
+    'inventory.html#signedin',
     /* The owner's page. A visitor sees the "sign in first" card and nothing
        else, which is exactly the state worth checking: the three panels
        behind it are only ever drawn for one person, so the half everybody

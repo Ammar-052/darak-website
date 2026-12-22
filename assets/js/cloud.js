@@ -698,6 +698,42 @@ window.DARAK_CLOUD = (function () {
     });
   }
 
+  /* --------------------------------------------------------------------
+     THE INVENTORY (supabase/0012)
+
+     The units themselves, for the team: every unit, the owner's details
+     where this person may see them, and the four things a unit can have
+     done to it -- saved, moved along, sent elsewhere, deleted. Each one is
+     refused by the database, not the page, when the person may not.
+     -------------------------------------------------------------------- */
+  function deskUnits()      { return deskAsk('desk_units'); }
+  function deskUnit(code)   { return deskAsk('desk_unit', { p_code: Number(code) }); }
+  function deskUnitSave(code, data, descAr, descEn, priv, agent) {
+    return deskAsk('desk_unit_save', {
+      p_code: code ? Number(code) : null, p_data: data || {},
+      p_desc_ar: descAr || null, p_desc_en: descEn || null,
+      p_priv: priv || null, p_agent: agent || null
+    });
+  }
+  function deskUnitStatus(code, status) {
+    return deskAsk('desk_unit_status', { p_code: Number(code), p_status: status });
+  }
+  function deskUnitChannels(code, channels) {
+    return deskAsk('desk_unit_channels', { p_code: Number(code), p_channels: channels || {} });
+  }
+  function deskUnitDelete(code) { return deskAsk('desk_unit_delete', { p_code: Number(code) }); }
+
+  /* The public side: what changed since data.js was built, and the long
+     text of one unit. Both anonymous, both only ever about public units. */
+  function unitsChanged(since) {
+    if (!on()) return Promise.resolve(null);
+    return rpc('public_units_changed', { p_since: since });
+  }
+  function publicUnit(code) {
+    if (!on()) return Promise.resolve(null);
+    return rpc('public_unit', { p_code: Number(code) }).catch(function () { return null; });
+  }
+
   return {
     on: on, ping: ping,
     logView: logView, viewStats: viewStats,
@@ -720,6 +756,10 @@ window.DARAK_CLOUD = (function () {
     deskRequests: deskRequests, deskRequestDecide: deskRequestDecide,
     deskMe: deskMe, deskLeadNew: deskLeadNew, deskLeadLog: deskLeadLog,
     deskLeadNext: deskLeadNext, deskLeadAssign: deskLeadAssign,
-    deskLeadStory: deskLeadStory, deskOverview: deskOverview
+    deskLeadStory: deskLeadStory, deskOverview: deskOverview,
+    deskUnits: deskUnits, deskUnit: deskUnit, deskUnitSave: deskUnitSave,
+    deskUnitStatus: deskUnitStatus, deskUnitChannels: deskUnitChannels,
+    deskUnitDelete: deskUnitDelete,
+    unitsChanged: unitsChanged, publicUnit: publicUnit
   };
 })();

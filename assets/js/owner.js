@@ -117,14 +117,17 @@
   };
   const LADDER = ['owner', 'manager', 'lead', 'agent'];
 
-  /* The five powers, in the order he listed them. The label is what the
-     owner reads; the key is what the database column is called. */
+  /* The five powers, in the order he listed them, and a sixth that came
+     with the inventory (supabase/0012): who may put a unit on the site and
+     decide where else it goes. The label is what the owner reads; the key
+     is what the database column is called. */
   const RIGHTS = [
     ['see_all',       'يشوف شغل الكل',      "See everybody's work"],
     ['edit_others',   'يعدّل على شغل غيره',  "Edit somebody else's"],
     ['delete',        'يمسح',                'Delete'],
     ['export',        'يصدّر الداتا',        'Export the data'],
-    ['manage_people', 'يضيف ناس ويغيّر أدوار', 'Add people, change roles']
+    ['manage_people', 'يضيف ناس ويغيّر أدوار', 'Add people, change roles'],
+    ['publish',       'ينشر الوحدات',        'Publish units']
   ];
   function roleWord(r) {
     const w = ROLE_WORD[r];
@@ -289,7 +292,8 @@
     'see_all':['يشوف شغل الكل',"sees everybody's work"],
     'edit_others':['يعدّل شغل غيره',"edits others' work"],
     'may_delete':['يمسح','deletes'], 'may_export':['يعمل إكسبورت','exports'],
-    'may_manage_people':['يدير الناس','manages people']
+    'may_manage_people':['يدير الناس','manages people'],
+    'may_publish':['ينشر الوحدات','publishes units']
   };
 
   function word(v) {

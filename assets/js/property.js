@@ -977,13 +977,29 @@
   function loadDetail(p, done) {
     if (p._full) return done();
     p._full = true;
+    /* A unit the team has edited in the inventory carries all its photos
+       already, and its text is in the database. Text the inventory has
+       never touched is still in the file, so an empty answer falls
+       through to it. */
+    if (p._db && window.DARAK_CLOUD && DARAK_CLOUD.publicUnit) {
+      DARAK_CLOUD.publicUnit(p.code).then(d => {
+        if (d && (d.ar || d.en)) {
+          p.desc_ar = d.ar || ''; p.desc_en = d.en || '';
+          return done();
+        }
+        /* the photos stay the inventory's: it may have removed some */
+        p._full = false; p._db = false; p._ownImgs = true;
+        loadDetail(p, done);
+      });
+      return;
+    }
     fetch('assets/data/desc/' + encodeURIComponent(p.code) + '.json')
       .then(r => (r.ok ? r.json() : null))
       .then(d => {
         if (!d) return;
         if (!p.desc_ar && !p.desc_en) { p.desc_ar = d.ar || ''; p.desc_en = d.en || ''; }
         // a listing added by hand keeps its own photos; only fill in imported ones
-        if (d.imgs && d.imgs.length > (p.imgs || []).length && d.pref === p.pref) {
+        if (!p._ownImgs && d.imgs && d.imgs.length > (p.imgs || []).length && d.pref === p.pref) {
           p.imgs = d.imgs.slice();
         }
       })

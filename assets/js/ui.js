@@ -36,8 +36,8 @@ const DARAK = (function () {
     const ex = window.DARAK_EXTRAS;
     if (!ex || (!ex.properties || !ex.properties.length) &&
                (!ex.overrides || !Object.keys(ex.overrides).length)) {
-      _merged = Object.assign({}, content, base);
-      return _merged;
+      _merged = Object.assign({}, content, base, { properties: base.properties.slice() });
+      return withLive(_merged);
     }
     const ov = ex.overrides || {};
     const merged = base.properties.map(p =>
@@ -45,8 +45,83 @@ const DARAK = (function () {
     _merged = Object.assign({}, content, base, {
       properties: (ex.properties || []).concat(merged)
     });
-    return _merged;
+    return withLive(_merged);
   };
+
+  /* ===================== WHAT CHANGED IN THE INVENTORY ===================
+     The units live in the database now (supabase/0012). data.js is a
+     snapshot of them, fast and cached and what search engines read; the
+     team's edits since it was built come from public_units_changed() and
+     are laid on top here:
+       a changed unit replaces its old self,
+       a new one goes to the front,
+       one that is no longer public ({_gone}) or was deleted drops off.
+     Fetched once per page, kept for two minutes in sessionStorage so
+     clicking from page to page does not ask again. */
+  const LIVE_KEY = 'darak.units.live';
+  const LIVE_FRESH = 120000;
+  let _live = null;
+
+  function withLive(m) {
+    if (!_live || (!_live.rows.length && !_live.gone.length)) return m;
+    const byCode = new Map();
+    _live.rows.forEach(r => byCode.set(String(r.code), r));
+    const gone = new Set(_live.gone.map(String));
+    const seen = new Set();
+    const kept = [];
+    m.properties.forEach(p => {
+      const k = String(p.code);
+      if (gone.has(k)) return;
+      const r = byCode.get(k);
+      if (!r) { kept.push(p); return; }
+      seen.add(k);
+      if (!r._gone) kept.push(r);
+    });
+    const fresh = _live.rows.filter(r => !r._gone && !seen.has(String(r.code)) && !gone.has(String(r.code)));
+    m.properties = fresh.concat(kept);
+    return m;
+  }
+
+  function liveSince() {
+    return (window.DARAK_DATA && window.DARAK_DATA.built_at) || '2026-12-15T12:00:00Z';
+  }
+
+  function takeLive(x) {
+    _live = { rows: (x && x.rows) || [], gone: (x && x.gone) || [] };
+    _merged = null;
+  }
+
+  function loadLive(done) {
+    const C = window.DARAK_CLOUD;
+    if (!C || !C.on || !C.on() || !C.unitsChanged) return done();
+    const since = liveSince();
+    try {
+      const c = JSON.parse(sessionStorage.getItem(LIVE_KEY) || 'null');
+      if (c && c.since === since && Date.now() - c.t < LIVE_FRESH) { takeLive(c.x); return done(); }
+    } catch (e) { /* private mode: just ask */ }
+
+    let finished = false;
+    const finish = () => { if (!finished) { finished = true; done(); } };
+    /* A slow connection must not hold the whole page: after 1.5 seconds
+       the page draws from data.js, and a late answer is kept for the
+       next page and announced for this one. */
+    const timer = setTimeout(finish, 1500);
+    C.unitsChanged(since).then(x => {
+      if (!x) return;
+      takeLive(x);
+      try { sessionStorage.setItem(LIVE_KEY, JSON.stringify({ t: Date.now(), since: since, x: x })); } catch (e) { }
+      if (finished && (x.rows.length || x.gone.length)) {
+        document.dispatchEvent(new CustomEvent('darak:units'));
+      }
+    }).catch(() => { /* data.js alone is a complete site */ })
+      .then(() => { clearTimeout(timer); finish(); });
+  }
+
+  /** Called by the inventory page after a save, so the next public page
+      this browser opens asks again instead of trusting its two minutes. */
+  function forgetLive() {
+    try { sessionStorage.removeItem(LIVE_KEY); } catch (e) { }
+  }
 
   /* ============================== PHOTOS ================================
      Listings imported from Property Finder store a bare photo uuid; the CDN
@@ -1604,7 +1679,7 @@ const DARAK = (function () {
     hydrateIcons();
     renderPhotos();
     initChrome();
-    if (typeof pageInit === 'function') pageInit();
+    loadLive(() => { if (typeof pageInit === 'function') pageInit(); });
     document.addEventListener('darak:lang', () => {
       hydrateIcons();
       renderPhotos();          // the alt text is translated too
@@ -1714,7 +1789,7 @@ const DARAK = (function () {
     statusOf, isOpen, tierBadge, statusBadge, today,
     renderPhotos,
     stageLabel, stageNote, stageTone,
-    unitTitle, builtTitle, fairPrice, isDeal, listedText, arDays,
+    unitTitle, builtTitle, fairPrice, isDeal, listedText, arDays, forgetLive,
     PHOTO_SIZE, PLACEHOLDER,
     countIf, priceBounds, areaBounds, BEDS_PLUS, fillSelect, toast,
     params, setParams, boot, initChrome, fillChrome
