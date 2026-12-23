@@ -575,7 +575,7 @@ window.DARAK_ACCOUNT = (function () {
       if (!bossField) return;
       const P = window.DARAK_PEOPLE;
       const chosen = P && peopleSel && P.byId(peopleSel.value);
-      const boss = !!(chosen && chosen.role && chosen.role !== 'agent');
+      const boss = !!(chosen && (chosen.boss || (chosen.role && chosen.role !== 'agent')));
       bossField.hidden = !boss;
       Array.prototype.forEach.call(bossField.querySelectorAll('input'),
         function (i) { i.disabled = !boss; if (!boss) i.value = ''; });
@@ -747,6 +747,9 @@ window.DARAK_ACCOUNT = (function () {
     });
 
     paint();
+    /* The names the database has now: somebody added this morning is here,
+       somebody who left is not. */
+    if (window.DARAK_PEOPLE && DARAK_PEOPLE.refresh) DARAK_PEOPLE.refresh().then(function (ok) { if (ok) paint(); });
     document.addEventListener('darak:lang', paint);
   }
 

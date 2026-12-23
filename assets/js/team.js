@@ -6,20 +6,22 @@
    the search and the footer. This file is the other one: its own menu, its
    own home, its own phone bar, and no customer furniture at all.
 
-   staff.html, inventory.html and owner.html all carry <body class="ws team"
-   data-team="desk|inventory|owner"> and an empty #tshell. This draws the
+   staff.html, inventory.html, owner.html and call.html all carry <body
+   class="ws team" data-team="desk|inventory|owner|call"> and an empty #tshell. This draws the
    shell into it, once, before ui.js boots -- so the language switch and the
    icons treat it like any other part of the page.
 
    Also here: the search that finds a client, a unit or a page (Ctrl+K), the
-   week calendar, the office notices, and the tools page. The day itself --
+   office notices, the tools page, and the once-a-minute question to the
+   database: is anybody calling, is an appointment near, did a client answer.
+   Appointments are calendar.js, the people are crew.js, and the day itself --
    what is done, what is open, who came -- is day.js.
    ========================================================================== */
 window.DARAK_TEAM = (function () {
   'use strict';
   const C = window.DARAK_CLOUD, A = window.DARAK_ACCOUNT;
   const PAGE = document.body.getAttribute('data-team');
-  if (!PAGE) return { on: false, go: function () {}, count: function () {} };
+  if (!PAGE) return { on: false, go: function () {}, count: function () {}, onShow: function () {} };
 
   const $ = function (s, r) { return (r || document).querySelector(s); };
   const $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
@@ -30,23 +32,24 @@ window.DARAK_TEAM = (function () {
   function nm(p) { return p ? T(p.ar || p.name_ar || p.en, p.en || p.name_en || p.ar) || '' : ''; }
   function latin(s) { return String(s || '').replace(/[٠-٩]/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(c); }); }
 
-  const S = { me: null, notices: null, tab: '', hooks: {}, week: 0, calScope: '', leads: null };
+  const S = { me: null, notices: null, tab: '', hooks: {}, leads: null, pulse: null, pulsed: 0 };
 
   /* ------------------------------------------------------------------ menu */
   const MENU = [
     ['شغلي', 'My work', [
       ['today', 'home', 'الرئيسية', 'Home'],
-      ['jobs', 'checkcircle', 'الشغل', 'Jobs'],
+      ['jobs', 'checkcircle', 'المهام', 'Tasks'],
       ['clients', 'users', 'العملاء', 'Clients'],
-      ['calendar', 'calendar', 'المواعيد', 'Calendar']]],
+      ['calendar', 'calendar', 'المواعيد', 'Appointments']]],
     ['الوحدات', 'Units', [
       ['inventory', 'building', 'المخزون', 'Inventory'],
       ['requests', 'key', 'وحدات الملاك', "Owners' units"],
       ['units', 'sparkle', 'جودة الإعلانات', 'Advert quality']]],
     ['المكتب', 'The office', [
-      ['notices', 'bell', 'لوحة المكتب', 'Notices'],
       ['team', 'user', 'الفريق', 'The team'],
-      ['tools', 'calculator', 'أدوات', 'Tools'],
+      ['call', 'video', 'مكالمة فيديو', 'Video call'],
+      ['notices', 'bell', 'تنبيهات الفريق', 'Team notices'],
+      ['tools', 'calculator', 'أدوات بتساعدك', 'Handy tools'],
       ['me', 'clock', 'سجلي', 'My record']]],
     ['الإدارة', 'Management', [
       ['owner', 'shield', 'صفحة المالك', "Owner's page"],
@@ -54,8 +57,23 @@ window.DARAK_TEAM = (function () {
   ];
   const ITEM = {};
   MENU.forEach(function (g) { g[2].forEach(function (i) { ITEM[i[0]] = i; }); });
-  function hrefOf(k) { return k === 'inventory' ? 'inventory.html' : k === 'owner' ? 'owner.html' : 'staff.html#' + k; }
-  function isDesk(k) { return !!ITEM[k] && k !== 'inventory' && k !== 'owner'; }
+  const OUT = { inventory: 'inventory.html', owner: 'owner.html', call: 'call.html' };
+  function hrefOf(k) { return OUT[k] || 'staff.html#' + k; }
+  function isDesk(k) { return !!ITEM[k] && !OUT[k]; }
+  /* The last group is the owner's, and only the owner's. */
+  const BOSSY = {};
+  MENU[3][2].forEach(function (i) { BOSSY[i[0]] = 1; });
+
+  /* One line on top of every page: what it is for, in plain words. */
+  const HELP = {
+    jobs: ['المهمة حاجة محتاجة تتعمل: تصوير شقة، نشر إعلان، مكالمة مالك. كل مهمة ليها اسم واحد، فمفيش اتنين بيعملوا نفس الشغل.', 'A task is something that needs doing: photograph a flat, publish an advert, call an owner. Each task has one name on it, so two people never do the same work.'],
+    clients: ['كل حد اتصل أو كتب من الموقع ليه كارت هنا. العمود هو وصل لفين: امسك الكارت واسحبه للعمود اللي بعده لما يتقدّم.', 'Everybody who called or wrote has a card here. The column is how far they have got: hold a card and drag it to the next column as they move on.'],
+    requests: ['ملاك ملوا بيانات وحداتهم على الموقع وعايزين دارك تعرضها. كلّم المالك الأول، وبعدين اقبل أو ارفض.', 'Owners who filled in their unit on the site and want Darak to list it. Talk to the owner first, then accept or decline.'],
+    notices: ['هنا الإدارة بتكتب الحاجة اللي لازم الفريق كله يعرفها: اجتماع، إجازة، سعر اتغيّر. بتفضل ظاهرة لكل واحد على الرئيسية لحد ما يدوس «قريتها»، والإدارة بتشوف مين لسه مقراش.', 'Where management writes what the whole team must know: a meeting, a holiday, a price change. It stays on each person\'s Home until they press "I have read it", and management sees who has not.'],
+    tools: ['حاجات تستخدمها وإنت بتكلّم العميل. مفيش حاجة بتتسجل هنا: احسب أو انسخ وخلاص.', 'Things to use while you talk to a client. Nothing is recorded here: work it out, or copy it, and go.'],
+    me: ['اللي إنت خلّصته يوم بيوم. بيتكتب لوحده، ومش محتاج تملا حاجة.', 'What you finished, day by day. It writes itself; there is nothing to fill in.'],
+    numbers: ['أرقام الإعلانات والموقع. الصفحة دي ظاهرة ليك إنت بس.', 'Advert and site numbers. Only you see this page.']
+  };
 
   /* Static Arabic with data-en, exactly like the HTML pages, so i18n.js
      swaps it without this file having to listen. */
@@ -73,8 +91,8 @@ window.DARAK_TEAM = (function () {
         g[2].map(function (i) { return link(i, 'tnav__i'); }).join('') + '</div>';
     }).join('');
     const call = PAGE === 'desk'
-      ? '<button class="btn btn--sm ttop__call" type="button" id="ws-new"><i data-icon="phone"></i>' + span('حد اتصل', 'Someone called') + '</button>'
-      : '<a class="btn btn--sm ttop__call" href="staff.html#call"><i data-icon="phone"></i>' + span('حد اتصل', 'Someone called') + '</a>';
+      ? '<button class="btn btn--sm ttop__call" type="button" id="ws-new"><i data-icon="plus"></i>' + span('عميل جديد', 'New client') + '</button>'
+      : '<a class="btn btn--sm ttop__call" href="staff.html#newclient"><i data-icon="plus"></i>' + span('عميل جديد', 'New client') + '</a>';
     host.innerHTML =
       '<aside class="tside" aria-label="قائمة الفريق">' +
         '<a class="tbrand" href="staff.html#today"><img src="assets/img/logo-mark.webp" alt="دارك" width="44" height="47"><span><b data-en="Darak">دارك</b><small data-en="Team version">نسخة الفريق</small></span></a>' +
@@ -90,12 +108,13 @@ window.DARAK_TEAM = (function () {
         '<h1 class="ttop__t" data-ttitle></h1>' +
         '<button class="tfind" type="button" data-palette><i data-icon="search"></i>' + span('عميل، وحدة، أو صفحة', 'A client, a unit or a page') + '<kbd>Ctrl K</kbd></button>' +
         call +
-        '<a class="tbell" href="staff.html#notices"><i data-icon="bell"></i><b class="tn" data-dcount="notices" hidden></b><span class="sr-only" data-en="Notices">لوحة المكتب</span></a>' +
+        '<a class="tbell" href="staff.html#notices"><i data-icon="bell"></i><b class="tn" data-dcount="notices" hidden></b><span class="sr-only" data-en="Team notices">تنبيهات الفريق</span></a>' +
         '<div class="langswitch" role="group" aria-label="Language"><button type="button" data-lang-btn="ar" aria-pressed="true">عربي</button><button type="button" data-lang-btn="en" aria-pressed="false">EN</button></div>' +
         '<a class="ttop__cust" href="index.html"><i data-icon="eye"></i>' + span('نسخة العميل', 'Customer version') + '</a>' +
       '</header>' +
+      '<div class="tlive" id="tlive" role="status" hidden></div>' +
       '<nav class="tbar" aria-label="الأقسام">' +
-        link(ITEM.today, 'tbar__i') + link(ITEM.jobs, 'tbar__i') +
+        link(ITEM.today, 'tbar__i') + link(ITEM.calendar, 'tbar__i') +
         '<button type="button" class="tbar__i tbar__plus" data-tplus aria-expanded="false"><i data-icon="plus"></i>' + span('جديد', 'New') + '</button>' +
         link(ITEM.clients, 'tbar__i') +
         '<button type="button" class="tbar__i" data-tmore aria-expanded="false"><i data-icon="menu"></i>' + span('المزيد', 'More') + '</button>' +
@@ -113,7 +132,7 @@ window.DARAK_TEAM = (function () {
     if (what === 'plus') {
       box.innerHTML = '<div class="tsheet__in" role="dialog" aria-modal="true" aria-label="' + esc(T('جديد', 'New')) + '"><h2>' + esc(T('هتسجّل إيه؟', 'What are you adding?')) + '</h2>' + quick('tsheet__q') + '</div>';
     } else {
-      const skip = { today: 1, jobs: 1, clients: 1 };
+      const skip = { today: 1, calendar: 1, clients: 1 };
       box.innerHTML = '<div class="tsheet__in" role="dialog" aria-modal="true" aria-label="' + esc(T('المزيد', 'More')) + '">' +
         MENU.map(function (g, n) {
           const list = g[2].filter(function (i) { return !skip[i[0]]; });
@@ -140,13 +159,15 @@ window.DARAK_TEAM = (function () {
     document.body.classList.remove('ws-locked');
     $$('[data-tplus], [data-tmore]').forEach(function (b) { b.setAttribute('aria-expanded', 'false'); });
   }
-  /* The four things that get written down all day. */
+  /* The things that get written down all day. */
   function quick(cls) {
     return '<div class="' + cls + '">' + [
-      ['call', 'phone', 'حد اتصل', 'Someone called', 'سجّل العميل وهو على الخط', 'Record the client while they are on the line'],
-      ['unit', 'building', 'وحدة جديدة', 'A new unit', 'تتسجل في المخزون', 'Goes into the inventory'],
-      ['job', 'checkcircle', 'شغلانة', 'A job', 'لنفسك أو لزميل', 'For you or a colleague'],
-      ['notice', 'bell', 'كلمة للفريق', 'A word to the team', 'بيعلّم مين قراها', 'Shows who has read it']
+      ['client', 'user', 'عميل جديد', 'New client', 'حد اتصل أو جه المكتب', 'Someone called or walked in'],
+      ['event', 'calendar', 'معاد جديد', 'New appointment', 'مقابلة، معاينة، أو مكالمة', 'A meeting, a viewing or a call'],
+      ['unit', 'building', 'وحدة جديدة', 'New unit', 'مالك عايز يبيع أو يأجر', 'An owner wants to sell or rent'],
+      ['job', 'checkcircle', 'مهمة جديدة', 'New task', 'حاجة محتاجة تتعمل', 'Something that needs doing'],
+      ['video', 'video', 'مكالمة فيديو', 'Video call', 'مع الفريق أو مع عميل', 'With the team or a client'],
+      ['notice', 'bell', 'تنبيه للفريق', 'Tell the team', 'وتشوف مين قراه', 'And see who has read it']
     ].filter(function (q) { return q[0] !== 'notice' || (S.notices && S.notices.may); }).map(function (q) {
       return '<button type="button" data-tq="' + q[0] + '">' + icon(q[1]) + '<b>' + esc(T(q[2], q[3])) + '</b><small>' + esc(T(q[4], q[5])) + '</small></button>';
     }).join('') + '</div>';
@@ -154,9 +175,17 @@ window.DARAK_TEAM = (function () {
   function doQuick(k) {
     closeSheet();
     if (k === 'unit') { location.href = 'inventory.html#new'; if (PAGE === 'inventory') location.hash = '#new'; return; }
-    if (PAGE !== 'desk') { location.href = 'staff.html#' + ({ call: 'call', job: 'newjob', notice: 'newnotice' })[k]; return; }
-    if (k === 'call') { const b = $('#ws-new'); if (b) b.click(); return; }
-    if (k === 'job') { go('jobs'); setTimeout(function () { const b = $('[data-jadd]'); if (b && !$('[data-jnew]')) b.click(); }, 60); return; }
+    if (k === 'video') { location.href = 'call.html'; return; }
+    if (PAGE !== 'desk') { location.href = 'staff.html#new' + k; return; }
+    if (k === 'client') { const b = $('#ws-new'); if (b) b.click(); return; }
+    if (k === 'event') { DARAK_CAL.form({}); return; }
+    if (k === 'job') {
+      go('jobs');
+      /* Coming from another page the list is still loading: wait for its button. */
+      let n = 0;
+      const t = setInterval(function () { const b = $('[data-jadd]'); if (b) { clearInterval(t); if (!$('[data-jnew]')) b.click(); } else if (++n > 50) clearInterval(t); }, 120);
+      return;
+    }
     go('notices'); S.writing = true; drawNotices();
     const t = $('#t-notices [name="title"]'); if (t) t.focus();
   }
@@ -172,17 +201,24 @@ window.DARAK_TEAM = (function () {
     });
   }
   function show(k) {
+    if (BOSSY[k] && !boss()) k = 'today';
     if (!isDesk(k) || !$('[data-dtabpane="' + k + '"]')) k = 'today';
     const changed = S.tab !== k;
     S.tab = k;
     $$('.dtabpane').forEach(function (p) { p.hidden = p.dataset.dtabpane !== k; });
     title(k);
-    if (k === 'calendar') drawCal();
+    help(k);
     if (k === 'notices') drawNotices();
     if (k === 'tools') drawTools();
     (S.hooks[k] || []).forEach(function (f) { f(); });
     if (changed) window.scrollTo(0, 0);
     DARAK.hydrateIcons();
+  }
+  function help(k) {
+    const p = $('#t-help'), h = HELP[k];
+    if (!p) return;
+    p.hidden = !h;
+    p.textContent = h ? T(h[0], h[1]) : '';
   }
   /** Open a section from code. On another page this is a real navigation. */
   function go(k) {
@@ -197,10 +233,17 @@ window.DARAK_TEAM = (function () {
     const h = (location.hash || '').slice(1);
     if (/^lead=/.test(h)) return show('clients');
     if (/^job=/.test(h)) return show('jobs');
-    if (h === 'call' || h === 'newjob' || h === 'newnotice') {
-      show('today');
-      history.replaceState(null, '', location.pathname + location.search + '#today');
-      setTimeout(function () { doQuick(h === 'call' ? 'call' : h === 'newjob' ? 'job' : 'notice'); }, 400);
+    if (/^event=\d+$/.test(h)) {
+      show('calendar');
+      history.replaceState(null, '', location.pathname + location.search + '#calendar');
+      setTimeout(function () { if (window.DARAK_CAL) DARAK_CAL.show(h.slice(6)); }, 60);
+      return;
+    }
+    const mk = /^new(client|event|job|notice)$/.exec(h);
+    if (mk) {
+      show(mk[1] === 'event' ? 'calendar' : 'today');
+      history.replaceState(null, '', location.pathname + location.search + '#' + S.tab);
+      setTimeout(function () { doQuick(mk[1]); }, 400);
       return;
     }
     show(h || 'today');
@@ -220,14 +263,18 @@ window.DARAK_TEAM = (function () {
 
   /* ------------------------------------------------------------- who I am */
   const ROLE = { owner: ['صاحب المكتب', 'Owner'], manager: ['مدير', 'Manager'], lead: ['قائد فريق', 'Team lead'], agent: ['مستشار', 'Consultant'] };
-  function boss() { return !!(S.me && (S.me.role === 'owner' || (S.me.may && S.me.may.see_all))); }
+  function me() { return S.me || (A && A.who && A.who()) || null; }
+  /* The owner. Nobody else: not a manager, not somebody who may see everybody. */
+  function boss() { const w = me(); return !!(w && w.role === 'owner'); }
+  /* Whose calendar and clients may be looked at: that one can be given. */
+  function sees() { return boss() || !!(S.me && S.me.may && S.me.may.see_all); }
   function drawMe() {
-    const w = S.me || (A && A.who && A.who()) || null;
+    const w = me();
     const name = w ? nm(w) : '';
     $$('[data-tname]').forEach(function (e) { e.textContent = name; });
     $$('[data-tface]').forEach(function (e) { e.textContent = name.trim().charAt(0) || '؟'; });
     $$('[data-trole]').forEach(function (e) { const r = w && ROLE[w.role]; e.textContent = r ? T(r[0], r[1]) : ''; });
-    $$('[data-boss]').forEach(function (e) { e.hidden = !(S.me ? boss() : w && (w.role === 'owner' || w.role === 'manager')); });
+    $$('[data-boss]').forEach(function (e) { e.hidden = !boss(); });
   }
   function signedIn() { return !!(A && A.role && A.role() === A.STAFF); }
   function state() {
@@ -243,8 +290,72 @@ window.DARAK_TEAM = (function () {
     try { const all = JSON.parse(sessionStorage.getItem('darak.counts') || '{}'); Object.keys(all).forEach(function (k) { count(k, all[k]); }); } catch (e) { }
     if (S.asked || !(C && C.atDesk && C.atDesk())) return;
     S.asked = true;
-    C.deskMe().then(function (r) { if (r && r.ok) { S.me = r; drawMe(); if (S.tab === 'tools') drawTools(); } });
+    C.deskMe().then(function (r) { if (r && r.ok) { S.me = r; drawMe(); if (S.tab === 'tools') drawTools(); if (BOSSY[S.tab] && !boss()) show('today'); if (window.DARAK_CAL) DARAK_CAL.draw(); } });
     loadNotices();
+    pulse();
+  }
+
+  /* ---------------------------------------------------------- the minute
+
+     Once a minute while somebody is looking at the page: who is calling,
+     which appointment is close, what a client answered. It is also what
+     tells the team page who has the site open right now.                */
+  function pulse() {
+    if (!signedIn() || !C || !C.deskPulse || !C.atDesk()) return Promise.resolve();
+    S.pulsed = Date.now();
+    return C.deskPulse().then(function (r) {
+      if (!r || !r.ok) return;
+      S.pulse = r;
+      count('team', r.asks);
+      count('calendar', r.events.filter(function (e) { return new Date(e.at) > Date.now() - 36e5 && new Date(e.at) < Date.now() + 12 * 36e5; }).length);
+      if (window.DARAK_CAL) DARAK_CAL.home(r.events);
+      live();
+    });
+  }
+  function shut() { try { return JSON.parse(localStorage.getItem('darak.live.shut') || '[]'); } catch (e) { return []; } }
+  function clock(t) { return new Date(t).toLocaleTimeString(ar() ? 'ar-EG-u-nu-latn' : 'en-GB', { timeZone: 'Africa/Cairo', hour: 'numeric', minute: '2-digit' }); }
+  function live() {
+    const host = $('#tlive'), P = S.pulse;
+    if (!host || !P) return;
+    const off = shut(), L = [], now = Date.now(), mine = (me() || {}).person;
+    P.calls.forEach(function (c) {
+      const inside = c.in || [];
+      if (!inside.length || (PAGE === 'call' && inside.some(function (p) { return p.person === mine; }))) return;
+      L.push(['c' + c.id, 'video', T('مكالمة فيديو شغالة دلوقتي', 'A video call is on now') + (c.title ? ': ' + c.title : ''), T('جواها ', 'In it: ') + inside.map(nm).join(T('، ', ', ')), 'call.html#c=' + c.id, T('ادخل', 'Join')]);
+    });
+    P.events.forEach(function (e) {
+      const at = new Date(e.at).getTime(), min = Math.round((at - now) / 6e4);
+      if (!e.seen_at && e.by && e.by.person !== mine) L.push(['n' + e.id, 'calendar', T('معاد جديد ليك من ', 'A new appointment for you from ') + nm(e.by) + ': ' + e.title, when(e.at), 'staff.html#event=' + e.id, T('افتحه', 'Open')]);
+      else if (e.timed && min <= 60 && min > -15) L.push(['s' + e.id + e.at, 'clock', e.title, min > 0 ? T('كمان ', 'In ') + min + T(' دقيقة، الساعة ', ' minutes, at ') + clock(e.at) : T('معاده دلوقتي', 'It is now'), 'staff.html#event=' + e.id, T('افتحه', 'Open')]);
+      if (e.timed && min <= 30 && min > 0) buzz(e, min);
+    });
+    P.said.forEach(function (x) {
+      L.push(['a' + x.id + x.said_at, x.answer === 'yes' ? 'checkcircle' : 'clock', (x.name || T('العميل', 'The client')) + (x.answer === 'yes' ? T(' أكّد المعاد', ' confirmed') : T(' عايز معاد تاني', ' wants another time')) + (x.note ? ': ' + x.note : ''), x.title + ' · ' + when(x.at), 'staff.html#event=' + x.id, T('افتحه', 'Open')]);
+    });
+    const list = L.filter(function (x) { return off.indexOf(x[0]) < 0; }).slice(0, 3);
+    host.hidden = !list.length;
+    const html = list.map(function (x) {
+      return '<div class="tlive__i">' + icon(x[1]) + '<div><b>' + esc(x[2]) + '</b><small>' + esc(x[3]) + '</small></div><a class="ibtn ibtn--go" href="' + esc(x[4]) + '" data-lshut="' + (x[0].charAt(0) === 'c' ? '' : esc(x[0])) + '">' + esc(x[5]) + '</a>' +
+        '<button type="button" class="tlive__x" data-lclose="' + esc(x[0]) + '" aria-label="' + esc(T('شيل التنبيه', 'Dismiss')) + '">' + icon('close') + '</button></div>';
+    }).join('');
+    if (host.dataset.was !== html) { host.dataset.was = html; host.innerHTML = html; }
+  }
+  function hideLive(k) {
+    if (!k) return;
+    const off = shut().concat(k).slice(-60);
+    try { localStorage.setItem('darak.live.shut', JSON.stringify(off)); } catch (e) { }
+    live();
+  }
+  /* A notification from the browser itself, if this person allowed it.
+     The page has to be open somewhere; the phone's own alarm does not. */
+  function buzz(e, min) {
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+    const k = 'darak.buzz.' + e.id + '.' + e.at;
+    try { if (localStorage.getItem(k)) return; localStorage.setItem(k, '1'); } catch (x) { return; }
+    try {
+      const n = new Notification(T('معاد كمان ', 'Appointment in ') + min + T(' دقيقة', ' minutes'), { body: e.title + (e.who_name ? '\n' + e.who_name : ''), icon: 'assets/img/favicon.png', tag: 'darak-' + e.id });
+      n.onclick = function () { window.focus(); location.href = 'staff.html#event=' + e.id; n.close(); };
+    } catch (x) { /* phones refuse this; the strip on the page is still there */ }
   }
 
   /* ------------------------------------------------------- find everything */
@@ -320,57 +431,6 @@ window.DARAK_TEAM = (function () {
     location.href = 'staff.html#lead=' + h.k;
   }
 
-  /* -------------------------------------------------------------- calendar */
-  function drawCal() {
-    const host = $('#t-cal'), crm = window.DARAK_CRM;
-    if (!host) return;
-    if (!crm || !crm._s.loaded) { host.innerHTML = '<div class="skel"><span></span><span></span><span></span></div>'; return; }
-    const cal = crm.cal, today = cal.day(new Date());
-    if (!S.calScope) S.calScope = boss() ? 'team' : 'mine';
-    /* the Egyptian week starts on Saturday */
-    const dow = new Date(today + 'T12:00:00Z').getUTCDay();
-    const start = cal.add(today, -((dow + 1) % 7) + S.week * 7);
-    const days = [0, 1, 2, 3, 4, 5, 6].map(function (n) { return cal.add(start, n); });
-    const items = cal.items(S.calScope).map(function (a) {
-      return { key: a.key, at: a.at, kind: a.kind, id: a.r.id, a: a.r.name || T('عميل', 'Client'), b: a.kind === 'visit' ? T('معاينة', 'Viewing') + (a.r.property_code ? ' #' + a.r.property_code : '') : (a.r.next_step || T('متابعة', 'Follow up')),
-        part: a.kind === 'visit' ? cal.part(a.r.visit_time) : '', free: !a.r.assigned_to, who: a.r.assigned_to || '', unit: a.kind === 'visit' ? a.r.property_code : '', state: a.r.visit_state };
-    });
-    const J = window.DARAK_JOBS && DARAK_JOBS.data && DARAK_JOBS.data();
-    if (J) J.jobs.forEach(function (j) {
-      if (j.status !== 'taken' || !j.due_at || (S.calScope === 'mine' && j.holder.person !== J.me)) return;
-      items.push({ key: cal.day(new Date(j.due_at)), at: new Date(j.due_at), kind: 'job', id: j.id, a: DARAK_JOBS.title(j), b: T('آخر معاد', 'Due'), who: nm(j.holder) });
-    });
-    items.sort(function (x, y) { return x.at - y.at; });
-    /* Two people taking two clients to the same flat inside the same hour. */
-    items.forEach(function (x) {
-      if (!x.unit) return;
-      x.clash = items.some(function (y) { return y !== x && y.unit === x.unit && y.key === x.key && Math.abs(y.at - x.at) < 36e5; });
-    });
-    const loc = ar() ? 'ar-EG-u-nu-latn' : 'en-GB';
-    const word = function (k, o) { return new Date(k + 'T12:00:00Z').toLocaleDateString(loc, Object.assign({ timeZone: 'UTC' }, o)); };
-    const inWeek = items.filter(function (i) { return i.key >= days[0] && i.key <= days[6]; });
-    host.innerHTML =
-      '<div class="ws-bar tcal__bar">' +
-        '<div class="seg"><button type="button" class="seg__b" data-week="-1" aria-label="' + esc(T('الأسبوع اللي فات', 'Last week')) + '">' + icon(ar() ? 'right' : 'left') + '</button>' +
-          '<button type="button" class="seg__b" data-week="0" aria-pressed="' + (S.week === 0) + '">' + esc(T('الأسبوع ده', 'This week')) + '</button>' +
-          '<button type="button" class="seg__b" data-week="1" aria-label="' + esc(T('الأسبوع الجاي', 'Next week')) + '">' + icon(ar() ? 'left' : 'right') + '</button></div>' +
-        '<b class="tcal__when">' + esc(word(days[0], { day: 'numeric', month: 'long' }) + ' – ' + word(days[6], { day: 'numeric', month: 'long' })) + '</b>' +
-        (boss() ? '<div class="seg"><button type="button" class="seg__b" data-calscope="mine" aria-pressed="' + (S.calScope === 'mine') + '">' + esc(T('بتوعي', 'Mine')) + '</button><button type="button" class="seg__b" data-calscope="team" aria-pressed="' + (S.calScope === 'team') + '">' + esc(T('الفريق كله', 'Whole team')) + '</button></div>' : '') +
-        '<span class="tcal__key"><i class="k-visit"></i>' + esc(T('معاينة', 'Viewing')) + '<i class="k-next"></i>' + esc(T('متابعة', 'Follow-up')) + '<i class="k-job"></i>' + esc(T('شغلانة', 'Job')) + '</span>' +
-      '</div>' +
-      '<div class="tcal">' + days.map(function (d) {
-        const list = inWeek.filter(function (i) { return i.key === d; });
-        return '<section class="tcal__d' + (d === today ? ' is-today' : '') + (d < today ? ' is-past' : '') + (list.length ? '' : ' is-empty') + '"><h2><span>' + esc(word(d, { weekday: 'long' })) + '</span><b>' + esc(word(d, { day: 'numeric' })) + '</b></h2>' +
-          (list.length ? list.map(function (i) {
-            return '<button type="button" class="tcal__i k-' + i.kind + (i.clash ? ' is-clash' : '') + '" data-cal="' + i.kind + '" data-id="' + esc(i.id) + '"><time>' + esc(i.part || cal.time(i.at)) + '</time><b>' + esc(i.a) + '</b><small>' + esc(i.b) + '</small>' +
-              (S.calScope === 'team' && i.who ? '<small>' + esc(i.who) + '</small>' : '') + (i.state === 'confirmed' ? '<small class="ok">' + esc(T('متأكدة', 'Confirmed')) + '</small>' : '') +
-              (i.free && i.kind !== 'job' ? '<em>' + esc(T('محدش مسكها', 'Nobody has it')) + '</em>' : '') +
-              (i.clash ? '<em>' + esc(T('نفس الوحدة في نفس الساعة', 'Same unit, same hour')) + '</em>' : '') + '</button>';
-          }).join('') : '<p>' + esc(T('فاضي', 'Free')) + '</p>') + '</section>';
-      }).join('') + '</div>' +
-      (inWeek.length ? '' : '<p class="wsempty">' + icon('calendar') + esc(T('مفيش مواعيد الأسبوع ده. أي معاينة أو متابعة تسجّلها لعميل هتظهر هنا لوحدها.', 'Nothing this week. Any viewing or follow-up you record for a client appears here by itself.')) + '</p>');
-  }
-
   /* --------------------------------------------------------------- notices */
   function loadNotices() {
     if (!C || !C.deskNotices) return;
@@ -392,17 +452,27 @@ window.DARAK_TEAM = (function () {
       (N.may ? '<details><summary>' + esc(T('قراها ', 'Read by ') + n.readers + T(' من ', ' of ') + Math.max(0, N.team - 1)) + '</summary><p>' + esc(n.missing && n.missing.length ? T('لسه مقراهاش: ', 'Not yet: ') + n.missing.map(nm).join(T('، ', ', ')) : T('الكل قراها', 'Everybody has read it')) + '</p></details>' +
         '<button type="button" class="linkish" data-ndrop="' + n.id + '">' + esc(T('شيلها', 'Take it down')) + '</button>' : '') + '</footer></article>';
   }
+  /* "I do not know what to write here": so here is what offices write. */
+  const NOTE = [
+    ['اجتماع', 'Meeting', 'اجتماع الفريق يوم __ الساعة __', 'Team meeting on __ at __', 'المكان: \nهنتكلم في: \nاللي مش هيقدر ييجي يبلّغ قبلها.', 'Where: \nAbout: \nIf you cannot come, say so before.'],
+    ['إجازة', 'Holiday', 'المكتب إجازة يوم __', 'The office is closed on __', 'هنرجع يوم: \nمين هيرد على العملاء في الإجازة: ', 'We are back on: \nWho answers clients meanwhile: '],
+    ['سعر اتغيّر', 'Price change', 'سعر الوحدة __ اتغيّر', 'The price of unit __ has changed', 'السعر الجديد: \nلو معاك عميل عليها بلّغه بالسعر الجديد.', 'The new price: \nIf you have a client on it, tell them.'],
+    ['وحدة راحت', 'A unit has gone', 'الوحدة __ مش متاحة خلاص', 'Unit __ is no longer available', 'محدش يعرضها تاني. لو معاك عميل عليها رشّحله بديل.', 'Do not offer it any more. If you have a client on it, suggest another.'],
+    ['مفتاح', 'A key', 'مفتاح الوحدة __ مع __', 'The key of unit __ is with __', 'لو محتاجه: ', 'If you need it: '],
+    ['تعليمات جديدة', 'New instructions', 'من النهارده: __', 'From today: __', '', '']
+  ];
   function drawNotices() {
     const host = $('#t-notices'), N = S.notices;
     if (!host) return;
     if (!N) { host.innerHTML = '<div class="skel"><span></span><span></span></div>'; return; }
     host.innerHTML = (N.may ? (S.writing
-      ? '<form class="panel tnew" data-nform><label class="field"><span>' + esc(T('العنوان', 'Title')) + '</span><input class="input" name="title" required minlength="3" maxlength="140"></label>' +
+      ? '<form class="panel tnew" data-nform><p class="panel__note">' + esc(T('اختار موضوع وكمّل الفراغات، أو اكتب من عندك.', 'Pick a subject and fill in the blanks, or write your own.')) + '</p><div class="chips2 chips2--tight">' + NOTE.map(function (x, i) { return '<button type="button" class="chip2" data-ntpl="' + i + '">' + esc(T(x[0], x[1])) + '</button>'; }).join('') + '</div>' +
+        '<label class="field"><span>' + esc(T('العنوان', 'Title')) + '</span><input class="input" name="title" required minlength="3" maxlength="140"></label>' +
         '<label class="field"><span>' + esc(T('التفاصيل (اختياري)', 'Details (optional)')) + '</span><textarea class="input" name="body" rows="4" maxlength="4000"></textarea></label>' +
         '<label class="check"><input type="checkbox" name="pinned"><span>' + esc(T('ثبّتها فوق', 'Keep it at the top')) + '</span></label>' +
         '<div class="ws-bar"><button class="btn btn--sm" type="submit">' + esc(T('ابعتها للفريق', 'Send to the team')) + '</button><button class="btn btn--sm btn--ghost" type="button" data-ncancel>' + esc(T('إلغاء', 'Cancel')) + '</button></div></form>'
-      : '<div class="ws-bar"><button type="button" class="btn btn--sm" data-nnew>' + icon('plus') + '<span>' + esc(T('كلمة للفريق', 'A word to the team')) + '</span></button></div>') : '') +
-      (N.rows.length ? N.rows.map(noticeCard).join('') : '<p class="wsempty">' + icon('bell') + esc(T('مفيش حاجة على اللوحة. لما الإدارة تكتب حاجة هتظهر هنا وعلى الرئيسية لحد ما تدوس «قريتها».', 'Nothing on the board. When management writes something it shows here and on Home until you press "I have read it".')) + '</p>');
+      : '<div class="ws-bar"><button type="button" class="btn btn--sm" data-nnew>' + icon('plus') + '<span>' + esc(T('اكتب تنبيه للفريق', 'Write to the team')) + '</span></button></div>') : '') +
+      (N.rows.length ? N.rows.map(noticeCard).join('') : '<p class="wsempty">' + icon('bell') + esc(N.may ? T('مفيش تنبيهات. مثال: «اجتماع الفريق السبت الساعة 11» أو «سعر الوحدة 1234 نزل».', 'No notices. For example: "Team meeting Saturday at 11" or "The price of unit 1234 is down".') : T('مفيش تنبيهات من الإدارة دلوقتي.', 'No notices from management right now.')) + '</p>');
   }
   /* On Home: only what this person has not read yet. */
   function drawBanner() {
@@ -441,18 +511,18 @@ window.DARAK_TEAM = (function () {
     const D = DARAK.data();
     host.innerHTML =
       '<section class="panel"><header class="panel__h"><h2>' + esc(T('السعر ده مناسب؟', 'Is this price right?')) + '</h2></header>' +
-        '<p class="panel__note">' + esc(T('قارن سعر المتر بالوحدات المعروضة عندنا من نفس النوع.', 'Compare the price per metre with the same kind of unit we have listed.')) + '</p>' +
+        '<p class="panel__note">' + esc(T('إمتى؟ مالك طلب سعر، أو عميل سأل «ده غالي؟». اكتب المساحة والسعر، والموقع يقارن بالوحدات المعروضة عندنا.', 'When? An owner names a price, or a client asks "is that a lot?". Type the area and the price; it is compared with what we have listed.')) + '</p>' +
         '<form class="tcalc" data-fair><label class="field"><span>' + esc(T('النوع', 'Type')) + '</span><select class="input" name="type">' + D.types.map(function (t) { return '<option value="' + esc(t.id) + '"' + (t.id === 'apartment' ? ' selected' : '') + '>' + esc(DARAK.typeLabel(t.id)) + '</option>'; }).join('') + '</select></label>' +
         '<label class="field"><span>' + esc(T('الغرض', 'Purpose')) + '</span><select class="input" name="purpose">' + D.purposes.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(I18N.pick(p)) + '</option>'; }).join('') + '</select></label>' +
         '<label class="field"><span>' + esc(T('المساحة (م²)', 'Area (m²)')) + '</span><input class="input" name="area" inputmode="numeric"></label>' +
         '<label class="field"><span>' + esc(T('السعر المطلوب (جنيه)', 'Asking price (EGP)')) + '</span><input class="input" name="price" inputmode="numeric"></label></form><p class="tcalc__o" data-fairout></p></section>' +
-      '<section class="panel"><header class="panel__h"><h2>' + esc(T('حاسبة القسط', 'Instalment calculator')) + '</h2></header>' +
+      '<section class="panel"><header class="panel__h"><h2>' + esc(T('حاسبة القسط', 'Instalment calculator')) + '</h2></header><p class="panel__note">' + esc(T('إمتى؟ عميل سأل «القسط هيبقى كام؟». الحساب من غير فوايد.', 'When? A client asks "what would I pay a month?". Worked out without interest.')) + '</p>' +
         '<form class="tcalc" data-inst><label class="field"><span>' + esc(T('السعر الكلي', 'Total price')) + '</span><input class="input" name="total" inputmode="numeric"></label>' +
         '<label class="field"><span>' + esc(T('المقدم %', 'Down payment %')) + '</span><input class="input" name="down" inputmode="numeric" value="10"></label>' +
         '<label class="field"><span>' + esc(T('عدد السنين', 'Years')) + '</span><input class="input" name="years" inputmode="numeric" value="7"></label></form><p class="tcalc__o" data-instout></p></section>' +
-      '<section class="panel tools__msg"><header class="panel__h"><h2>' + esc(T('رسايل جاهزة', 'Ready messages')) + '</h2></header><p class="panel__note">' + esc(T('انسخها وكمّل الفراغات __', 'Copy one and fill in the blanks __')) + '</p>' +
+      '<section class="panel tools__msg"><header class="panel__h"><h2>' + esc(T('رسايل جاهزة', 'Ready messages')) + '</h2></header><p class="panel__note">' + esc(T('إمتى؟ قبل ما تبعت لعميل أو مالك على واتساب. دوس على العنوان تقراها، انسخها، وكمّل الفراغات __', 'When? Before you message a client or an owner. Press the title to read it, copy it, fill in the blanks __')) + '</p>' +
         MSG.map(function (m, i) { return '<details class="tmsg"><summary><b>' + esc(T(m[0], m[1])) + '</b><button type="button" class="ibtn" data-copy="' + i + '">' + icon('copy') + '<span>' + esc(T('انسخ', 'Copy')) + '</span></button></summary><p>' + esc(T(m[2], m[3]).replace('{me}', me)) + '</p></details>'; }).join('') + '</section>' +
-      '<section class="panel tools__lists"><header class="panel__h"><h2>' + esc(T('قوايم متتنسيش', 'Checklists')) + '</h2></header>' + LISTS.map(function (l) {
+      '<section class="panel tools__lists"><header class="panel__h"><h2>' + esc(T('راجع قبل ما تنزل', 'Check before you go')) + '</h2></header><p class="panel__note">' + esc(T('إمتى؟ قبل المعاينة أو التوقيع، عشان متنساش حاجة. العلامات ليك إنت بس ومش بتتحفظ.', 'When? Before a viewing or a signature, so nothing is forgotten. The ticks are only for you and are not kept.')) + '</p>' + LISTS.map(function (l) {
         return '<details class="tmsg"><summary><b>' + esc(T(l[0], l[1])) + '</b></summary><ul>' + l[2].map(function (x) { return '<li><label class="check"><input type="checkbox"><span>' + esc(T(x[0], x[1])) + '</span></label></li>'; }).join('') + '</ul></details>';
       }).join('') + '</section>' +
       (boss() ? '<section class="panel"><header class="panel__h"><h2>' + esc(T('افحص الموقع', 'Check the site')) + '</h2></header><p class="panel__note">' + esc(T('كل صفحة باللغتين على الموبايل والكمبيوتر، وكل الفلاتر.', 'Every page in both languages on phone and laptop, and every filter.')) + '</p><div class="ws-bar"><a class="btn btn--sm btn--ghost" href="tests/site-check.html">' + esc(T('الموقع كله', 'The whole site')) + '</a><a class="btn btn--sm btn--ghost" href="tests/filter-check.html">' + esc(T('الفلاتر', 'The filters')) + '</a></div></section>' : '');
@@ -492,13 +562,13 @@ window.DARAK_TEAM = (function () {
       if (t.id === 'tsheet') { closeSheet(); return; }
       if (t.closest('[data-tout]')) { A.signOut(); location.href = 'staff.html'; return; }
       const q = t.closest('[data-tq]'); if (q) { doQuick(q.dataset.tq); return; }
-      const w = t.closest('[data-week]'); if (w) { const n = Number(w.dataset.week); S.week = n ? S.week + n : 0; drawCal(); return; }
-      const cs = t.closest('[data-calscope]'); if (cs) { S.calScope = cs.dataset.calscope; drawCal(); return; }
-      const ci = t.closest('[data-cal]'); if (ci) { if (ci.dataset.cal === 'job') { go('jobs'); DARAK_JOBS.show(ci.dataset.id); } else DARAK_CRM.open(ci.dataset.id); return; }
+      const lc = t.closest('[data-lclose]'); if (lc) { hideLive(lc.dataset.lclose); return; }
+      const ls = t.closest('[data-lshut]'); if (ls) { hideLive(ls.dataset.lshut); }
+      const nt = t.closest('[data-ntpl]'); if (nt) { const f = nt.closest('form'), x = NOTE[Number(nt.dataset.ntpl)]; f.elements.title.value = T(x[2], x[3]); f.elements.body.value = T(x[4], x[5]); f.elements.title.focus(); return; }
       if (t.closest('[data-nnew]')) { S.writing = true; drawNotices(); $('#t-notices [name="title"]').focus(); return; }
       if (t.closest('[data-ncancel]')) { S.writing = false; drawNotices(); return; }
       const r = t.closest('[data-nread]'); if (r) { r.disabled = true; C.deskNoticeDo('read', { id: Number(r.dataset.nread) }).then(function (x) { if (!x.ok) { r.disabled = false; DARAK.toast(T('مفيش نت. جرّب تاني.', 'No connection. Try again.')); } loadNotices(); }); return; }
-      const dr = t.closest('[data-ndrop]'); if (dr) { if (window.confirm(T('تشيلها من اللوحة؟', 'Take it off the board?'))) C.deskNoticeDo('drop', { id: Number(dr.dataset.ndrop) }).then(loadNotices); return; }
+      const dr = t.closest('[data-ndrop]'); if (dr) { if (window.confirm(T('تشيل التنبيه ده من عند الكل؟', 'Take this notice down for everybody?'))) C.deskNoticeDo('drop', { id: Number(dr.dataset.ndrop) }).then(loadNotices); return; }
       const cp = t.closest('[data-copy]');
       if (cp) {
         e.preventDefault();
@@ -526,11 +596,15 @@ window.DARAK_TEAM = (function () {
     }, true);
     if (PAGE === 'desk') window.addEventListener('hashchange', fromHash);
     document.addEventListener('darak:lang', function () {
-      closeSheet(); closePal(); state(); drawBanner();
+      closeSheet(); closePal(); state(); drawBanner(); live();
       const q = $('#t-quick'); if (q) q.innerHTML = quick('tq');
     });
     document.addEventListener('darak:account', state);
     setInterval(function () { if (!document.hidden && signedIn() && S.asked) loadNotices(); }, 180000);
+    /* Hidden: nobody is looking, so say nothing to the database, but still
+       check the list already here, because that is when a reminder matters. */
+    setInterval(function () { if (!signedIn() || !S.asked) return; if (document.hidden) live(); else pulse(); }, 60000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden && S.asked && Date.now() - S.pulsed > 30000) pulse(); });
   }
 
   shell();
@@ -542,6 +616,6 @@ window.DARAK_TEAM = (function () {
     const q = $('#t-quick'); if (q) q.innerHTML = quick('tq');
   });
 
-  return { on: true, page: PAGE, go: go, count: count, onShow: onShow, state: state, tab: function () { return S.tab; }, me: function () { return S.me; }, boss: boss,
-           cal: function () { if (S.tab === 'calendar') drawCal(); } };
+  return { on: true, page: PAGE, go: go, count: count, onShow: onShow, state: state, tab: function () { return S.tab; }, me: function () { return S.me; }, boss: boss, sees: sees, pulse: pulse,
+           cal: function () { if (window.DARAK_CAL) DARAK_CAL.draw(); } };
 })();

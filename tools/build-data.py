@@ -909,6 +909,7 @@ def write_sitemap(props):
         ("", "daily", "1.0"),
         ("properties.html", "daily", "0.9"),
         ("add-property.html", "monthly", "0.8"),
+        ("prices.html", "daily", "0.9"),
         ("contact.html", "monthly", "0.7"),
         ("about.html", "monthly", "0.6"),
     ]

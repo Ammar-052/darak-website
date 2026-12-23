@@ -37,6 +37,10 @@ darak-website/
 ├── owners.html           Owner area — your requests, where each one got to
 ├── staff.html            TEAM: home, jobs, clients, calendar, notices, tools
 ├── inventory.html        TEAM: every unit, with search, filters and editing
+├── call.html             TEAM: a video call, between colleagues or with a client
+├── join.html             The client's end of that call. Opened from a link, no sign-in
+├── visit.html            A client's appointment: yes, or another time. Opened from a link
+├── prices.html           What a square metre asks in every group, worked out live
 ├── owner.html            TEAM: the owner's page — numbers, everybody's day, rules
 ├── admin.html            The old file-based listing form (kept as a fallback)
 ├── 404.html              Not-found page
@@ -892,9 +896,10 @@ importantly, the rules about who may read them. Read the comments in that file
 once; they are the security model, and they are written to be read.
 
 Then run the numbered files in `supabase/` the same way, **in order**, from
-`0002` to `0016`. Each says at the top what it adds. The last four are the
+`0002` to `0017`. Each says at the top what it adds. The last four are the
 two versions: `0013` one job one person, `0014` the main-job question, `0015`
-the record nobody can edit, `0016` My space.
+the record nobody can edit, `0016` My space, `0017` the owner's control of
+the team, appointments and video calls.
 
 ### Step 3 — paste two values into `config.js`
 

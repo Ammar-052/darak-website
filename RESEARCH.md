@@ -241,6 +241,95 @@ described.
 A published design comparison recommended one product with a clear mode switch
 over two separate apps when some people use both sides. Our consultants do.
 
+## J. Egypt and the Gulf: how people here look for a home
+
+Read on 23 December 2026: Google's own suggestions for Egypt, the public
+pages of the companies below, and press reports. Nobody's account was used
+and no form was sent. A figure from the press is the press's figure.
+
+### What Egyptians type about Madinaty
+
+Google's suggestions are what many people really wrote. They fall into six
+groups, and each one now leads somewhere on the site.
+
+| What they write | What they want | On Darak now |
+|---|---|---|
+| "سعر المتر في مدينتي 2026 / b12 / اليوم"، "أسعار الشقق" | One honest number, per group | **New page: prices.html**, worked out live from the units on the site |
+| "B12"، "B8"، "بريفادو"، "نموذج f3" | People name the group and the model, not the street | The search understands all of them, and the named places |
+| "شقة لقطة"، "أرخص"، "بكام" | Is it a good price? | "لقطة" shows units asking less per metre than similar ones |
+| "استلام فوري"، "بدون مقدم"، "بالتقسيط"، "كاش" | How and when do I pay | Understood. "بدون مقدم" shows the units on a plan and says the down payment differs |
+| "غير مفروش / بدون فرش"، "إيجار جديد"، "إيجار يومي" | The kind of let | "غير مفروش" used to return furnished flats. Fixed. Daily lets are said openly not to exist here |
+| "عمولة السمسار كام"، "ضريبة التصرفات على مين"، "رسوم نقل ملكية"، "أبيع شقتي" | A question, not a unit | The search opens the page that answers it |
+
+"من المالك مباشرة" is one of the commonest endings. We are a broker, so the
+search says so instead of pretending.
+
+### Is there an Egyptian "land code"?
+
+Yes, on paper. Law 88 of 2025 gives every property one national number, a
+plate with a QR code and a card. We could not confirm when Madinaty's units
+get theirs. Until then the working code here is **group / building / unit**.
+Proposal: an optional box in the inventory for the national number, filled in
+as owners receive it.
+
+### Who sells, and how
+
+| Who | What they do well | What it means for Darak |
+|---|---|---|
+| Nawy (Egypt) | Buys time: valuation call for sellers, broker network (Partners), shares in a unit | We cannot match the money. We can match the answer in minutes, in one compound |
+| Bayut Egypt, Property Finder Egypt, Dubizzle | Search by sentence, commute time, payment plan on the card, "find a broker" | The sentence search and the plan are there |
+| realestate.gov.eg (state platform) | Compare units, instalment calculator, a QR check that the listing is real, "book a tour" | Compare, calculator and viewing request are there |
+| REMAX Egypt, The Address | Eight written steps for a buyer; "a reply within 24 hours" | Our promise is shorter: working hours, and the owner sees who was late |
+| Talaat Moustafa Group | Sells new units; its site offers owners no resale, transfer or letting help | **The gap.** Madinaty owners who want to sell or let have nobody official |
+| Allsopp & Allsopp, Provident, Espace (UAE) | Valuation visit, full letting management for 5 to 10% of the rent, a guide for landlords abroad, papers checked before publishing | The strongest ideas for us, below |
+| Property Finder UAE, Bayut UAE | Real sold prices, WhatsApp price alerts, a definition behind every badge | Our own completed deals can become a sold-price record |
+| Huspy (UAE) | Free photo and video shoot; every review names the consultant | Cheap to do in one compound |
+| Deal (Saudi Arabia) | "Ask for your home" and brokers answer; roles inside an office | "Search for me" is there; roles are there |
+
+Two forces in the 2026 reports: demand is moving to smaller and mid-sized
+units, and buyers trust what they can see built over what an advert says.
+
+### The 4.9 billion story
+
+We looked for the person said to have sold 4.9 billion pounds in a year and
+did **not** find them. The nearest match is a brokerage platform, Free
+Brokers, reported at 3.2 billion in 2025 with a target of 4 billion for 2026.
+A name or a link to the episode would settle it.
+
+### Ideas waiting for a decision (none of these is built)
+
+1. **Letting for owners who live abroad**: tenant, rent, repairs, a monthly
+   report. The UAE firms live on it, and nobody official does it in Madinaty.
+2. **Viewing by video** for Egyptians abroad. The call is built; it needs a
+   named person and hours.
+3. **Valuation visit within 24 hours**, and a **free photo shoot** for any
+   owner who lists with us.
+4. **Papers check before signing**, as a named service.
+5. **Our own sold prices**: what each unit closed at, shown without names.
+6. **The broker registration number** on the site. Law 21 of 2022 asks brokers
+   to register, to work by written contract and to avoid cash.
+7. **Madinaty's real transfer costs**, in pounds. The page for them exists;
+   the figures must come from the office.
+
+### Sources of this part
+
+https://home7.co/blog/tanazul-fees-breakdown ·
+https://m.akhbarelyom.com/news/newdetails/4742305/1/ ·
+https://www.savills.com/research_articles/255800/395511-0 ·
+https://www.bayut.eg/mybayut/en/q1-2026-property-market-check-in-what-actually-happened-2/ ·
+https://www.bayut.eg/mybayut/en/egypt-real-estate-market-2026-recap-trends-prices-sales-report/ ·
+https://enterpriseam.com/egypt/2025/08/14/evolving-consumer-preferences-are-creating-both-potential-for-growth-and-challenges-for-developers/ ·
+https://www.nawy.com/sell-my-property · https://realestate.gov.eg/en/buy ·
+https://www.remax.com.eg/ · https://talaatmoustafa.com/ ·
+https://www.allsoppandallsopp.com/dubai/landlords/property-management-services-dubai ·
+https://www.providentestate.com/property-services/property-management/ ·
+https://www.espace.ae/landlord ·
+https://www.propertyfinder.ae/en/transactions/buy/dubai ·
+https://www.bayut.com/property-market-analysis/tru-estimate/ ·
+https://huspy.com/ae/content/list-property ·
+https://dealapp.sa/ar/create_request_intro · https://www.propertyfinder.qa/en/find-agent ·
+https://boshamlan.com/agents
+
 ## What people complain about, and what it means for us
 
 Read from public reviews of the apps our own clients use.

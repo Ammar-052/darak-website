@@ -80,7 +80,14 @@
 
     sort = q.get('sort') || 'new';
     page = Math.max(1, parseInt(q.get('page') || '1', 10));
-    view = q.get('view') === 'list' ? 'list' : 'grid';
+    /* Cards or rows. This used to be ?view= too, the same name as the filter
+       for what a window looks out on -- so reloading a page in rows asked for
+       units with a view called "list" and found none. Old links still work. */
+    if (state.view) {
+      state.view = state.view.filter(v => v !== 'list');
+      if (!state.view.length) delete state.view;
+    }
+    view = (q.get('layout') || q.get('view')) === 'list' ? 'list' : 'grid';
   }
 
   function writeUrl(replace) {
@@ -93,7 +100,7 @@
     if (o.group === DEFAULT_GROUP) delete o.group;   // keep the common URL short
     if (sort !== 'new') o.sort = sort;
     if (page > 1) o.page = page;
-    if (view !== 'grid') o.view = view;
+    if (view !== 'grid') o.layout = view;
     DARAK.setParams(o, replace !== false);
   }
 

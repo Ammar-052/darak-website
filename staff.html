@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-23.1">
+<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-24.1">
 <title data-en="Team version | Darak">نسخة الفريق | دارك</title>
 <meta name="description" content="أدوات فريق دارك: إضافة الإعلانات، مراجعة الكتالوج، وتشغيل الاختبارات.">
 <link rel="canonical" href="https://darakmadinaty.com/staff.html">
@@ -89,6 +89,8 @@
       </div>
 
       <div id="staff-page" hidden>
+        <!-- team.js: one line saying what this page is for. -->
+        <p id="t-help" class="lede" hidden></p>
 
         <div class="dtabpane" data-dtabpane="jobs" hidden>
           <!-- jobs.js: one job, one person (supabase/0013). -->
@@ -105,6 +107,8 @@
           </header>
           <div id="t-banner" class="tbanner" hidden></div>
           <div id="t-quick"></div>
+          <!-- calendar.js: my appointments today and tomorrow. -->
+          <div id="home-events"></div>
           <div id="day-card"></div>
           <!-- jobs.js: the one thing this person should be doing. -->
           <div id="desk-next" class="nextup" hidden></div>
@@ -133,15 +137,25 @@
         </div>
 
         <div class="dtabpane" data-dtabpane="requests" hidden>
-          <h2 class="section__title" data-en="Owners offering their units">ملاك عايزين يعرضوا وحداتهم</h2>
-          <p class="u-small u-muted" data-en="Somebody with a flat filled in the form. Read it, talk to them in the thread, then say yes or no. The owner sees every word you write here on their own page."
-            >حد عنده شقة ملى الفورم. اقراه، كلّمه في المحادثة، وبعدين قول آه أو لأ. صاحب الوحدة بيشوف كل كلمة بتكتبها هنا في صفحته.</p>
+          <p class="u-small u-muted" data-en="The owner sees every word you write here on their own page."
+            >المالك بيشوف كل كلمة بتكتبها هنا في صفحته على الموقع.</p>
           <div id="staff-queue" data-must-fill></div>
         </div>
 
         <div class="dtabpane" data-dtabpane="units" hidden>
+        <!-- desk-ui.js: how the mark out of 100 is worked out, then the
+             adverts, worst first. -->
+        <div id="desk-quality" data-must-fill></div>
+
+        <h2 class="section__title u-mt3" data-en="Prices that look wrong, so the site hides them">أسعار شكلها غلط، والموقع مخبيها</h2>
+        <p class="u-muted u-small" data-en="A slipped zero, or a down payment typed as the full price. Check with the consultant, then correct it in the inventory and it shows again.">صفر زيادة، أو المقدم مكتوب مكان السعر. اتأكد من المسؤول وصحّحه من المخزون، فيرجع يظهر.</p>
+        <div id="staff-ask" data-must-fill></div>
+
+        <h2 class="section__title u-mt3" data-en="Is each paid advert earning its keep?">الإعلان المدفوع جايب نتيجة؟</h2>
+        <div id="desk-worth" data-must-fill></div>
+
         <h2 class="section__title u-mt3" data-en="Find a unit">ابحث عن وحدة</h2>
-        <p class="u-muted u-small" data-en="A buyer rings and reads out a code. Type it here — or an advert reference, or a consultant's name — and get back what it is, what it costs and whose it is.">يتّصل مشترٍ ويقرأ كوداً. اكتبه هنا — أو مرجع الإعلان، أو اسم المسؤول — لتعرف ما هي الوحدة وسعرها ومن المسؤول عنها.</p>
+        <p class="u-muted u-small" data-en="A buyer calls and reads out a code. Type it here to see what it is, its price and who is responsible for it.">مشتري اتصل وقال كود. اكتبه هنا تعرف الوحدة وسعرها ومين مسؤول عنها.</p>
         <label class="field field--find">
           <span class="sr-only" data-en="Unit code, reference or consultant">كود الوحدة أو المرجع أو المسؤول</span>
           <input class="input" type="search" id="staff-find" autocomplete="off"
@@ -149,27 +163,18 @@
                  placeholder="98007558" data-en-placeholder="98007558">
         </label>
         <div id="staff-find-out"></div>
-
-        <h2 class="section__title u-mt3" data-en="Is each paid advert earning its keep?">الإعلان المدفوع جايب نتيجة؟</h2>
-        <div id="desk-worth" data-must-fill></div>
-
-        <h2 class="section__title u-mt3" data-en="Adverts worth rewriting">إعلانات محتاجة إعادة كتابة</h2>
-        <p class="u-small u-muted" data-en="Scored on whether a buyer can get the point from short labelled facts rather than a paragraph: the fields filled in, the photographs, the title, and whether the description is readable on a phone."
-          >التقييم على إن المشتري يفهم من نقط قصيرة مش من فقرة: الخانات المتملية، الصور، العنوان، والوصف يتقرا على الموبايل ولا لأ.</p>
-        <div id="desk-quality" data-must-fill></div>
-
-        <h2 class="section__title u-mt3" data-en="Prices we are not publishing">أسعار لا ننشرها</h2>
-        <p class="u-muted u-small" data-en="A price that cannot be right is withheld rather than printed — a slipped zero, or a down payment sitting in the price field. Confirm each with the agent, then correct it in tools/build-data.py and re-run it.">السعر الذي لا يمكن أن يكون صحيحاً يُحجب بدل نشره — صفر زائد، أو مقدّم في خانة السعر. أكّد كلاً منها مع المسؤول، ثم صحّحها في tools/build-data.py وأعد تشغيله.</p>
-        <div id="staff-ask" data-must-fill></div>
         </div>
 
         <div class="dtabpane" data-dtabpane="team" hidden>
-        <!-- jobs.js: everybody, their main job, what they hold, and (for
-             whoever may see it) who is in right now. -->
+        <!-- crew.js: names and responsibilities for the team; hours, changes,
+             adding and removing for the owner. -->
         <div id="team-people"></div>
 
+        <!-- The owner's half: whose adverts are doing well. -->
+        <div data-boss hidden>
         <h2 class="section__title u-mt3" data-en="Adverts, person by person">إعلانات كل واحد</h2>
         <div id="desk-team" data-must-fill></div>
+        </div>
         </div>
 
         <div class="dtabpane" data-dtabpane="numbers" hidden>
@@ -199,23 +204,25 @@
 
 </main>
 
-<script src="assets/js/config.js?v=2026-12-23.1"></script>
-<script src="assets/js/i18n.js?v=2026-12-23.1"></script>
-<script src="assets/js/content.js?v=2026-12-23.1"></script>
-<script src="assets/js/data.js?v=2026-12-23.1"></script>
-<script src="assets/js/extras.js?v=2026-12-23.1"></script>
-<script src="assets/js/cloud.js?v=2026-12-23.1"></script>
-  <script src="assets/js/thread.js?v=2026-12-23.1"></script>
-<script src="assets/js/people.js?v=2026-12-23.1"></script>
-<script src="assets/js/account.js?v=2026-12-23.1"></script>
-<script src="assets/js/ui.js?v=2026-12-23.1"></script>
-<script src="assets/js/team.js?v=2026-12-23.1"></script>
-<script src="assets/js/day.js?v=2026-12-23.1"></script>
-<script src="assets/js/leads.js?v=2026-12-23.1"></script>
-<script src="assets/js/desk.js?v=2026-12-23.1"></script>
-<script src="assets/js/desk-ui.js?v=2026-12-23.1"></script>
-<script src="assets/js/jobs.js?v=2026-12-23.1"></script>
-<script src="assets/js/crm.js?v=2026-12-23.1"></script>
-<script src="assets/js/staff.js?v=2026-12-23.1"></script>
+<script src="assets/js/config.js?v=2026-12-24.1"></script>
+<script src="assets/js/i18n.js?v=2026-12-24.1"></script>
+<script src="assets/js/content.js?v=2026-12-24.1"></script>
+<script src="assets/js/data.js?v=2026-12-24.1"></script>
+<script src="assets/js/extras.js?v=2026-12-24.1"></script>
+<script src="assets/js/cloud.js?v=2026-12-24.1"></script>
+  <script src="assets/js/thread.js?v=2026-12-24.1"></script>
+<script src="assets/js/people.js?v=2026-12-24.1"></script>
+<script src="assets/js/account.js?v=2026-12-24.1"></script>
+<script src="assets/js/ui.js?v=2026-12-24.1"></script>
+<script src="assets/js/team.js?v=2026-12-24.1"></script>
+<script src="assets/js/calendar.js?v=2026-12-24.1"></script>
+<script src="assets/js/crew.js?v=2026-12-24.1"></script>
+<script src="assets/js/day.js?v=2026-12-24.1"></script>
+<script src="assets/js/leads.js?v=2026-12-24.1"></script>
+<script src="assets/js/desk.js?v=2026-12-24.1"></script>
+<script src="assets/js/desk-ui.js?v=2026-12-24.1"></script>
+<script src="assets/js/jobs.js?v=2026-12-24.1"></script>
+<script src="assets/js/crm.js?v=2026-12-24.1"></script>
+<script src="assets/js/staff.js?v=2026-12-24.1"></script>
 </body>
 </html>

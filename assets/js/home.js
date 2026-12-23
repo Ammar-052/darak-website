@@ -556,15 +556,22 @@
       if (!raw) { said.hidden = true; return null; }
       const r = DARAK_ASK.parse(raw);
       said.hidden = false;
-      if (r.empty) {
+      if (r.page && (r.page.first || r.empty)) {
+        said.className = 'smartbar__said';
+        said.innerHTML = DARAK.icon('check') + '<span>' + DARAK.esc(L('سنفتح: ', 'Opening: ')) + '<b>' + DARAK.esc(r.page.label) + '</b></span>';
+      } else if (r.empty) {
         said.className = 'smartbar__said smartbar__said--miss';
-        said.textContent = L('لم أفهم بعد. جرّب: شقة، فيلا، B12، 3 غرف، تحت 6 مليون، إيجار.',
+        said.textContent = (r.notes && r.notes[0]) || L('لم أفهم بعد. جرّب: شقة، فيلا، B12، 3 غرف، تحت 6 مليون، إيجار.',
                              'Not sure yet. Try: flat, villa, B12, 3 bedrooms, under 6 million, rent.');
       } else {
-        const bits = (r.known || []).concat((r.written || []).map(w => '\u201C' + w + '\u201D'));
+        const FIELD = { view: 'views', aspect: 'aspects', furnished: 'furnishings' };
+        const bits = (r.known || [])
+          .concat((r.recorded || []).map(x => DARAK.label(DARAK.data()[FIELD[x.field]], x.value) || x.value))
+          .concat((r.written || []).map(w => '\u201C' + w + '\u201D'));
         said.className = 'smartbar__said';
         said.innerHTML = DARAK.icon('check') + '<span>' + DARAK.esc(L('سنبحث عن: ', 'Searching for: ')) +
-          bits.map(b => '<b>' + DARAK.esc(b) + '</b>').join(' · ') + '</span>';
+          bits.map(b => '<b>' + DARAK.esc(b) + '</b>').join(' · ') +
+          (r.notes && r.notes.length ? '<small>' + DARAK.esc(r.notes[0]) + '</small>' : '') + '</span>';
       }
       return r;
     }
@@ -576,7 +583,9 @@
       if (!raw) return;                      // the list search handles it
       e.preventDefault();
       const r = understood();
+      if (r && r.page && (r.page.first || r.empty)) { location.href = DARAK_ASK.target(r); return; }
       if (!r || r.empty) { input.focus(); return; }
+      DARAK_ASK.target(r);                   // leaves its notes for the results page
       const f = Object.assign({}, r.f);
       /* Choices made in the lists under the bar count too, wherever the
          sentence did not say otherwise: "3 bedrooms" typed with B10 picked

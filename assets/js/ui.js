@@ -334,6 +334,10 @@ const DARAK = (function () {
     close:    '<path d="M18 6 6 18M6 6l12 12"/>',
     camera:   '<path d="M3 8a2 2 0 0 1 2-2h2.2l1.2-2h7.2l1.2 2H19a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><circle cx="12" cy="12.5" r="3.4"/>',
     expand:   '<path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/>',
+    video:    '<rect x="2" y="6" width="13" height="12" rx="2"/><path d="m15 11 7-4v10l-7-4Z"/>',
+    videooff: '<path d="M15 13v3a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2"/><path d="M9.5 6H13a2 2 0 0 1 2 2v3l7-4v10"/><path d="m2 2 20 20"/>',
+    micoff:   '<path d="M9 9v2a3 3 0 0 0 5 2.2M15 10V5a3 3 0 0 0-5.8-1"/><path d="M5 11a7 7 0 0 0 11 5.7M19 11a7 7 0 0 1-.6 2.8"/><path d="M12 18v4"/><path d="m2 2 20 20"/>',
+    screen:   '<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/><path d="m9 11 3-3 3 3M12 8v6"/>',
     chevron:  '<path d="m6 9 6 6 6-6"/>',
     home:     '<path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V10Z"/><path d="M9 22V12h6v10"/>',
     building: '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2"/>',
@@ -1349,7 +1353,7 @@ const DARAK = (function () {
     el.textContent = msg;
     el.setAttribute('data-show', 'true');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.setAttribute('data-show', 'false'), 2600);
+    toastTimer = setTimeout(() => el.setAttribute('data-show', 'false'), Math.max(2600, String(msg).length * 70));
   }
 
   /* ========================= URL PARAMETERS ============================= */

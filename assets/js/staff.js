@@ -118,8 +118,8 @@
           (p.agent ? '<span>' + DARAK.esc(p.agent) + '</span>' : '') +
         '</div>' +
         '<p class="askrow__w">' + (ar()
-          ? 'السعر المستورد لهذه الوحدة لم يجتز فحص السعر في tools/build-data.py. راجعه مع المسؤول، ثم صحّحه في PRICE_FIXES أو PRICE_UNKNOWN وأعد تشغيل المولّد.'
-          : 'The imported price for this unit did not pass the check in tools/build-data.py. Confirm it with the agent, then record it in PRICE_FIXES or PRICE_UNKNOWN and re-run the generator.') + '</p>' +
+          ? 'السعر المكتوب مش منطقي للمساحة والنوع، فالموقع بيقول «السعر عند التواصل». اتأكد من المسؤول وصحّحه من المخزون.'
+          : 'The price written does not make sense for the size and type, so the site says "price on request". Check with the consultant and correct it in the inventory.') + '</p>' +
       '</article>').join('') + '</div>';
   }
 

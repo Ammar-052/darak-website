@@ -31,6 +31,7 @@
     'property.html?code=131612737',
     'about.html',
     'contact.html',
+    'prices.html',
     'add-property.html',
     'owners.html',
     /* Empty for a visitor who has saved nothing, which is the state it is
@@ -58,6 +59,11 @@
        behind it are only ever drawn for one person, so the half everybody
        else can reach is the half that would rot unnoticed. */
     'owner.html',
+    /* The video call, from both ends, and the page a client opens from a
+       WhatsApp message. Without a link in the address each must say so. */
+    'call.html',
+    'join.html',
+    'visit.html',
     '404.html'
   ];
 
@@ -469,6 +475,10 @@
 
   async function run(base, report) {
     report.start();
+    /* This runs in the reader's own browser, so what it borrows it returns:
+       it used to leave them signed out and reading English. */
+    const KEEP = ['darak.role', 'darak_lang'], was = {};
+    KEEP.forEach(k => { try { was[k] = localStorage.getItem(k); } catch (e) { } });
     await checkLinks(base, report);
 
     for (const size of WIDTHS) {
@@ -483,6 +493,7 @@
              again below so the next page starts as a stranger. */
           const signedIn = page.indexOf('#signedin') >= 0;
           try {
+            localStorage.setItem('darak_lang', 'ar');
             if (signedIn) localStorage.setItem('darak.role', 'staff');
             else localStorage.removeItem('darak.role');
           } catch (e) { /* storage off: the page falls back to the gate */ }
@@ -516,6 +527,7 @@
         }
       }
     }
+    KEEP.forEach(k => { try { if (was[k] === null) localStorage.removeItem(k); else localStorage.setItem(k, was[k]); } catch (e) { } });
     report.done();
   }
 

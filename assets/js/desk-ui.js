@@ -471,39 +471,58 @@
   /* ======================================================================
      5. ADVERTS WRITTEN BADLY
   ====================================================================== */
+  /* Ammar: "it says the quality is bad, on what basis?" So the sum is on
+     the page, in the order the points are given (desk.js, quality()). */
+  const SUM = [
+    ['facts', 45, 'البيانات', 'The details', 'المساحة 8، الغرف 7، والحمامات والدور والتشطيب والفيو والاتجاه والفرش كل واحدة 5. ولو مفيش سعر بينقص 10.', 'Area 8, bedrooms 7, and 5 each for bathrooms, floor, finishing, view, direction and furnishing. No price costs 10.', 'المشتري بيفلتر بيها. الناقص بيختفي من بحثه.', 'Buyers filter by these. What is missing drops out of their search.'],
+    ['photos', 20, 'الصور', 'The photos', '8 صور أو أكتر = 20. من 5 لـ 7 = 15. 3 أو 4 = 8. أقل من كده = صفر.', '8 or more = 20. 5 to 7 = 15. 3 or 4 = 8. Fewer = 0.', 'أول حاجة بيبص عليها قبل ما يقرا.', 'The first thing they look at, before reading.'],
+    ['title', 20, 'العنوان', 'The title', 'من 4 لـ 16 كلمة = 20. أطول = 10. أقصر = 6. علامات مكررة زي !!! بتنقص 5.', '4 to 16 words = 20. Longer = 10. Shorter = 6. Repeated marks like !!! cost 5.', 'مثال كويس: شقة 120 متر، 3 غرف، دور تاني، فيو جاردن، B8.', 'A good one: 120 m\u00b2 flat, 3 bedrooms, second floor, garden view, B8.'],
+    ['text', 15, 'الوصف', 'The description', 'نقط قصيرة = 15. أقل من 15 كلمة = 8. فقرة أطول من 80 كلمة = 5. مفيش وصف = صفر.', 'Short points = 15. Under 15 words = 8. A paragraph over 80 words = 5. None = 0.', 'محدش بيقرا بلوك كلام على الموبايل.', 'Nobody reads a block of text on a phone.']
+  ];
+  let qMine = null, qShow = 12;
+  function myAgent() {
+    const w = window.DARAK_ACCOUNT && DARAK_ACCOUNT.who && DARAK_ACCOUNT.who();
+    const p = w && window.DARAK_PEOPLE && DARAK_PEOPLE.byId(w.person);
+    return (p && p.agent) || '';
+  }
   function renderQuality() {
     const all = (DARAK.data().properties || []).filter(DARAK.isOpen);
-    const scored = all.map(p => ({ p: p, q: DESK().quality(p) }))
+    const me = myAgent().trim().toLowerCase();
+    const isMine = p => me && String(p.agent || '').trim().toLowerCase() === me;
+    const mineN = all.filter(isMine).length;
+    if (qMine === null) qMine = mineN > 0 && !(window.DARAK_TEAM && DARAK_TEAM.boss && DARAK_TEAM.boss());
+    const scored = all.filter(p => !qMine || isMine(p)).map(p => ({ p: p, q: DESK().quality(p) }))
                       .sort((a, b) => a.q.score - b.q.score);
-
-    const bad = scored.filter(r => r.q.score < 65);
     const avg = scored.length
       ? Math.round(scored.reduce((s, r) => s + r.q.score, 0) / scored.length) : 0;
+    const band = [['good', 85, 101], ['ok', 65, 85], ['weak', 45, 65], ['bad', 0, 45]].map(b => {
+      const g = DESK().grade(b[1]);
+      return '<span class="qband"><i class="qpip qpip--' + b[0] + '">' + n(scored.filter(r => r.q.score >= b[1] && r.q.score < b[2]).length) + '</i>' +
+        esc(t(g.ar, g.en) + ' (' + (b[0] === 'bad' ? t('أقل من 45', 'under 45') : b[0] === 'good' ? t('85 أو أكتر', '85 or more') : b[1] + '–' + (b[2] - 1)) + ')') + '</span>';
+    }).join('');
 
-    const head = '<p class="u-small u-muted">' + esc(t(
-      'متوسط جودة الإعلانات المعروضة ' + n(avg) + ' من ١٠٠. ' + n(bad.length) +
-        ' إعلان تحت ٦٥ — دول اللي بيضيعوا مكالمات.',
-      'Average quality across units for sale is ' + n(avg) + ' out of 100. ' +
-        n(bad.length) + ' are under 65 — those are the ones losing calls.')) + '</p>';
+    const how = '<section class="panel qsum"><header class="panel__h"><h2>' + esc(t('الدرجة دي على أساس إيه؟', 'What is the mark based on?')) + '</h2></header>' +
+      '<p class="panel__note">' + esc(t('الموقع بيحسبها لوحده من الإعلان نفسه، من 100. مش رأي حد في الشقة ولا في المسؤول عنها. دي بتقيس الإعلان مكتوب كويس ولا لأ.',
+        'The site works it out from the advert itself, out of 100. It is nobody\'s opinion of the flat or of the consultant. It measures whether the advert is written well.')) + '</p><ul>' +
+      SUM.map(x => '<li><b class="qsum__n">' + x[1] + '</b><div><b>' + esc(t(x[2], x[3])) + '</b><p>' + esc(t(x[4], x[5])) + '</p><small>' + esc(t(x[6], x[7])) + '</small></div></li>').join('') + '</ul></section>';
 
-    if (!bad.length) return head + allWell(t('مفيش إعلان محتاج شغل.',
-                                             'Nothing needs rewriting.'));
+    const head = '<div class="ws-bar">' + (mineN ? '<div class="seg"><button type="button" class="seg__b" data-qmine="1" aria-pressed="' + qMine + '">' + esc(t('إعلاناتي ', 'Mine ')) + n(mineN) + '</button><button type="button" class="seg__b" data-qmine="0" aria-pressed="' + !qMine + '">' + esc(t('كل الإعلانات ', 'All ')) + n(all.length) + '</button></div>' : '') +
+      '<span class="qavg">' + esc(t('المتوسط ', 'Average ')) + '<b>' + n(avg) + '</b>' + esc(t(' من 100', ' of 100')) + '</span></div><div class="qbands">' + band + '</div>';
 
-    return head + '<div class="dfix">' + bad.slice(0, 25).map(function (r) {
+    const low = scored.filter(r => r.q.score < 85);
+    if (!low.length) return how + head + allWell(t('كل الإعلانات دي مكتوبة كويس.', 'All of these are written well.'));
+
+    return how + head + '<h2 class="section__title u-mt3">' + esc(t('ابدأ بدول: أقل درجة الأول', 'Start with these: lowest first')) + '</h2><div class="dfix">' + low.slice(0, qShow).map(function (r) {
       const g = DESK().grade(r.q.score);
       return '<div class="dfix__row">' +
-        '<a class="dfix__t" href="' + DARAK.propertyUrl(r.p) + '">' +
-          esc(DARAK.unitTitle(r.p)) + '</a>' +
+        '<a class="dfix__t" href="' + DARAK.propertyUrl(r.p) + '" target="_blank" rel="noopener">' + esc(DARAK.unitTitle(r.p)) + '</a>' +
         '<span class="qpip qpip--' + g.key + '">' + n(r.q.score) + '</span>' +
         '<span class="u-small u-muted dfix__who">' + esc(r.p.agent || '') + '</span>' +
-        '<ul class="dfix__list u-small">' +
-          r.q.faults.map(f => '<li>' + esc(f) + '</li>').join('') +
-        '</ul></div>';
-    }).join('') +
-    (bad.length > 25
-      ? '<p class="u-small u-muted">' + esc(t('و' + n(bad.length - 25) + ' غيرها.',
-          'and ' + n(bad.length - 25) + ' more.')) + '</p>'
-      : '') + '</div>';
+        '<p class="dfix__parts">' + SUM.map(x => '<span class="' + (r.q.parts[x[0]] >= x[1] ? 'ok' : r.q.parts[x[0]] <= x[1] / 2 ? 'bad' : '') + '">' + esc(t(x[2], x[3])) + ' <b>' + n(r.q.parts[x[0]]) + '/' + x[1] + '</b></span>').join('') + '</p>' +
+        '<ul class="dfix__list u-small">' + r.q.faults.map(f => '<li>' + esc(f) + '</li>').join('') + '</ul>' +
+        '<a class="ibtn ibtn--go dfix__go" href="inventory.html#unit=' + esc(r.p.code) + '">' + esc(t('افتحه وصلّحه', 'Open it and fix it')) + '</a></div>';
+    }).join('') + '</div>' +
+    (low.length > qShow ? '<button type="button" class="btn btn--sm btn--ghost" data-qmore>' + esc(t('وريني ', 'Show ') + Math.min(12, low.length - qShow) + t(' كمان (باقي ', ' more (') + (low.length - qShow) + t(')', ' left)')) + '</button>' : '');
   }
 
   /* ======================================================================
@@ -528,6 +547,14 @@
     /* Delegated from the panel, not bound to the buttons, because paint()
        throws the buttons away and builds new ones every time the view
        counts land or the language changes. */
+    const ql = $('#desk-quality');
+    if (ql) ql.addEventListener('click', function (e) {
+      const m = e.target.closest('[data-qmine]');
+      if (m) { qMine = m.dataset.qmine === '1'; qShow = 12; }
+      else if (e.target.closest('[data-qmore]')) qShow += 12;
+      else return;
+      ql.innerHTML = renderQuality(); DARAK.hydrateIcons();
+    });
     const host = $('#desk-team');
     host.addEventListener('click', function (e) {
       const b = e.target.closest('[data-rollsort]');

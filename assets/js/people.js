@@ -58,7 +58,7 @@ window.DARAK_PEOPLE = (function () {
      numbers on the team tab silently read as zero, which looks like a
      person who sold nothing rather than a typo. Copied from
      supabase/0005-invites.sql; change both or neither. */
-  const LIST = [
+  let LIST = [
     { id: 'ammar',   ar: 'عمار وليد يونس',  en: 'Ammar Walid Younis', agent: null,                 role: 'owner'   },
     { id: 'hisham',  ar: 'هشام سليم',       en: 'Hisham Salim',       agent: 'Hisham Salim',       role: 'agent'   },
     { id: 'osama',   ar: 'أسامة دارك',      en: 'Osama Darak',        agent: 'Osama Darak',        role: 'agent'   },
@@ -74,6 +74,26 @@ window.DARAK_PEOPLE = (function () {
     { id: 'nasr',    ar: 'أحمد نصر',        en: 'Ahmed Nasr',         agent: 'Ahmed Nasr',         role: 'agent'   },
     { id: 'dalia',   ar: 'داليا دارك',      en: 'Dalia Darak',        agent: 'Dalia Darak',        role: 'agent'   }
   ];
+
+  /* The owner adds and removes people from the team page (supabase/0017), so
+     the list above is only what the page starts with. The real one comes from
+     the database, and the last answer is kept so the next visit starts right. */
+  const KEEP = 'darak.people';
+  function use(rows) {
+    if (!Array.isArray(rows) || !rows.length) return false;
+    LIST = rows.map(function (p) { return { id: p.id, ar: p.ar, en: p.en, agent: p.agent || null, role: p.role || 'agent', boss: !!p.boss }; });
+    return true;
+  }
+  try { use(JSON.parse(localStorage.getItem(KEEP) || 'null')); } catch (e) { }
+  function refresh() {
+    const C = window.DARAK_CLOUD;
+    if (!C || !C.deskNames) return Promise.resolve(false);
+    return C.deskNames().then(function (rows) {
+      if (!use(rows)) return false;
+      try { localStorage.setItem(KEEP, JSON.stringify(rows)); } catch (e) { }
+      return true;
+    });
+  }
 
   function all() { return LIST.slice(); }
 
@@ -125,5 +145,5 @@ window.DARAK_PEOPLE = (function () {
     if (keep && byId(keep)) sel.value = keep;
   }
 
-  return { all: all, byId: byId, name: name, sorted: sorted, fillSelect: fillSelect };
+  return { all: all, refresh: refresh, byId: byId, name: name, sorted: sorted, fillSelect: fillSelect };
 })();

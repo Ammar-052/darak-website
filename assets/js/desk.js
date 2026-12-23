@@ -119,6 +119,7 @@
   function quality(p) {
     const faults = [];
     let score = 0;
+    const parts = {};            // what each of the four earned, for the page to show
 
     /* ---- facts (45) ---------------------------------------------- */
     let factPts = 0;
@@ -139,10 +140,12 @@
     }
 
     /* ---- photographs (20) ---------------------------------------- */
+    parts.facts = score;
     const shots = DARAK.photoTotal(p);
     if (shots >= 8) score += 20;
     else if (shots >= 5) score += 15;
     else if (shots >= 3) score += 8;
+    parts.photos = score - parts.facts;
     if (shots < 5) {
       /* "1 photographs" in a list somebody is meant to act on makes the
          whole page look automatic and ignorable. Arabic counts in three
@@ -184,6 +187,8 @@
       faults.push(t('العنوان كله حروف كابيتال.', 'The title is in block capitals.'));
     }
 
+    parts.title = score - parts.facts - parts.photos;
+
     /* ---- the description (15) ------------------------------------ */
     const desc = String(p.desc_ar || p.desc_en || '').trim();
     const dWords = desc ? desc.split(/\s+/).filter(Boolean).length : 0;
@@ -203,6 +208,7 @@
 
     return {
       score: Math.max(0, Math.min(100, Math.round(score))),
+      parts: { facts: parts.facts, photos: parts.photos, title: parts.title, text: score - parts.facts - parts.photos - parts.title },
       faults: faults,
       shots: shots,
       words: dWords,

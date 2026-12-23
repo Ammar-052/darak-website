@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0B0B0D">
+<link rel="icon" href="assets/img/favicon.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+
+<!-- Social preview. og:image has to be an absolute URL: WhatsApp
+     and Facebook ignore a relative one, and a shared link then
+     arrives with no picture. -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="دارك للتسويق العقاري">
+<meta property="og:image" content="https://darakmadinaty.com/assets/img/og-image.jpg">
+<meta property="og:locale" content="ar_EG">
+<meta name="twitter:card" content="summary_large_image">
+<!-- Every listing photograph comes from this host. Starting the DNS
+     lookup and the TLS handshake here, rather than when the browser
+     first meets an <img>, is worth a few hundred ms on mobile data. -->
+<link rel="preconnect" href="https://static.shared.propertyfinder.eg" crossorigin>
+<link rel="dns-prefetch" href="https://static.shared.propertyfinder.eg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-24.1">
+<title data-en="Video call | Darak">مكالمة فيديو | دارك</title>
+<meta name="description" content="مكالمة فيديو لفريق دارك.">
+<link rel="canonical" href="https://darakmadinaty.com/call.html">
+<meta name="robots" content="noindex, nofollow">
+<meta property="og:title" content="مكالمة فيديو | دارك">
+<meta property="og:description" content="مكالمة فيديو لفريق دارك.">
+<meta property="og:url" content="https://darakmadinaty.com/call.html">
+</head>
+<body class="ws team" data-team="call">
+<a class="skip-link" href="#main" data-en="Skip to content">تجاوز إلى المحتوى</a>
+
+<!-- The team version: menu, top bar and phone bar are drawn by team.js.
+     There is no customer header or footer on this side, on purpose. -->
+<div id="tshell"></div>
+
+<main id="main">
+  <section class="section">
+    <div class="container">
+      <div id="staff-gate" class="gate" hidden>
+        <div class="gate__grid">
+          <div class="gate__intro">
+            <h2 data-en="Video calls">مكالمات الفيديو</h2>
+            <p data-en="Sign in with your name to open the team room, or to make a link for a client.">سجّل دخول باسمك عشان تفتح غرفة الفريق، أو تعمل لينك لعميل.</p>
+            <p><a class="tswitch" href="index.html"><i data-icon="eye"></i><span data-en="I am a customer: take me to the customer version">أنا عميل: افتحلي نسخة العميل</span></a></p>
+          </div>
+
+          <form class="gate__form card" id="staff-signin" novalidate>
+            <h2 data-en="Sign in">دخول الفريق</h2>
+            <label class="field" data-who-field>
+              <span data-en="Who are you?">إنت مين؟</span>
+              <select class="input" name="person" data-people-select>
+                <option value="" data-en="Choose your name">اختر اسمك</option>
+              </select>
+            </label>
+            <label class="field" data-passcode-field>
+              <span data-en="The site password">باسورد الموقع</span>
+              <input class="input" type="password" name="pass" autocomplete="current-password"
+                     autocapitalize="none" autocorrect="off" spellcheck="false">
+              <small class="u-small u-muted" data-en="The same one for everybody. Not your email password."
+                >واحد للكل. مش باسورد الإيميل بتاعك.</small>
+            </label>
+            <label class="field" data-boss-field hidden>
+              <span data-en="The supervisor's password">باسورد المشرف</span>
+              <input class="input" type="password" name="boss" autocomplete="off"
+                     autocapitalize="none" autocorrect="off" spellcheck="false" disabled>
+              <small class="u-small u-muted" data-en="Only the names that can see everybody's work are asked for this."
+                >ده بيتطلب بس من الأسامي اللي بتشوف شغل الكل.</small>
+            </label>
+            <small class="err" data-err hidden></small>
+            <button class="btn btn--lg btn--block" type="submit" data-en="Open the team version">افتح نسخة الفريق</button>
+            <p class="u-small u-muted gate__where" data-en="Pick your name, then type the site password Ammar gave the team. Names that can see everybody's work are also asked for the supervisor's password."
+              >اختار اسمك واكتب باسورد الموقع اللي عمار إداه للفريق. الأسامي اللي بتشوف شغل الكل بيتطلب منها كمان باسورد المشرف.</p>
+          </form>
+        </div>
+      </div>
+
+      <!-- call.js. The client's side of the same call is join.html. -->
+      <div id="staff-page" hidden><div id="call"></div></div>
+    </div>
+  </section>
+</main>
+
+<script src="assets/js/config.js?v=2026-12-24.1"></script>
+<script src="assets/js/i18n.js?v=2026-12-24.1"></script>
+<script src="assets/js/content.js?v=2026-12-24.1"></script>
+<script src="assets/js/data.js?v=2026-12-24.1"></script>
+<script src="assets/js/extras.js?v=2026-12-24.1"></script>
+<script src="assets/js/cloud.js?v=2026-12-24.1"></script>
+<script src="assets/js/people.js?v=2026-12-24.1"></script>
+<script src="assets/js/account.js?v=2026-12-24.1"></script>
+<script src="assets/js/ui.js?v=2026-12-24.1"></script>
+<script src="assets/js/team.js?v=2026-12-24.1"></script>
+<script src="assets/js/call.js?v=2026-12-24.1"></script>
+<script>
+/* The same door as the other team pages. */
+DARAK.boot(function () {
+  var A = DARAK_ACCOUNT, gate = function () { A.require(A.STAFF, document.getElementById('staff-gate'), document.getElementById('staff-page')); };
+  gate();
+  document.addEventListener('darak:account', gate);
+});
+</script>
+</body>
+</html>

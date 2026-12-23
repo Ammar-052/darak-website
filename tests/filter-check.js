@@ -544,6 +544,38 @@ window.DARAK_FILTER_CHECK = (function () {
       mismatch === null,
       mismatch ? JSON.stringify(mismatch) : ROUNDS + ' rounds, zero disagreements');
 
+    /* ---- 16. sentences people really type -------------------------------
+       Each line is a phrase from Google's Egyptian suggestions, or one that
+       was once read wrongly, and the filter it has to become. */
+    if (window.DARAK_ASK) {
+      const same = (a, b) => JSON.stringify(a, Object.keys(a).sort()) === JSON.stringify(b, Object.keys(b).sort());
+      [
+        ['شقة استلام فوري b12', { type: ['apartment'], zones: ['B12'], words: ['استلام فور'] }],
+        ['شقة للايجار غير مفروشة', { type: ['apartment'], group: 'rent', purpose: 'rent_newlaw' }],
+        ['شقة مفروشة للايجار', { type: ['apartment'], group: 'rent', purpose: 'rent_furnished' }],
+        ['شقة 120 متر', { type: ['apartment'], area_min: '108', area_max: '132' }],
+        ['شقة من 5 ل 8 مليون', { type: ['apartment'], price_min: '5000000', price_max: '8000000' }],
+        ['شقة تحت ستة مليون ونص', { type: ['apartment'], price_max: '6500000' }],
+        ['شقة أرضي', { type: ['apartment'], words: ['رضي'] }],
+        ['شقة لقطة في مدينتي', { type: ['apartment'], city: 'madinaty', deal: '1' }],
+        ['بريفادو', { zones: ['PRIVADO'] }],
+        ['فيلا جاردنز', { zones: ['VG'] }],
+        ['فيلا نموذج f3', { type: ['villa'], words: ['f3'] }],
+        ['غرفتين وصالة', { beds: '2' }],
+        ['apartment with landscape view', { type: ['apartment'], view: ['landscape'] }],
+        ['villa over 300 m2 up to 20m', { type: ['villa'], area_min: '300', price_max: '20000000' }],
+        ['شقة ٣ غرف في بي ١٠ تحت ١٠ مليون', { type: ['apartment'], beds: '3', zones: ['B10'], price_max: '10000000' }]
+      ].forEach(row => {
+        const got = DARAK_ASK.parse(row[0]).f;
+        check('⑯ "' + row[0] + '" is read correctly', same(got, row[1]), JSON.stringify(got));
+      });
+      [['سعر المتر في مدينتي b12', 'prices.html#B12'], ['ابيع شقتي', 'add-property.html'],
+       ['عمولة السمسار كام', 'prices.html#costs'], ['تمويل عقاري', 'index.html#calculator']].forEach(row => {
+        check('⑯ "' + row[0] + '" opens the page that answers it',
+          DARAK_ASK.target(DARAK_ASK.parse(row[0])) === row[1], DARAK_ASK.target(DARAK_ASK.parse(row[0])));
+      });
+    }
+
     return { results: results.slice(), failures: failures, total: results.length };
   }
 

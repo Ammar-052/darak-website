@@ -32,7 +32,7 @@ window.DARAK_DAY = (function () {
   /* what counts as finished work, in words */
   const DID = {
     'lead-log': ['تواصل مع عميل', 'client contacts'], 'lead-new': ['عميل جديد اتسجّل', 'new clients recorded'], 'lead-add': ['عميل جديد اتسجّل', 'new clients recorded'],
-    'lead-visit': ['معاينة اترتبت', 'viewings arranged'], 'job-done': ['شغلانة خلصت', 'jobs finished'], 'job-ok': ['شغل اتراجع', 'jobs checked'],
+    'lead-visit': ['معاينة اترتبت', 'viewings arranged'], 'job-done': ['مهمة خلصت', 'tasks finished'], 'job-ok': ['مهمة اتراجعت', 'tasks checked'], 'event-done': ['معاد تم', 'appointments kept'],
     'unit-new': ['وحدة جديدة', 'new units'], 'unit-edit': ['وحدة اتعدّلت', 'units updated'], 'unit-status': ['حالة وحدة اتغيّرت', 'unit statuses changed'],
     'unit-channels': ['نشر على المواقع', 'portal listings'], 'request-decide': ['رد على مالك', 'owner requests decided'], 'request-reply': ['رسالة لمالك', 'messages to owners']
   };
@@ -64,21 +64,31 @@ window.DARAK_DAY = (function () {
     'lead-move':      ['حرّك عميل',             'moved a client'],
     'lead-visit':     ['ظبط معاينة',            'set a viewing'],
     'auto-return':    ['نسي عميل فرجع متاح',    'left a client uncalled, so it went back'],
-    'job-new':        ['كتب شغلانة',            'wrote a job'],
-    'job-take':       ['خد شغلانة',             'took a job'],
-    'job-done':       ['خلّص شغلانة',           'finished a job'],
-    'job-back':       ['رجّع شغلانة',           'put a job back'],
-    'job-give':       ['سلّم شغلانة',           'handed a job over'],
-    'job-ok':         ['راجع شغلانة ووافق',     'approved a job'],
-    'job-redo':       ['رجّع شغلانة تتعمل صح',  'sent a job back'],
-    'job-drop':       ['ألغى شغلانة',           'cancelled a job'],
-    'my-job':         ['حدد شغلته الأساسية',    'set a main job'],
+    'job-new':        ['كتب مهمة',              'wrote a task'],
+    'job-take':       ['خد مهمة',               'took a task'],
+    'job-done':       ['خلّص مهمة',             'finished a task'],
+    'job-back':       ['رجّع مهمة',             'put a task back'],
+    'job-give':       ['سلّم مهمة لزميل',       'handed a task over'],
+    'job-ok':         ['راجع مهمة ووافق',       'approved a task'],
+    'job-redo':       ['رجّع مهمة تتعمل صح',    'sent a task back'],
+    'job-drop':       ['ألغى مهمة',             'cancelled a task'],
+    'my-job':         ['حدد شغل أساسي',         'set a main job'],
+    'job-ask':        ['كتب شغله إيه، ومستني تأكيد', 'said what their job is, waiting for a yes'],
+    'person-add':     ['ضاف حد للفريق',         'added somebody to the team'],
+    'person-edit':    ['عدّل بيانات حد',        'changed somebody\'s details'],
+    'person-remove':  ['شال حد من الفريق',      'removed somebody from the team'],
+    'person-back':    ['رجّع حد للفريق',        'brought somebody back'],
+    'event-new':      ['حدد معاد',              'made an appointment'],
+    'event-edit':     ['عدّل معاد',             'changed an appointment'],
+    'event-done':     ['سجّل نتيجة معاد',       'wrote the result of an appointment'],
+    'event-cancel':   ['ألغى معاد',             'cancelled an appointment'],
+    'call-open':      ['فتح مكالمة فيديو',      'opened a video call'],
     'rule-set':       ['غيّر قاعدة',            'changed a rule'],
     'right-change':   ['غيّر صلاحية',           'changed a permission'],
     'view':           ['فتح صفحة',              'opened a page'],
     'search':         ['دوّر',                  'searched'],
-    'job-self':       ['كتب شغلانة لنفسه وقفلها بكلمته', 'closed a job on their own word'],
-    'job-claim':      ['خد إعلان',              'took an advert'],
+    'job-self':       ['كتب مهمة لنفسه وقفلها بكلمته', 'closed a task on their own word'],
+    'job-claim':      ['خد مهمة على إعلان',     'took a task on an advert'],
     'lead-new':       ['سجّل عميل جديد',        'recorded a new client'],
     'lead-log':       ['تواصل مع عميل',         'contacted a client'],
     'lead-next':      ['حدد الخطوة الجاية',     'set the next step'],
@@ -92,20 +102,21 @@ window.DARAK_DAY = (function () {
     'day-in':         ['سجّل حضور',             'signed in for the day'],
     'day-out':        ['سجّل انصراف',           'signed out for the day'],
     'day-verdict':    ['رد على يوم حد',         'answered somebody\'s day'],
-    'notice-add':     ['كتب على لوحة المكتب',   'posted a notice'],
-    'notice-drop':    ['شال حاجة من اللوحة',    'took a notice down']
+    'notice-add':     ['كتب تنبيه للفريق',      'wrote to the team'],
+    'notice-drop':    ['شال تنبيه',             'took a notice down']
   };
 
   function said(a) { const w = window.DARAK_SAYS[a.what]; return w ? T(w[0], w[1]) : a.what; }
   function why(r) { const w = WHY[r && r.why] || WHY.offline; return T(w[0], w[1]); }
 
   function openTitle(u) {
-    if (u.what === 'job') return T('شغلانة: ', 'Job: ') + (u.kind && window.DARAK_JOBS && DARAK_JOBS.kind ? DARAK_JOBS.kind(u.kind) + (u.ref ? ' #' + u.ref : '') : u.title);
+    if (u.what === 'job') return T('مهمة: ', 'Task: ') + (u.kind && window.DARAK_JOBS && DARAK_JOBS.kind ? DARAK_JOBS.kind(u.kind) + (u.ref ? ' #' + u.ref : '') : u.title);
     if (u.what === 'client') return (u.step || T('كلّم', 'Contact')) + ' · ' + (u.title || T('عميل', 'client'));
+    if (u.what === 'event') return T('معاد: ', 'Appointment: ') + (u.title || '');
     if (u.what === 'newclient') return T('محدش كلّمه لسه: ', 'Not contacted yet: ') + (u.title || T('عميل', 'client'));
     return T('المطلوب في اليوم ', 'Daily target ') + u.need + T('، اتعمل ', ', done ') + u.have;
   }
-  function openHref(u) { return u.what === 'job' ? 'staff.html#job=' + u.id : u.what === 'target' ? 'staff.html#jobs' : 'staff.html#lead=' + u.id; }
+  function openHref(u) { return u.what === 'job' ? 'staff.html#job=' + u.id : u.what === 'event' ? 'staff.html#event=' + u.id : u.what === 'target' ? 'staff.html#jobs' : 'staff.html#lead=' + u.id; }
   function openList(list, max) {
     return '<ul class="dopen">' + list.slice(0, max || 40).map(function (u) {
       const late = u.due && new Date(u.due) < new Date() && u.what !== 'target';
@@ -145,7 +156,7 @@ window.DARAK_DAY = (function () {
     const all = !D.undone.length;
     host.innerHTML = '<section class="panel dcard' + (all ? ' is-done' : '') + '">' + ring(n, of) +
       '<div class="dcard__t"><h2>' + esc(all ? T('يومك تمام', 'Your day is complete') : n ? T('خلّصت ', 'Finished ') + n + T(' من ', ' of ') + of + T(' النهارده', ' today') : T('لسه مفيش حاجة خلصت النهارده', 'Nothing finished yet today')) + '</h2>' +
-        '<div class="dcard__did">' + (didList(D.done.by) || '<small>' + esc(T('كلّم عميل، خلّص شغلانة، أو حدّث وحدة. كله بيتحسب لوحده.', 'Contact a client, finish a job or update a unit. It is all counted by itself.')) + '</small>') + '</div></div>' +
+        '<div class="dcard__did">' + (didList(D.done.by) || '<small>' + esc(T('كلّم عميل، خلّص مهمة، أو حدّث وحدة. كله بيتحسب لوحده.', 'Contact a client, finish a task or update a unit. It is all counted by itself.')) + '</small>') + '</div></div>' +
       (open.length ? '<div class="dcard__open"><b>' + esc(T('لسه مفتوح ', 'Still open ') + open.length) + '</b>' + openList(open, 4) + (open.length > 4 ? '<small>' + esc(T('و', 'and ') + (open.length - 4) + T(' كمان', ' more')) + '</small>' : '') + '</div>' : '') +
       (D.on && isIn && need ? (S.leaving
         ? '<form class="dcard__leave" data-dleave>' + (D.undone.length ? '<p>' + esc(T('لسه فيه شغل مفتوح. خلّصه، أو اكتب السبب وهيوصل للإدارة مع القايمة.', 'There is work still open. Finish it, or write why; the reason and the list go to management.')) + '</p>' + openList(D.undone, 8) + '<textarea class="input" name="why" rows="2" minlength="10" required></textarea>' : '<p>' + esc(T('كله خلص. تصبح على خير.', 'Everything is done. Good night.')) + '</p>') +
@@ -164,9 +175,9 @@ window.DARAK_DAY = (function () {
     const M = D.month, work = M.reduce(function (n, x) { return n + (x.day === D.day ? D.done.n : (x.done.n || 0)); }, 0);
     const bad = M.filter(function (x) { return x.verdict === 'problem'; }).length;
     host.innerHTML =
-      '<section class="panel"><header class="panel__h"><h2>' + esc(T('شغلتي', 'My job')) + '</h2>' + (main ? '<span class="chip2">' + esc(DARAK_JOBS.main(main)) + '</span>' : '') + '</header>' +
+      '<section class="panel"><header class="panel__h"><h2>' + esc(T('أنا مسؤول عن', 'What I am responsible for')) + '</h2>' + (main ? '<span class="chip2">' + esc(DARAK_JOBS.main(main)) + '</span>' : '') + '</header>' +
         (main ? '<ul class="jwork__do">' + DARAK_JOBS.duties(main).map(function (x) { return '<li>' + icon('check') + '<span>' + esc(x) + '</span></li>'; }).join('') + '</ul><p class="panel__note">' + esc(T('التغيير من صاحب المكتب.', 'The owner of the office changes this.')) + '</p>'
-          : '<p class="wsempty">' + esc(T('لسه مجاوبتش على شغلتك الأساسية.', 'You have not said what your main job is yet.')) + ' <button type="button" class="linkish" data-jask>' + esc(T('جاوب دلوقتي', 'Answer now')) + '</button></p>') + '</section>' +
+          : '<p class="wsempty">' + esc(J && J.my_job.ask ? T('قلت إن شغلك: ', 'You said your job is: ') + DARAK_JOBS.main(J.my_job.ask) + T('. مستني صاحب المكتب يأكّد.', '. Waiting for the owner to confirm.') : T('لسه مقلتش شغلك إيه.', 'You have not said what you do yet.')) + (J && !J.my_job.ask ? ' <button type="button" class="linkish" data-jask>' + esc(T('قول دلوقتي', 'Say it now')) + '</button>' : '') + '</p>') + '</section>' +
       '<div class="ktiles"><div class="ktile ktile--gold"><span class="ktile__ic">' + icon('checkcircle') + '</span><span class="ktile__n">' + work + '</span><span class="ktile__l">' + esc(T('حاجة خلصت آخر 30 يوم', 'things finished, last 30 days')) + '</span></div>' +
         '<div class="ktile ktile--ok"><span class="ktile__ic">' + icon('calendar') + '</span><span class="ktile__n">' + M.length + '</span><span class="ktile__l">' + esc(T('يوم اشتغلت', 'days worked')) + '</span></div>' +
         '<div class="ktile ktile--' + (D.undone.length ? 'warn' : 'calm') + '"><span class="ktile__ic">' + icon('clock') + '</span><span class="ktile__n">' + D.undone.length + '</span><span class="ktile__l">' + esc(T('لسه مفتوح النهارده', 'still open today')) + '</span></div>' +
@@ -217,12 +228,12 @@ window.DARAK_DAY = (function () {
     const P = B.people.slice().sort(function (a, b) { return b.work - a.work; });
     host.innerHTML =
       '<section class="panel"><header class="panel__h"><h2>' + esc(T('النهارده', 'Today')) + '</h2><b class="cnt">' + B.today.filter(function (x) { return x.row; }).length + ' / ' + B.today.length + '</b></header>' +
-        '<div class="daytbl"><table><thead><tr><th>' + [T('الاسم', 'Name'), T('شغلته', 'Job'), on ? T('حضر', 'Came') : T('أول ما فتح', 'First opened'), T('خلّص', 'Finished'), T('لسه مفتوح', 'Still open'), T('آخر حاجة عملها', 'Last thing done')].map(esc).join('</th><th>') + '</th></tr></thead><tbody>' +
+        '<div class="daytbl"><table><thead><tr><th>' + [T('الاسم', 'Name'), T('مسؤول عن', 'Responsible for'), on ? T('حضر', 'Came') : T('أول ما فتح', 'First opened'), T('خلّص', 'Finished'), T('لسه مفتوح', 'Still open'), T('آخر حاجة عملها', 'Last thing done')].map(esc).join('</th><th>') + '</th></tr></thead><tbody>' +
         B.today.map(function (x) {
           const r = x.row, main = x.main && window.DARAK_JOBS ? DARAK_JOBS.main(x.main) : '';
           const real = (x.undone || []).filter(function (u) { return u.what !== 'target'; }).length;
           return '<tr data-dline="' + B.day + '" data-who="' + esc(x.person) + '" tabindex="0"><td><span class="job__who"><span class="face">' + esc(nm(x).trim().charAt(0)) + '</span><b>' + esc(nm(x)) + '</b></span></td>' +
-            '<td>' + (main ? esc(main) : '<span class="u-muted">' + esc(T('لسه مجاوبش', 'Not answered')) + '</span>') + '</td>' +
+            '<td>' + (main ? esc(main) : '<span class="u-muted">' + esc(T('لسه مش محدد', 'Not set yet')) + '</span>') + '</td>' +
             '<td>' + (r ? esc(hm(r.came_at)) + (on || r.came_how === 'silent' ? ' <small class="u-muted">' + esc(T(HOW[r.came_how][0], HOW[r.came_how][1])) + '</small>' : '') + (r.late_min ? ' <span class="bad">' + esc(T('متأخر ', 'late ') + r.late_min + T(' د', ' min')) + '</span>' : '') : '<span class="u-muted">' + esc(T('لسه', 'Not yet')) + '</span>') + '</td>' +
             '<td>' + (x.done.n >= B.rules.target ? '<span class="ok">' : '<span>') + x.done.n + ' / ' + B.rules.target + '</span></td><td>' + (real ? '<span class="bad">' + real + '</span>' : '0') + '</td><td>' + (x.done.last ? esc(hm(x.done.last)) : '<span class="u-muted">–</span>') + '</td></tr>';
         }).join('') + '</tbody></table></div><p class="panel__note">' + esc(T('دوس على أي اسم تشوف يومه دقيقة بدقيقة.', 'Press a name to see the day minute by minute.')) + '</p><div id="dline-own"></div></section>' +
@@ -244,7 +255,7 @@ window.DARAK_DAY = (function () {
         '<form class="tcalc" data-drules><label class="field"><span>' + esc(T('أقل شغل في اليوم للواحد', 'Least work per person per day')) + '</span><input class="input" type="number" name="target" min="0" max="50" value="' + B.rules.target + '"></label>' +
         '<label class="field"><span>' + esc(T('بداية اليوم', 'The day starts')) + '</span><input class="input" type="time" name="start" value="' + B.rules.start + '"></label>' +
         '<label class="field"><span>' + esc(T('دقايق السماح', 'Minutes of grace')) + '</span><input class="input" type="number" name="grace" min="0" max="180" value="' + B.rules.grace + '"></label>' +
-        '<label class="check"><input type="checkbox" name="on"' + (on ? ' checked' : '') + '><span>' + esc(T('شغّل الحضور والانصراف بالكود', 'Turn on arriving and leaving with a code')) + '<small>' + esc(T('خليها مقفولة لحد ما تعرف كل واحد شغلته إيه. لما تشغّلها، هيظهرلك هنا كود بيتغيّر كل دقيقة، ومحدش هيقفل يومه وعليه شغل من غير ما يكتب السبب.', 'Leave it off until you know who does what. Once on, a code that changes every minute appears here, and nobody can close a day with open work without writing why.')) + '</small></span></label>' +
+        '<label class="check"><input type="checkbox" name="on"' + (on ? ' checked' : '') + '><span>' + esc(T('شغّل الحضور والانصراف بالكود', 'Turn on arriving and leaving with a code')) + '<small>' + esc(T('خليها مقفولة لحد ما تعرف كل واحد مسؤول عن إيه. لما تشغّلها، هيظهرلك هنا كود بيتغيّر كل دقيقة، ومحدش هيقفل يومه وعليه شغل من غير ما يكتب السبب.', 'Leave it off until you know who does what. Once on, a code that changes every minute appears here, and nobody can close a day with open work without writing why.')) + '</small></span></label>' +
         '<small class="err" data-derr hidden></small><button class="btn btn--sm" type="submit">' + esc(T('احفظ القواعد', 'Save the rules')) + '</button></form>' +
         (on ? '<div class="dwall"><small>' + esc(T('كود الحضور دلوقتي', 'The attendance code now')) + '</small><b id="dwall">····</b><i id="dwall-left"></i></div>' : '') + '</section>' : '');
     if (on && B.may.rules) wall(); else if (S.codeT) { clearInterval(S.codeT); S.codeT = null; }
@@ -281,6 +292,7 @@ window.DARAK_DAY = (function () {
         e.preventDefault();
         if (o.dataset.dopen === 'job') { DARAK_TEAM.go('jobs'); DARAK_JOBS.show(o.dataset.id); }
         else if (o.dataset.dopen === 'target') DARAK_TEAM.go('jobs');
+        else if (o.dataset.dopen === 'event') DARAK_CAL.show(o.dataset.id);
         else DARAK_CRM.open(o.dataset.id);
         return;
       }

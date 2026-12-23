@@ -126,7 +126,6 @@
     ['edit_others',   'يعدّل على شغل غيره',  "Edit somebody else's"],
     ['delete',        'يمسح',                'Delete'],
     ['export',        'يصدّر الداتا',        'Export the data'],
-    ['manage_people', 'يضيف ناس ويغيّر أدوار', 'Add people, change roles'],
     ['publish',       'ينشر الوحدات',        'Publish units']
   ];
   function roleWord(r) {
@@ -696,6 +695,8 @@
     if (name === 'days' && window.DARAK_DAY) DARAK_DAY.board();
     if (name === 'hours'  && cache.hours  === null) loadHours();
     if (name === 'log'    && cache.log    === null) loadLog();
+    /* The same box as the first day, moved under its own tab. */
+    if (name === 'pass') { const bx = $('#owner-setup'), at = $('#owner-pass'); if (bx && at && bx.parentNode !== at) at.appendChild(bx); if (bx) bx.hidden = false; }
     if (name === 'people') { wirePeople(); if (cache.people === null) loadPeople(); }
     DARAK.hydrateIcons();
   }
@@ -736,12 +737,11 @@
       show(onCode ? code : out);
       return;
     }
-    /* Not "is your role the word owner" any more -- "may you see
-       everybody's work". An owner who gives a manager may_see_all means
-       that manager to be able to open this page, and a check against the
-       word would quietly refuse them. */
-    const allowed = !!(mine && (mine.role === 'owner' ||
-                                (mine.may && mine.may.see_all)));
+    /* The owner, and nobody else (Ammar, 23 December 2026: "I don't want
+       each member of the team to have the owner page"). A manager who may
+       see everybody's clients does that on the team pages. The database
+       says the same thing again on every function this page calls. */
+    const allowed = !!(mine && mine.role === 'owner');
     if (!allowed) {
       /* A session made before the sign-in asked for a name has no person
          in it at all -- it is the browser Ammar was still carrying from
@@ -765,7 +765,7 @@
     if (nameEl) nameEl.textContent = personName(mine);
 
     const setup = $('#owner-setup');
-    if (setup) setup.hidden = connected();
+    if (setup && !connected()) setup.hidden = false;
 
     if (!connected()) {
       /* Every panel, not four of five. "Who is in now" was the one that
@@ -803,22 +803,26 @@
         said.textContent = msg;
         said.style.color = good ? '' : 'var(--bad, #b3261e)';
       }
-      if (a.length < 8 || b.length < 8) {
-        tell(t('الاتنين لازم يكونوا ٨ حروف على الأقل.',
-               'Both need to be at least 8 characters.'), false);
+      const c = (($('#setup-lead') || {}).value || '').trim();
+      /* Once it is connected, any one of them can be changed on its own. */
+      const all = [['site', a], ['owner', b], ['lead', c]].filter(function (x) { return x[1]; });
+      if (!all.length || (!connected() && (!a || !b))) {
+        tell(connected() ? t('اكتب الباسورد اللي عايز تغيّره.', 'Type the password you want to change.')
+                         : t('أول مرة لازم الاتنين: باسورد الموقع وباسوردك.', 'The first time both are needed: the site password and yours.'), false);
         return;
       }
-      if (a === b) {
-        tell(t('لازم يكونوا مختلفين — دي كل الفكرة.',
-               'They have to be different \u2014 that is the whole point.'), false);
+      if (all.some(function (x) { return x[1].length < 8; })) {
+        tell(t('كل باسورد لازم يكون 8 حروف على الأقل.', 'Each password needs at least 8 characters.'), false);
+        return;
+      }
+      if (all.some(function (x, i) { return all.some(function (y, k) { return k !== i && y[1] === x[1]; }); })) {
+        tell(t('لازم يكونوا مختلفين عن بعض.', 'They have to be different from each other.'), false);
         return;
       }
       /* A single quote inside a password would close the SQL string early.
          Doubling it is how Postgres escapes one. */
       function q(v) { return "'" + v.replace(/'/g, "''") + "'"; }
-      const line =
-        "select public.set_site_secret('site',  " + q(a) + ');\n' +
-        "select public.set_site_secret('owner', " + q(b) + ');';
+      const line = all.map(function (x) { return "select public.set_site_secret('" + x[0] + "', " + q(x[1]) + ');'; }).join('\n');
 
       (navigator.clipboard && navigator.clipboard.writeText
         ? navigator.clipboard.writeText(line)
@@ -868,8 +872,7 @@
         /* Only ask the database for things if the database knows us.
            Without this the loaders fire on a browser holding nothing but
            the site password, and all four panels fill with an error. */
-        if (connected() &&
-            mine && (mine.role === 'owner' || (mine.may && mine.may.see_all))) {
+        if (connected() && mine && mine.role === 'owner') {
           loadNow(); loadHours();
           if (window.DARAK_DAY) { DARAK_DAY.start(); DARAK_DAY.board(); }
           if (window.DARAK_OVERVIEW) DARAK_OVERVIEW.load(days);
@@ -910,22 +913,6 @@
         drawWho(); drawLog();
         return;
       }
-    });
-
-    document.addEventListener('change', function (ev) {
-      const sel = ev.target.closest && ev.target.closest('[data-role-for]');
-      if (!sel) return;
-      const id = sel.dataset.roleFor;
-      const to = sel.value;
-      sel.disabled = true;
-      C.setRole(id, to).then(function () {
-        C.logAction('role-change', 'staff', id, { to: to });
-        cache.people = null;
-        loadPeople();
-      }).catch(function (e) {
-        sel.disabled = false;
-        fail($('#owner-people'), e);
-      });
     });
 
     document.addEventListener('darak:lang', paint);

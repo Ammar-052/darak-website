@@ -332,10 +332,6 @@ window.DARAK_CRM = (function () {
       if (!leads || !leads.ok) { S.err = leads && leads.why || 'offline'; render(); return; }
       S.me = me;
       S.rows = leads.rows || [];
-      /* The owner's page opens for whoever may see everybody's work --
-         the same test that page and desk_overview() apply. */
-      const door = $('[data-owner-only]');
-      if (door) door.hidden = !(me.role === 'owner' || (me.may && me.may.see_all));
       S.loaded = true;
       S.err = null;
       if (!S.scopeSet) {
@@ -374,15 +370,15 @@ window.DARAK_CRM = (function () {
     const visits = ag.filter(function (a) { return a.when === 'today' && a.kind === 'visit'; }).length;
     const wait = rows.filter(waiting).sort(function (a, b) { return new Date(a.created_at) - new Date(b.created_at); });
     const bits = [];
-    if (todayN) bits.push(T('عندك ', 'You have ') + todayN + T(todayN === 1 ? ' حاجة النهارده' : ' حاجات النهارده', ' things today') +
+    if (todayN) bits.push(T('عندك ' + (todayN === 1 ? 'حاجة واحدة' : todayN === 2 ? 'حاجتين' : todayN > 10 ? todayN + ' حاجة' : todayN + ' حاجات') + ' النهارده', 'You have ' + todayN + (todayN === 1 ? ' thing today' : ' things today')) +
       (visits ? T(' منهم ', ', ') + visits + T(visits === 1 ? ' معاينة' : ' معاينات', visits === 1 ? ' viewing' : ' viewings') : ''));
     if (late) bits.push(late + T(late === 1 ? ' متأخرة' : ' متأخرين', ' overdue'));
     if (wait.length) bits.push(wait.length + T(wait.length === 1 ? ' عميل مستني أول رد' : ' عملاء مستنيين أول رد', ' waiting for a first reply') +
       T('، أقدمهم ', ', the oldest wrote ') + ago(wait[0].created_at));
     line.textContent = bits.length
       ? bits.join(T('، و', '; ')) + T('.', '.')
-      : T('مفيش حاجة متأخرة ولا حد مستني. كلّم عميل من «سخن» أو دوس «حد اتصل» لو جالك تليفون.',
-          'Nothing late, nobody waiting. Call someone on the Hot list, or press "Someone called" when the phone rings.');
+      : T('مفيش حاجة متأخرة ولا حد مستني. لو حد اتصل دوس «عميل جديد»، ولو اتفقت على حاجة دوس «معاد جديد».',
+          'Nothing late, nobody waiting. When somebody calls press "New client"; when you agree on something press "New appointment".');
   }
 
   /* --------------------------------------------------------------------
@@ -422,7 +418,7 @@ window.DARAK_CRM = (function () {
         }).join('') + '</span></span>');
     }
     if (opts.take && isFree(r)) {
-      out.push('<button type="button" class="ibtn" data-take="' + r.id + '">' + icon('user') + '<span>' + esc(T('خدها', 'Take')) + '</span></button>');
+      out.push('<button type="button" class="ibtn" data-take="' + r.id + '">' + icon('user') + '<span>' + esc(T('هتابعه أنا', 'I will follow up')) + '</span></button>');
     }
     return '<div class="acts">' + out.join('') + '</div>';
   }
@@ -552,6 +548,15 @@ window.DARAK_CRM = (function () {
     '</article>';
   }
 
+  /* An empty column says what belongs in it, not only "drop here". */
+  const HERE = {
+    'new':   ['اللي لسه محدش كلّمه', 'Nobody has spoken to them yet'],
+    working: ['كلّمته وبتدوّر له على حاجة تناسبه', 'You have spoken and are looking for them'],
+    viewing: ['هيشوف وحدة أو شافها', 'Seeing a unit, or has seen one'],
+    offer:   ['عرض سعر أو بيتفاوض', 'Made an offer or negotiating'],
+    won:     ['اشترى أو أجّر', 'Bought or rented'],
+    lost:    ['صرف نظر. هتكتب السبب', 'Not going ahead. You write why']
+  };
   function drawClients() {
     const host = ROOT.clients;
     if (!host) return;
@@ -595,13 +600,14 @@ window.DARAK_CRM = (function () {
         return '<section class="bcol bcol--' + s + '" data-col="' + s + '">' +
           '<header class="bcol__h"><span class="stg stg--' + s + '">' + esc(pick(STAGE, s)) + '</span><b>' + inCol.length + '</b>' +
             (val ? '<span class="bcol__v">' + esc(money(val)) + '</span>' : '') + '</header>' +
-          '<div class="bcol__list">' + (inCol.length ? inCol.map(card).join('') : '<p class="bcol__empty">' + esc(T('اسحب عميل هنا', 'Drop a client here')) + '</p>') + '</div>' +
+          '<div class="bcol__list">' + (inCol.length ? inCol.map(card).join('') : '<p class="bcol__empty">' + esc(HERE[s] ? T(HERE[s][0], HERE[s][1]) : '') + '</p>') + '</div>' +
+          (s === 'new' ? '<button type="button" class="bcol__add" data-cadd>' + icon('plus') + '<span>' + esc(T('ضيف عميل', 'Add a client')) + '</span></button>' : '') +
         '</section>';
       }).join('') + '</div>';
     }
 
     host.innerHTML =
-      '<div class="ws-bar">' + scopeBar() +
+      '<div class="ws-bar"><button type="button" class="btn btn--sm btn--gold" data-cadd>' + icon('plus') + '<span>' + esc(T('ضيف عميل', 'Add a client')) + '</span></button>' + scopeBar() +
         '<label class="find2">' + icon('search') + '<input type="search" data-q value="' + esc(S.q) + '" placeholder="' + esc(T('اسم، رقم، كود وحدة', 'Name, phone, unit code')) + '" autocomplete="off"></label>' +
         '<div class="seg"><button type="button" class="seg__b" data-view="board" aria-pressed="' + (S.view === 'board') + '">' + icon('grid') + esc(T('لوحة', 'Board')) + '</button>' +
           '<button type="button" class="seg__b" data-view="list" aria-pressed="' + (S.view === 'list') + '">' + icon('list') + esc(T('جدول', 'Table')) + '</button></div>' +
@@ -609,7 +615,7 @@ window.DARAK_CRM = (function () {
       '<div class="chips2" role="group" aria-label="' + esc(T('قوايم جاهزة', 'Smart lists')) + '">' + chips + '</div>' +
       '<p class="u-small u-muted board__hint">' + esc(rows.length + (S.view === 'list'
         ? T(' عميل · دوس على أي صف يفتح العميل', ' clients · click a row to open the client')
-        : T(' عميل · اسحب الكارت لمرحلة تانية، أو افتحه وغيّر المرحلة من جوه', ' clients · drag a card to another stage, or open it and change the stage inside'))) + '</p>' +
+        : T(' عميل · دوس على الكارت يفتح، أو امسكه واسحبه لعمود تاني (على الموبايل: ثبّت صباعك عليه ثانية)', ' clients · press a card to open it, or hold it and drag it to another column (on a phone: keep your finger on it for a second)'))) + '</p>' +
       body;
 
     const qi = $('[data-q]', host);
@@ -771,7 +777,7 @@ window.DARAK_CRM = (function () {
               STAGES.filter(function (s) { return s !== r.status; }).map(function (s) {
                 return '<option value="' + s + '"' + (preStatus === s ? ' selected' : '') + '>' + esc(pick(STAGE, s)) + '</option>';
               }).join('') + '</select></label>' +
-          '<div class="logf__row"><span class="logf__l">' + esc(T('سخونته', 'Temperature')) + '</span>' + seg('temp', TEMP, ['hot', 'warm', 'cold'], r.temperature || '') + '</div>' +
+          '<div class="logf__row"><span class="logf__l">' + esc(T('جدّي قد إيه؟', 'How serious?')) + '</span>' + seg('temp', TEMP, ['hot', 'warm', 'cold'], r.temperature || '') + '</div>' +
         '</div>' +
         '<label class="logf__row" data-lostbox' + (preStatus === 'lost' ? '' : ' hidden') + '><span class="logf__l">' + esc(T('ضاعت ليه؟', 'Why was it lost?')) + '</span>' +
           '<select class="input input--sm" name="reason"><option value="">' + esc(T('اختار', 'Choose')) + '</option>' +
@@ -801,7 +807,8 @@ window.DARAK_CRM = (function () {
         (r.phone ? '<a class="btn btn--sm" href="' + esc(telHref(r.phone)) + '" data-contact="call" data-id="' + r.id + '">' + icon('phone') + esc(T('اتصل', 'Call')) + '</a>' +
           '<a class="btn btn--sm btn--wa" target="_blank" rel="noopener" href="' + esc(waFor(r, r.status === 'new' ? 'first' : (r.visit_state === 'done' ? 'after' : 'follow'))) + '" data-contact="whatsapp" data-id="' + r.id + '">' + icon('whatsapp') + esc(T('واتساب', 'WhatsApp')) + '</a>' +
           '<button type="button" class="btn btn--sm btn--ghost" data-copy="' + esc(r.phone) + '">' + icon('copy') + esc(T('انسخ الرقم', 'Copy number')) + '</button>' : '') +
-        '<span class="dr__who">' + esc(T('مع: ', 'With: ')) + whoCtl + '</span>' +
+        (mayEdit && OPEN[r.status] ? '<button type="button" class="btn btn--sm btn--gold" data-cevent="' + r.id + '">' + icon('calendar') + esc(T('معاد جديد', 'Appointment')) + '</button>' : '') +
+        '<span class="dr__who">' + esc(T('مسؤول عنه: ', 'With: ')) + whoCtl + '</span>' +
       '</div>' +
       nextBox +
       form +
@@ -823,7 +830,11 @@ window.DARAK_CRM = (function () {
     'lead-next':   ['غيّر الخطوة الجاية', 'changed the next step', 'clock'],
     'lead-assign': ['سلّم العميل', 'handed the client over', 'users'],
     'lead-log':    ['', '', 'check'],
-    'auto-return': ['خده ومكلّمهوش، فرجع متاح للكل', 'took the client and never called, so it went back to everybody', 'clock']
+    'auto-return': ['خده ومكلّمهوش، فرجع متاح للكل', 'took the client and never called, so it went back to everybody', 'clock'],
+    'event-new':   ['حدد معاد', 'made an appointment', 'calendar'],
+    'event-edit':  ['عدّل المعاد', 'changed the appointment', 'calendar'],
+    'event-done':  ['المعاد تم', 'the appointment happened', 'checkcircle'],
+    'event-cancel': ['المعاد اتلغى', 'cancelled the appointment', 'close']
   };
   function storyLine(a) {
     const m = a.meta || {};
@@ -931,12 +942,12 @@ window.DARAK_CRM = (function () {
     if (x) x.setAttribute('aria-label', T('اقفل', 'Close'));
     ROOT.drawer.setAttribute('aria-label', T('العميل', 'Client'));
     const W = {
-      'new-h': T('حد اتصل', 'Someone called'),
-      'new-p': T('اكتبه قبل ما يقفل. الاسم أو الرقم كفاية، بس الخطوة الجاية لازم.', 'Write them down before they hang up. A name or a number is enough \u2014 the next step is not optional.'),
+      'new-h': T('عميل جديد', 'New client'),
+      'new-p': T('حد اتصل، بعت، أو جه المكتب. الاسم أو الرقم كفاية عشان تبدأ. وحدد هتكلّمه تاني إمتى، عشان ميتنسيش.', 'Someone called, wrote or walked in. A name or a number is enough to start. Say when you will contact them again, so they are not forgotten.'),
       name: T('الاسم', 'Name'), phone: T('التليفون', 'Phone'),
-      asked: T('طلب إيه؟', 'What did they ask for?'), code: T('كود وحدة', 'Unit code'),
+      asked: T('عايز إيه؟ اكتب كل اللي قاله', 'What do they want? Write everything they said'), code: T('كود وحدة', 'Unit code'),
       budget: T('الميزانية', 'Budget'), beds: T('غرف', 'Bedrooms'), purpose: T('شراء ولا إيجار', 'Buy or rent'),
-      temp: T('سخونته', 'Temperature'), next: T('الخطوة الجاية — إمتى؟', 'Next step \u2014 when?'), save: T('احفظ', 'Save')
+      temp: T('جدّي قد إيه؟', 'How serious?'), next: T('هتكلّمه تاني إمتى؟', 'When will you contact them next?'), save: T('احفظ', 'Save')
     };
     $$('[data-t]', box).forEach(function (el) { el.textContent = W[el.dataset.t] || ''; });
     const opts = $$('[name=purpose] option', box);
@@ -948,7 +959,7 @@ window.DARAK_CRM = (function () {
       return '<button type="button" class="chip2" data-quick="' + q[0] + '">' + esc(T(q[1], q[2])) + '</button>';
     }).join('');
     ROOT.drawer.setAttribute('aria-label', T('العميل', 'Client'));
-    ROOT.newBox.setAttribute('aria-label', T('حد اتصل', 'Someone called'));
+    ROOT.newBox.setAttribute('aria-label', T('عميل جديد', 'New client'));
     DARAK.hydrateIcons(ROOT.layer);
   }
 
@@ -1064,6 +1075,8 @@ window.DARAK_CRM = (function () {
       if (t.closest('[data-scrim]')) { closeNew(); closeDrawer(); return; }
       if (t.closest('[data-close]')) { closeDrawer(); return; }
       if (t.closest('[data-closenew]')) { closeNew(); return; }
+      const ce = t.closest('[data-cevent]');
+      if (ce) { const r = byId(ce.dataset.cevent); if (r && window.DARAK_CAL) DARAK_CAL.form({ client: r.id, name: r.name || '', phone: r.phone || '', unit: r.property_code || '', kind: r.property_code ? 'visit' : 'meet' }); return; }
       const segB = t.closest('.seg__b[data-how], .seg__b[data-temp]');
       if (segB && segB.closest('[data-logf]')) S.dirty = true;
       if (segB) {
@@ -1200,6 +1213,7 @@ window.DARAK_CRM = (function () {
         if (sc) { S.scope = sc.dataset.scope; render(); return; }
         const tl = t.closest('[data-tile]');
         if (tl) { S.tile = S.tile === tl.dataset.tile ? null : tl.dataset.tile; drawToday(); return; }
+        if (t.closest('[data-cadd]')) { openNew(); return; }
         const li = t.closest('[data-list]');
         if (li) { S.list = li.dataset.list; drawClients(); return; }
         const vw = t.closest('[data-view]');
@@ -1226,29 +1240,44 @@ window.DARAK_CRM = (function () {
        events rather than the browser's own drag-and-drop: the same code
        for a mouse and a pen, a card that follows the hand, and a click
        that still opens the card when the hand did not move. A finger
-       scrolls the board instead; on a phone the stage is changed inside
-       the card, which is one tap. */
+       scrolls the board, unless it rests on a card first: after 350 ms the
+       card lifts and follows it, the way phones move an app icon. */
     let drag = null;
+    const lift = function () {
+      drag.on = true;
+      const box = drag.card.getBoundingClientRect();
+      drag.dx = drag.x - box.left; drag.dy = drag.y - box.top;
+      drag.ghost = drag.card.cloneNode(true);
+      drag.ghost.className += ' card2--ghost';
+      drag.ghost.style.inlineSize = box.width + 'px';
+      drag.ghost.style.transform = 'translate(' + box.left + 'px,' + box.top + 'px) rotate(-2deg)';
+      document.body.appendChild(drag.ghost);
+      drag.card.classList.add('is-drag');
+      document.body.classList.add('ws-dragging');
+    };
     ROOT.clients.addEventListener('pointerdown', function (ev) {
-      if (ev.pointerType === 'touch' || ev.button !== 0) return;
+      if (ev.button !== 0) return;
       const cd = ev.target.closest && ev.target.closest('[data-card]');
       if (!cd) return;
-      drag = { id: Number(cd.dataset.card), card: cd, x: ev.clientX, y: ev.clientY, on: false, ghost: null };
+      drag = { id: Number(cd.dataset.card), card: cd, x: ev.clientX, y: ev.clientY, on: false, ghost: null, touch: ev.pointerType === 'touch' };
+      if (drag.touch) {
+        const d = drag;
+        d.wait = setTimeout(function () { if (drag !== d) return; lift(); if (navigator.vibrate) { try { navigator.vibrate(20); } catch (e) { } } }, 350);
+      }
     });
+    /* Once the card is up, the finger moves the card and not the page. */
+    document.addEventListener('touchmove', function (ev) { if (drag && drag.on && ev.cancelable) ev.preventDefault(); }, { passive: false });
+    ROOT.clients.addEventListener('contextmenu', function (ev) { if (drag && drag.touch) ev.preventDefault(); });
     document.addEventListener('pointermove', function (ev) {
       if (!drag) return;
       if (!drag.on) {
         if (Math.abs(ev.clientX - drag.x) + Math.abs(ev.clientY - drag.y) < 8) return;
-        drag.on = true;
-        const box = drag.card.getBoundingClientRect();
-        drag.dx = drag.x - box.left; drag.dy = drag.y - box.top;
-        drag.ghost = drag.card.cloneNode(true);
-        drag.ghost.className += ' card2--ghost';
-        drag.ghost.style.inlineSize = box.width + 'px';
-        document.body.appendChild(drag.ghost);
-        drag.card.classList.add('is-drag');
-        document.body.classList.add('ws-dragging');
+        if (drag.touch) { clearTimeout(drag.wait); drag = null; return; }      // a scroll
+        lift();
       }
+      /* Near the edge of a phone the next column is off the screen: bring it. */
+      const brd = $('.board', ROOT.clients);
+      if (brd && drag.touch) { const e = 46; if (ev.clientX < e) brd.scrollLeft -= 14; else if (ev.clientX > innerWidth - e) brd.scrollLeft += 14; }
       drag.ghost.style.transform = 'translate(' + (ev.clientX - drag.dx) + 'px,' + (ev.clientY - drag.dy) + 'px) rotate(-2deg)';
       const under = document.elementFromPoint(ev.clientX, ev.clientY);
       const col = under && under.closest && under.closest('[data-col]');
@@ -1260,6 +1289,7 @@ window.DARAK_CRM = (function () {
       if (!drag) return;
       const d = drag;
       drag = null;
+      clearTimeout(d.wait);
       if (!d.on) return;                       // a click: let it open the card
       d.card.classList.remove('is-drag');
       if (d.ghost) d.ghost.remove();
@@ -1273,6 +1303,7 @@ window.DARAK_CRM = (function () {
     });
     document.addEventListener('pointercancel', function () {
       if (!drag) return;
+      clearTimeout(drag.wait);
       if (drag.ghost) drag.ghost.remove();
       if (drag.card) drag.card.classList.remove('is-drag');
       document.body.classList.remove('ws-dragging');

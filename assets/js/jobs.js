@@ -7,7 +7,7 @@
    The rule itself lives in the database (supabase/0013) -- a locked row, not
    a warning -- so this file never decides who may do what. It draws:
 
-     * the Jobs tab: mine, free to take, with colleagues, waiting for a check
+     * the Tasks tab: mine, needs somebody, with colleagues, waiting for a check
      * "your job now", one line on top of the Today tab
      * the refusal, for a job, a client or a unit: DARAK_JOBS.refused()
      * for the owner: the rule that hands a forgotten client back
@@ -100,6 +100,19 @@ window.DARAK_JOBS = (function () {
     social:   ['انشرها على فيسبوك وإنستجرام', 'Post it on Facebook and Instagram'],
     contract: ['جهّز العقد', 'Prepare the contract']
   };
+  /* What the button says. "Take it" read as if the flat had been sold
+     (Ammar, 23 December 2026), so each button names the work. */
+  const DO = {
+    confirm:  ['هكلّم المالك', 'I will call the owner'],
+    price:    ['هراجع السعر', 'I will review the price'],
+    details:  ['هكمّل البيانات', 'I will complete it'],
+    photos:   ['هصوّرها أنا', 'I will photograph it'],
+    video:    ['هعمل الفيديو', 'I will film it'],
+    publish:  ['هنشرها أنا', 'I will publish it'],
+    social:   ['هنزّلها أنا', 'I will post it'],
+    contract: ['هجهّز العقد', 'I will prepare it']
+  };
+  function doName(k) { const w = DO[k] || ['هعملها أنا', 'I will do it']; return T(w[0], w[1]); }
   function kindName(k) { return KIND[k] ? T(KIND[k][0], KIND[k][1]) : k; }
   function mainName(m) { return MAIN[m] ? T(MAIN[m][0], MAIN[m][1]) : ''; }
   function jobTitle(j) {
@@ -121,21 +134,23 @@ window.DARAK_JOBS = (function () {
     out:      ['إنت مش مسجّل دخول.', 'You are not signed in.'],
     offline:  ['مفيش نت. جرّب تاني.', 'No connection. Try again.'],
     nosuch:   ['مش لاقيها. يمكن اتمسحت.', 'Not found.'],
-    title:    ['اكتب الشغلانة في سطر واضح.', 'Write the job in one clear line.'],
+    title:    ['اكتب المهمة في سطر واضح.', 'Write the task in one clear line.'],
     about:    ['كود الوحدة لازم يكون رقم.', 'The unit code must be a number.'],
     nounit:   ['مفيش وحدة بالكود ده.', 'There is no unit with that code.'],
-    nogive:   ['توزيع الشغل على زمايلك محتاج صلاحية. خدها إنت أو سيبها متاحة.', 'Handing work to others needs permission. Take it yourself or leave it free.'],
+    nogive:   ['توزيع المهام على الزملاء للإدارة بس. اختار «أنا»، أو سيبها لأي حد.', 'Only management hands tasks to others. Choose "Me", or leave it for anyone.'],
     nobody:   ['اختار اسم من الفريق.', 'Choose somebody on the team.'],
-    same:     ['هي معاه أصلاً.', 'They already have it.'],
+    same:     ['المهمة دي معاه أصلاً.', 'They already have it.'],
     noresult: ['اكتب حصل إيه الأول، سطر واحد كفاية.', 'Write what happened first. One line is enough.'],
     noreason: ['اكتب السبب، عشان اللي بعدك يفهم.', 'Write the reason, so the next person understands.'],
     ownwork:  ['مينفعش تراجع شغلك بنفسك. لازم حد تاني.', 'You cannot check your own work. Somebody else must.'],
     nocheck:  ['المراجعة لمدير الفريق.', 'Checking is for a team lead.'],
     nodrop:   ['اللي كتبها أو المدير بس يقدر يلغيها.', 'Only whoever wrote it, or a manager, can cancel it.'],
     norules:  ['ده بيغيّره صاحب المكتب بس.', 'Only the owner can change this.'],
-    setalready: ['شغلتك اتحددت. التغيير من صاحب المكتب.', 'Your job is set. The owner of the office changes it.'],
+    setalready: ['شغلك اتحدد. التغيير من صاحب المكتب.', 'Your job is set. The owner of the office changes it.'],
+    notyourkind: ['دي مش من شغلك. كل واحد مسؤول عن حاجة، والتغيير من صاحب المكتب.', 'This is not your kind of work. Each person is responsible for something, and the owner changes it.'],
+    waitjob:  ['صاحب المكتب لسه مأكّدش شغلك إيه. أول ما يأكّد هتقدر تبدأ.', 'The owner has not confirmed your job yet. You can start as soon as they do.'],
     nolink:   ['حط لينك البوست أو الفيديو أو الإعلان، وبعدها تتقفل.', 'Paste the link to the post, the video or the advert, then it closes.'],
-    nomain:   ['اختار شغلتك الأساسية الأول.', 'Choose your main job first.'],
+    nomain:   ['اختار شغلك الأساسي الأول.', 'Choose your main job first.'],
     needunit: ['النوع ده لازم يكون على وحدة. اكتب كودها.', 'This kind of work is about a unit. Write its code.'],
     hours:    ['من ساعة لـ 60 ساعة.', 'Between 1 and 60 hours.']
   };
@@ -159,12 +174,12 @@ window.DARAK_JOBS = (function () {
   function onEsc(e) { if (e.key === 'Escape') { e.stopPropagation(); closeNo(); } }
 
   function yoursBox(y) {
-    if (!y) return '<p class="jno__none">' + esc(T('مفيش شغل مستنيك دلوقتي. اسأل المدير تمسك إيه.', 'Nothing is waiting for you. Ask your manager what to pick up.')) + '</p>';
+    if (!y) return '<p class="jno__none">' + esc(T('مفيش مهام مستنياك دلوقتي.', 'Nothing is waiting for you right now.')) + '</p>';
     const title = yTitle(y);
-    return '<div class="jno__yours"><span>' + esc(y.mine ? T('شغلك إنت دلوقتي', 'Your job right now') : T('إنت معندكش شغل ماسكه. ده متاح', 'You are holding nothing. This one is free')) + '</span>' +
+    return '<div class="jno__yours"><span>' + esc(y.mine ? T('مهمتك إنت دلوقتي', 'Your own task right now') : T('المهمة دي محدش بيعملها. تعملها إنت؟', 'Nobody is doing this one. Will you?')) + '</span>' +
       '<b>' + esc(title) + '</b>' + (y.due_at ? '<small>' + esc(when(y.due_at)) + '</small>' : '') +
       '<button type="button" class="ibtn ibtn--go" data-go="' + esc(y.kind) + '" data-id="' + esc(y.id) + '" data-work="' + esc(y.work || '') + '"' + (y.mine ? '' : ' data-free') + '>' +
-        esc(y.mine ? T('افتح شغلي', 'Open my job') : T('خدها', 'Take it')) + '</button></div>';
+        esc(y.mine ? T('افتح مهمتي', 'Open my task') : doName(y.work)) + '</button></div>';
   }
 
   function showNo(head, line, extra, yours, noNone) {
@@ -196,7 +211,7 @@ window.DARAK_JOBS = (function () {
       if (!free) { DARAK_CRM.open(id); return; }
       C.deskLeadTake(id).then(function (r) {
         if (!r || !r.ok) { if (r && r.why === 'nottheirs') refused('client', id); else DARAK.toast(why(r)); load(); return; }
-        DARAK.toast(T('بقى بتاعك. كلّمه دلوقتي.', 'It is yours. Call them now.'));
+        DARAK.toast(T('العميل ده بقى معاك. كلّمه دلوقتي.', 'This client is with you now. Call them.'));
         load();
         DARAK_CRM.reload(true).then(function () { DARAK_CRM.open(id); });
       });
@@ -214,23 +229,23 @@ window.DARAK_JOBS = (function () {
   function refusedJob(r) {
     const j = r.job || {}, who = nm(j.holder), t = '<b>' + esc(jobTitle(j)) + '</b>', o = r.other;
     /* The same work is fine -- on another advertisement. Offer one. */
-    const again = o ? '<div class="jno__yours"><span>' + esc(T('نفس الشغل متاح على إعلان تاني', 'The same work is free on another advertisement')) + '</span><b>' + esc(T(o.ar || o.en, o.en || o.ar)) + '</b>' +
-      '<button type="button" class="ibtn ibtn--go" data-go="ad" data-id="' + esc(o.code) + '" data-work="' + esc(o.kind) + '" data-free>' + esc(T('خد ده', 'Take this one')) + '</button></div>' : '';
+    const again = o ? '<div class="jno__yours"><span>' + esc(T('نفس الشغل محتاجه إعلان تاني', 'Another advertisement needs the same work')) + '</span><b>' + esc(T(o.ar || o.en, o.en || o.ar)) + '</b>' +
+      '<button type="button" class="ibtn ibtn--go" data-go="ad" data-id="' + esc(o.code) + '" data-work="' + esc(o.kind) + '" data-free>' + esc(doName(o.kind)) + '</button></div>' : '';
     if (o && r.yours && r.yours.kind === 'ad') r.yours = null;
     if (r.why === 'done') {
-      showNo(T('الشغلانة دي خلصت', 'This job is already done'),
+      showNo(T('المهمة دي خلصت', 'This task is already done'),
         t + ' ' + esc(T('خلّصها ', 'was done by ') + nm(j.done_by) + ' ' + when(j.done_at) + (j.status === 'check' ? T('، ومستنية مراجعة.', ' and is waiting for a check.') : '.')),
         (j.result ? '<blockquote>' + esc(j.result) + '</blockquote>' : '') + again, r.yours, !!again);
     } else if (r.why === 'exists') {
-      showNo(T('الشغلانة دي مكتوبة قبل كده', 'This job already exists'),
-        t + ' ' + esc(who ? T('مع ', 'is with ') + who + T('. مينفعش تتعمل مرتين.', '. It cannot be done twice.') : T('متاحة ومحدش ماسكها. خدها بدل ما تكتبها تاني.', 'is free. Take it instead of writing it again.')), again, r.yours, !!again);
+      showNo(T('المهمة دي مكتوبة قبل كده', 'This task already exists'),
+        t + ' ' + esc(who ? T('مع ', 'is with ') + who + T('. مينفعش تتعمل مرتين.', '. It cannot be done twice.') : T('موجودة في القايمة ومحدش بدأها. اعملها من هناك بدل ما تكتبها تاني.', 'is in the list and nobody has started it. Do it from there instead of writing it again.')), again, r.yours, !!again);
     } else if (r.why === 'dropped') {
-      showNo(T('الشغلانة دي اتلغت', 'This job was cancelled'), t + (j.result ? ' ' + esc(j.result) : ''), '', r.yours);
+      showNo(T('المهمة دي اتلغت', 'This task was cancelled'), t + (j.result ? ' ' + esc(j.result) : ''), '', r.yours);
     } else if (r.why === 'free') {
-      showNo(T('لازم تاخدها الأول', 'Take it first'), t + ' ' + esc(T('محدش ماسكها. خدها باسمك وبعدين خلّصها.', 'is not held by anybody. Take it in your name, then finish it.')), '', r.yours);
+      showNo(T('المهمة دي مش باسمك', 'This task is not in your name'), t + ' ' + esc(T('دوس «هعملها أنا» الأول، وبعد ما تخلص قول خلّصتها.', 'Press "I will do it" first, then say it is done when it is.')), '', r.yours);
     } else {
-      showNo(T('دي مش شغلتك', 'This is not your job'),
-        t + ' ' + esc(T('مع ', 'is with ') + who + (j.taken_at ? T(' من ', ' for ') + span(Date.now() - new Date(j.taken_at)) : '') + T('. مش مسموح لك تعملها.', '. You are not allowed to do it.')), again, r.yours, !!again);
+      showNo(T('المهمة دي مع زميلك', 'A colleague is doing this'),
+        t + ' ' + esc(T('مع ', 'is with ') + who + (j.taken_at ? T(' من ', ' for ') + span(Date.now() - new Date(j.taken_at)) : '') + T('. مينفعش اتنين يعملوا نفس المهمة.', '. Two people cannot do the same task.')), again, r.yours, !!again);
     }
   }
 
@@ -240,11 +255,11 @@ window.DARAK_JOBS = (function () {
     C.deskWhoseJob(kind, ref).then(function (r) {
       if (!r || !r.ok) { DARAK.toast(why(r)); return; }
       const W = { client: ['العميل ده', 'This client'], unit: ['الوحدة دي', 'This unit'], request: ['طلب المالك ده', 'This owner\u2019s request'] }[kind] || ['ده', 'This'];
-      showNo(T('ده مش شغلك', 'This is not your job'),
+      showNo(T('ده مع زميلك', 'This is with a colleague'),
         '<b>' + esc(T(W[0], W[1])) + (r.title ? ' (' + esc(r.title) + ')' : '') + '</b> ' +
         esc((r.holder ? T('مع ', 'is with ') + nm(r.holder) : T('مع زميل', 'is with a colleague')) +
           (r.since ? T(' من ', ' for ') + span(Date.now() - new Date(r.since)) : '') +
-          T(kind === 'unit' ? '. مش مسموح لك تشتغل عليها. لو محتاج حاجة فيها كلّم صاحبها.' : '. مش مسموح لك تشتغل عليه. لو محتاج حاجة فيه كلّم صاحبه.', '. You are not allowed to work on it. If you need something, ask them.')), '', r.yours);
+          T('. لو محتاج حاجة كلّمه هو.', '. If you need something, ask them.')), '', r.yours);
     });
   }
 
@@ -264,7 +279,7 @@ window.DARAK_JOBS = (function () {
     return C.deskJobs().then(function (r) {
       if (!r || !r.ok) { S.err = r || { why: 'offline' }; } else { S.d = r; S.err = null; }
       draw();
-      if (S.d && !S.d.my_job.main && !$('#job-ask') && $('#desk-jobs')) ask(false);
+      if (S.d && !S.d.my_job.main && !S.d.my_job.ask && !$('#job-ask') && $('#desk-jobs')) ask(false);
     });
   }
 
@@ -279,12 +294,12 @@ window.DARAK_JOBS = (function () {
     });
   }
   function take(id) {
-    return answer(C.deskJobTake(id), T('بقت بتاعتك. محدش غيرك يقدر يعملها.', 'It is yours. Nobody else can do it now.'))
+    return answer(C.deskJobTake(id), T('المهمة بقت باسمك. لما تخلص دوس «خلّصتها».', 'The task is in your name. Press "Done" when it is.'))
       .then(function (r) { if (r && r.ok) { S.open = Number(id); draw(); } });
   }
 
   function claim(kind, code) {
-    return answer(C.deskJobClaim(kind, code, KIND[kind][0]), T('بقت بتاعتك. محدش غيرك هيعملها على الإعلان ده.', 'It is yours. Nobody else will do it on this advertisement.'))
+    return answer(C.deskJobClaim(kind, code, KIND[kind][0]), T('المهمة بقت باسمك. لما تخلص دوس «خلّصتها».', 'The task is in your name. Press "Done" when it is.'))
       .then(function (r) {
         if (!r || !r.ok) return;
         S.open = r.job.id; draw();
@@ -302,8 +317,8 @@ window.DARAK_JOBS = (function () {
     const m = document.createElement('div');
     m.id = 'job-ask'; m.className = 'jno jask'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-labelledby', 'jask-h');
     const first = mj.main || (S.d.role === 'agent' ? '' : 'manage');
-    m.innerHTML = '<form class="jno__card jask__card"><h2 id="jask-h">' + esc(T('شغلتك الأساسية إيه', 'What is your main job') + (me ? T(' يا ', ', ') + nm(me).split(' ')[0] : '') + T('؟', '?')) + '</h2>' +
-      '<p>' + esc(T('من إجابتك هنرتّب لك المطلوب منك كل يوم. اختار صح: بعد كده التغيير من صاحب المكتب.', 'Your answer builds the list of what you should do each day. Choose carefully: after this, the owner changes it.')) + '</p>' +
+    m.innerHTML = '<form class="jno__card jask__card"><h2 id="jask-h">' + esc(T('شغلك الأساسي إيه', 'What is your main job') + (me ? T(' يا ', ', ') + nm(me).split(' ')[0] : '') + T('؟', '?')) + '</h2>' +
+      '<p>' + esc(S.d.role === 'owner' ? T('من إجابتك هنرتّب لك المطلوب منك كل يوم.', 'Your answer builds the list of what you should do each day.') : T('إجابتك بتروح لصاحب المكتب يأكّدها، وبعدها بتظهر لك مهام شغلك بس. بعد التأكيد التغيير من عنده.', 'Your answer goes to the owner to confirm. After that you see the tasks of your own job only, and the owner is the one who changes it.')) + '</p>' +
       '<div class="jask__g" role="radiogroup">' + Object.keys(MAIN).map(function (k) {
         return '<label class="jask__o"><input type="radio" name="main" value="' + k + '"' + (k === first ? ' checked' : '') + '><span>' + icon(MAIN[k][2]) + '<b>' + esc(mainName(k)) + '</b></span></label>';
       }).join('') + '</div>' +
@@ -312,7 +327,7 @@ window.DARAK_JOBS = (function () {
       }).join('') + '</fieldset>' +
       '<label class="logf__row"><span class="logf__l">' + esc(T('حاجة تانية بتعملها ومش مكتوبة هنا؟ (اختياري)', 'Anything you do that is not here? (optional)')) + '</span><textarea class="input" name="note" rows="2" maxlength="500">' + esc(mj.note || '') + '</textarea></label>' +
       '<small class="err" data-jerr hidden></small>' +
-      '<button class="btn btn--gold" type="submit">' + esc(T('رتّب لي شغلي', 'Build my list')) + '</button>' +
+      '<button class="btn btn--gold" type="submit">' + esc(S.d.role === 'owner' ? T('رتّب لي شغلي', 'Build my list') : T('ابعتها لصاحب المكتب', 'Send to the owner')) + '</button>' +
       (again ? '<button class="jno__ok" type="button" data-okask>' + esc(T('سيبها زي ما هي', 'Leave it as it is')) + '</button>' : '') + '</form>';
     m.addEventListener('click', function (e) { if (again && (e.target === m || e.target.closest('[data-okask]'))) m.remove(); });
     m.addEventListener('keydown', function (e) {
@@ -330,6 +345,7 @@ window.DARAK_JOBS = (function () {
       C.deskMyJobSet(d.get('main'), d.getAll('also'), d.get('note')).then(function (r) {
         go.disabled = false;
         if (!r || !r.ok) { err.textContent = why(r); err.hidden = false; return; }
+        if (r.asked) { m.remove(); DARAK.toast(T('اتبعتت لصاحب المكتب. أول ما يأكّد هتظهر لك مهامك.', 'Sent to the owner. Your tasks appear once it is confirmed.')); load(); return; }
         load().then(function () { built(m, d.get('main')); });
       });
     });
@@ -344,7 +360,7 @@ window.DARAK_JOBS = (function () {
     m.innerHTML = '<div class="jno__card jask__card"><span class="jno__ic jno__ic--ok">' + icon(MAIN[main][2]) + '</span><h2>' + esc(T('ده شغلك: ', 'Your job: ') + mainName(main)) + '</h2>' +
       '<ul class="jask__do">' + MAIN[main][3].map(function (x) { return '<li>' + icon('check') + '<span>' + esc(T(x[0], x[1])) + '</span></li>'; }).join('') + '</ul>' +
       (n.length ? '<p>' + esc(T('مستنيك دلوقتي: ', 'Waiting for you now: ')) + n.map(function (w) { return '<b>' + w.ads[0].left + '</b> ' + esc(kindName(w.kind)); }).join(' · ') + '</p>' : '') +
-      '<p class="u-small u-muted">' + esc(T('كل إعلان ليه واحد بس في كل شغلانة. لو زميلك سبقك، هتاخد إعلان تاني.', 'Each advertisement has one person per kind of work. If a colleague got there first, you take another one.')) + '</p>' +
+      '<p class="u-small u-muted">' + esc(T('كل مهمة ليها واحد بس. لو زميلك بدأها قبلك، اعمل واحدة تانية.', 'Each task has one person. If a colleague started it first, do another one.')) + '</p>' +
       '<button class="btn btn--gold" type="button">' + esc(T('يلا نبدأ', 'Start')) + '</button></div>';
     DARAK.hydrateIcons(m);
     const b = $('button', m);
@@ -355,13 +371,15 @@ window.DARAK_JOBS = (function () {
   /* --------------------------------------------------------------- drawing */
   function workPanel() {
     const mj = S.d.my_job;
-    if (!mj.main) return '<section class="panel jwork"><h2>' + esc(T('لسه مقلتش شغلتك إيه', 'You have not said what your job is')) + '</h2><button class="ibtn ibtn--go" type="button" data-jask>' + esc(T('حدد شغلتي', 'Set my job')) + '</button></section>';
+    if (!mj.main && mj.ask) return '<section class="panel jwork"><h2>' + esc(T('مستنيين صاحب المكتب يأكّد شغلك', 'Waiting for the owner to confirm your job')) + '</h2><p class="panel__note">' + esc(T('إنت قلت: ', 'You said: ') + mainName(mj.ask) + T('. أول ما يأكّد، المهام بتاعتك هتظهر هنا. لحد ساعتها تقدر تشتغل على العملاء والمواعيد عادي.', '. Once it is confirmed your tasks show here. Until then clients and appointments work as normal.')) + '</p></section>';
+    if (!mj.main) return '<section class="panel jwork"><h2>' + esc(T('لسه مقلتش شغلك إيه', 'You have not said what your job is')) + '</h2><button class="ibtn ibtn--go" type="button" data-jask>' + esc(T('قول شغلك إيه', 'Say what you do')) + '</button></section>';
     const W = S.d.work;
     let on = W.filter(function (w) { return w.kind === S.kind && w.ads.length; })[0] || W.filter(function (w) { return w.ads.length; })[0];
     const from = on ? (S.from || 0) % on.ads.length : 0;
     const show = on ? on.ads.slice(from, from + 4) : [];
-    return '<section class="panel jwork"><header class="panel__h"><h2>' + esc(T('المطلوب منك', 'What you should do')) + '</h2><span class="chip2">' + icon(MAIN[mj.main][2]) + esc(mainName(mj.main)) + '</span>' +
-        (S.d.may.rules ? '<button class="jwork__ch" type="button" data-jask>' + esc(T('غيّر شغلتي', 'Change my job')) + '</button>' : '') + '</header>' +
+    return '<section class="panel jwork"><header class="panel__h"><h2>' + esc(T('إعلانات محتاجة شغل منك', 'Adverts that need work from you')) + '</h2><span class="chip2">' + icon(MAIN[mj.main][2]) + esc(mainName(mj.main)) + '</span>' +
+        (S.d.may.rules ? '<button class="jwork__ch" type="button" data-jask>' + esc(T('غيّر شغلي', 'Change my job')) + '</button>' : '') + '</header>' +
+      (on ? '<p class="panel__note">' + esc(T('دي وحدات معروضة عندنا ومحتاجة: ', 'These are units we have listed, and they need: ') + kindName(on.kind) + T('. دوس «', '. Press "') + doName(on.kind) + T('» على اللي هتعمله، فاسمك يتكتب عليه ومحدش يكرّر نفس الشغل. الوحدة نفسها مبتتغيرش ولسه معروضة للبيع.', '" on the one you will do: your name goes on it and nobody repeats the work. The unit itself does not change and stays listed.')) + '</p>' : '') +
       '<ul class="jwork__do">' + MAIN[mj.main][3].map(function (x) { return '<li>' + icon('check') + '<span>' + esc(T(x[0], x[1])) + '</span></li>'; }).join('') + '</ul>' +
       (W.length ? '<div class="jwork__k">' + W.map(function (w) {
         return '<button type="button" class="chip2" data-jkind="' + w.kind + '" aria-pressed="' + (on === w) + '"' + (w.ads.length ? '' : ' disabled') + '>' + esc(kindName(w.kind)) + ' <b>' + (w.ads.length ? w.ads[0].left : 0) + '</b></button>';
@@ -372,24 +390,10 @@ window.DARAK_JOBS = (function () {
           : a.kind === 'photos' ? T('عليها ', 'It has ') + a.nimg + T(' صور بس', ' photos only')
           : a.kind === 'price' ? T('معروضة من ', 'Listed since ') + a.since : '#' + a.code;
         return '<li class="jad"><img src="' + esc(DARAK.photoUrl({ pref: a.pref, imgs: a.img ? [a.img] : [] }, 0)) + '" alt="" loading="lazy" width="96" height="72"><div><a href="inventory.html#unit=' + esc(a.code) + '">' + esc(t) + '</a><small>' + esc(note) + (a.agent ? ' · ' + esc(a.agent) : '') + '</small></div>' +
-          '<button type="button" class="ibtn ibtn--go" data-jclaim="' + esc(a.kind) + '" data-code="' + esc(a.code) + '">' + esc(T('خدها', 'Take it')) + '</button></li>';
-      }).join('') + '</ul>' + (on.ads.length > 4 ? '<button type="button" class="ibtn" data-jmore>' + esc(T('وريني غيرهم', 'Show me others')) + '</button>' : '')
+          '<button type="button" class="ibtn ibtn--go" data-jclaim="' + esc(a.kind) + '" data-code="' + esc(a.code) + '">' + esc(doName(a.kind)) + '</button></li>';
+      }).join('') + '</ul>' + (on.ads.length > 4 ? '<button type="button" class="ibtn" data-jmore>' + esc(T('إعلانات تانية', 'Other adverts')) + '</button>' : '')
         : W.length ? '<p class="wsempty">' + icon('checkcircle') + esc(T('مفيش إعلان محتاج منك حاجة دلوقتي.', 'No advertisement needs you right now.')) + '</p>' : '') + '</section>';
   }
-
-  /* Who does what. The owner can answer for somebody who has not. */
-  function peoplePanel() {
-    const unset = S.d.people.filter(function (p) { return !p.main; }).length;
-    return '<section class="panel jppl"><header class="panel__h"><h2>' + esc(T('مين بيعمل إيه', 'Who does what')) + '</h2></header>' +
-      (unset ? '<p class="panel__note">' + esc(unset + T(' لسه مجاوبوش. كل واحد بيتسأل أول ما يدخل نسخة الفريق.', ' have not answered yet. Each person is asked the first time they open the team version.')) + '</p>' : '') + '<ul>' + S.d.people.map(function (p) {
-      const pick = S.d.may.rules ? '<select class="input input--sm" data-jmain="' + esc(p.person) + '" aria-label="' + esc(nm(p)) + '"><option value="">' + esc(T('لسه مجاوبش', 'Not answered yet')) + '</option>' +
-        Object.keys(MAIN).map(function (k) { return '<option value="' + k + '"' + (p.main === k ? ' selected' : '') + '>' + esc(mainName(k)) + '</option>'; }).join('') + '</select>'
-        : '<span class="u-muted">' + esc(p.main ? mainName(p.main) : T('لسه مجاوبش', 'Not answered yet')) + '</span>';
-      return '<li><span class="job__who"><span class="face">' + esc(nm(p).trim().charAt(0)) + '</span><b>' + esc(nm(p)) + '</b>' + (S.live && S.live[p.person] ? '<span class="in">' + esc(T('موجود', 'In now')) + '</span>' : '') + '</span>' + pick +
-        '<small>' + esc(T('ماسك ', 'holds ') + p.holds + T(' · خلّص الأسبوع ده ', ' · finished this week ') + p.week) + (p.late ? ' · <em>' + esc(p.late + T(' متأخر', ' late')) + '</em>' : '') + (p.note ? '<br>' + esc(p.note) : '') + '</small></li>';
-    }).join('') + '</ul></section>';
-  }
-
 
   /* How we know a finished job was really done. */
   const PROOF = { system: ['اتأكد من النظام', 'Checked by the system'], link: ['عليه لينك', 'Has a link'], checked: ['راجعه زميل', 'Checked by a colleague'], said: ['بكلمته بس', 'Their word only'] };
@@ -401,17 +405,17 @@ window.DARAK_JOBS = (function () {
     const boss = S.d.may.give, on = S.open === j.id, act = [];
     const b = function (what, a, e, go) { return '<button type="button" class="ibtn' + (go ? ' ibtn--go' : '') + '" data-jdo="' + what + '" data-id="' + j.id + '">' + esc(T(a, e)) + '</button>'; };
     if (j.status === 'open') {
-      act.push('<button type="button" class="ibtn ibtn--go" data-jtake="' + j.id + '">' + icon('user') + '<span>' + esc(T('خدها', 'Take it')) + '</span></button>');
-      if (boss) act.push(b('give', 'سلّمها لحد', 'Give to'));
+      act.push('<button type="button" class="ibtn ibtn--go" data-jtake="' + j.id + '">' + icon('user') + '<span>' + esc(doName(j.kind)) + '</span></button>');
+      if (boss) act.push(b('give', 'ادّيها لحد من الفريق', 'Give to somebody'));
       if (boss || (j.created_by && j.created_by.person === S.d.me)) act.push(b('drop', 'الغيها', 'Cancel'));
     } else if (j.status === 'taken' && mine) {
       if (j.kind === 'confirm') act.push(b('yes', 'لسه متاحة', 'Still available', true), b('gone', 'مش متاحة', 'No longer available'));
       else act.push(b('done', 'خلّصتها', 'Done', true));
-      act.push(b('give', 'سلّمها لزميل', 'Hand over'), b('back', 'رجّعها', 'Put back'));
+      act.push(b('give', 'سلّمها لزميل', 'Hand to a colleague'), b('back', 'مش هقدر أعملها', 'I cannot do it'));
     } else if (j.status === 'taken') {
       /* The button is there on purpose. Hiding it would hide the rule; the
          person who presses it is told whose job it is and what theirs is. */
-      act.push('<button type="button" class="ibtn" data-jtake="' + j.id + '">' + esc(T('عايز أعملها', 'I want to do this')) + '</button>');
+      act.push('<button type="button" class="ibtn" data-jtake="' + j.id + '">' + esc(T('مين بيعملها؟', 'Who is doing it?')) + '</button>');
       if (boss) act.push(b('give', 'انقلها لحد تاني', 'Reassign'), b('drop', 'الغيها', 'Cancel'));
     } else if (j.status === 'check' && (boss || (j.created_by && j.created_by.person === S.d.me)) && !(j.done_by && j.done_by.person === S.d.me)) {
       act.push(b('ok', 'تمام، اتقفلت', 'Approve', true), b('redo', 'رجّعها تتعمل صح', 'Send back'));
@@ -427,7 +431,7 @@ window.DARAK_JOBS = (function () {
       ? T('خلّصها ', 'Done by ') + nm(j.done_by) + ' · ' + when(j.done_at)
       : j.status === 'dropped' ? T('ألغاها ', 'Cancelled by ') + nm(j.done_by)
       : j.holder ? (mine ? T('معاك إنت', 'With you') : T('مع ', 'With ') + nm(j.holder)) + (j.taken_at ? T(' من ', ' for ') + span(Date.now() - new Date(j.taken_at)) : '')
-      : T('محدش ماسكها', 'Nobody has it');
+      : T('محدش بدأها لسه', 'Nobody has started it');
 
     return '<li class="job job--' + esc(j.status) + (late(j) ? ' job--late' : '') + (mine ? ' job--mine' : '') + '" data-job="' + j.id + '">' +
       '<div class="job__top"><button type="button" class="job__t" data-jopen="' + j.id + '" aria-expanded="' + on + '">' + esc(jobTitle(j)) + '</button>' +
@@ -444,7 +448,7 @@ window.DARAK_JOBS = (function () {
 
   function peopleOptions(skip) {
     return '<option value="">' + esc(T('اختار الاسم', 'Choose a name')) + '</option>' + S.d.people.filter(function (p) { return p.person !== skip; }).map(function (p) {
-      return '<option value="' + esc(p.person) + '">' + esc(nm(p) + ' — ' + p.holds + T(' شغل', ' jobs') + ' · ' + p.clients + T(' عميل', ' clients') + (p.late ? ' · ' + p.late + T(' متأخر', ' late') : '')) + '</option>';
+      return '<option value="' + esc(p.person) + '">' + esc(nm(p) + ' — ' + p.holds + T(' مهمة', ' tasks') + ' · ' + p.clients + T(' عميل', ' clients') + (p.late ? ' · ' + p.late + T(' متأخر', ' late') : '')) + '</option>';
     }).join('');
   }
 
@@ -454,33 +458,33 @@ window.DARAK_JOBS = (function () {
       yes:  ['ملاحظة (اختياري)', 'A note (optional)', 'السعر اتغيّر؟ المالك قال إيه؟', 'Did the price change? What did the owner say?', 'أيوه، لسه متاحة', 'Yes, still available'],
       gone: ['ملاحظة (اختياري)', 'A note (optional)', 'اتباعت؟ اتأجرت؟ المالك غيّر رأيه؟', 'Sold? Rented? Changed their mind?', 'مش متاحة، شيلها من الموقع', 'Gone, take it off the site'],
       done: ['حصل إيه؟', 'What happened?', 'النتيجة، والمطلوب بعد كده لو فيه', 'The result, and what is needed next if anything', 'خلّصتها', 'Finish it'],
-      back: ['بترجّعها ليه؟', 'Why are you putting it back?', 'عشان اللي ياخدها بعدك يفهم', 'So whoever takes it next understands', 'رجّعها', 'Put it back'],
+      back: ['مش هتقدر تعملها ليه؟', 'Why can you not do it?', 'عشان اللي يعملها بعدك يفهم', 'So whoever does it next understands', 'رجّعها للقايمة', 'Put it back in the list'],
       give: ['السبب', 'Why?', 'وصلت لفين، وفاضل إيه', 'Where it stands, and what is left', 'سلّمها', 'Hand it over'],
       ok:   ['ملاحظة (اختياري)', 'A note (optional)', '', '', 'تمام، اقفلها', 'Approve and close'],
       redo: ['إيه اللي ناقص؟', 'What is missing?', '', '', 'رجّعها', 'Send back'],
-      drop: ['بتلغيها ليه؟', 'Why cancel it?', '', '', 'الغيها', 'Cancel the job']
+      drop: ['بتلغيها ليه؟', 'Why cancel it?', '', '', 'الغيها', 'Cancel the task']
     }[w];
     return '<form class="job__form" data-jform="' + j.id + '">' +
-      (w === 'give' ? '<label class="logf__row"><span class="logf__l">' + esc(T('لمين؟ (قدام كل اسم شغله دلوقتي)', 'To whom? (each name shows what they hold)')) + '</span><select class="input input--sm" name="person" required>' + peopleOptions(j.holder && j.holder.person) + '</select></label>' : '') +
+      (w === 'give' ? '<label class="logf__row"><span class="logf__l">' + esc(T('لمين؟ (قدام كل اسم اللي معاه دلوقتي)', 'To whom? (each name shows what they hold)')) + '</span><select class="input input--sm" name="person" required>' + peopleOptions(j.holder && j.holder.person) + '</select></label>' : '') +
       '<label class="logf__row"><span class="logf__l">' + esc(T(Q[0], Q[1])) + '</span><textarea class="input" rows="2" name="note" maxlength="2000" placeholder="' + esc(T(Q[2], Q[3])) + '"></textarea></label>' +
       '<div class="acts"><button class="ibtn ibtn--go" type="submit">' + esc(T(Q[4], Q[5])) + '</button><button class="ibtn" type="button" data-jcancel>' + esc(T('لأ، سيبها', 'Never mind')) + '</button><small class="err" data-jerr hidden></small></div></form>';
   }
 
   function addForm() {
     const boss = S.d.may.give;
-    return '<form class="logf job-new" data-jnew>' +
+    return '<form class="logf job-new" data-jnew><h2>' + esc(T('مهمة جديدة', 'New task')) + '</h2><p class="panel__note">' + esc(T('اكتب حاجة محتاجة تتعمل، واختار مين يعملها. بتظهر عنده في «المهام»، ولما تخلص بيكتب عملها إزاي.', 'Write something that needs doing and choose who does it. It shows in their Tasks, and when it is finished they write how.')) + '</p>' +
       '<label class="logf__row"><span class="logf__l">' + esc(T('نوع الشغل', 'Kind of work')) + '</span><select class="input input--sm" name="kind"><option value="">' + esc(T('حاجة تانية، هكتبها', 'Something else, I will write it')) + '</option>' +
         Object.keys(KIND).map(function (k) { return '<option value="' + k + '">' + esc(kindName(k)) + '</option>'; }).join('') + '</select></label>' +
-      '<label class="logf__row"><span class="logf__l">' + esc(T('الشغلانة في سطر', 'The job, in one line')) + '</span><input class="input" name="title" maxlength="160" required placeholder="' + esc(T('صوّر الشقة من جديد', 'Take new photos of the flat')) + '"></label>' +
+      '<label class="logf__row"><span class="logf__l">' + esc(T('المهمة إيه؟ اكتبها في سطر', 'What is the task? One line')) + '</span><input class="input" name="title" maxlength="160" required placeholder="' + esc(T('صوّر الشقة من جديد', 'Take new photos of the flat')) + '"></label>' +
       '<label class="logf__row"><span class="logf__l">' + esc(T('تفاصيل (اختياري)', 'Details (optional)')) + '</span><textarea class="input" name="detail" rows="2" maxlength="2000"></textarea></label>' +
       '<div class="logf__grid">' +
         '<label class="logf__row"><span class="logf__l">' + esc(T('كود الوحدة (لو عن وحدة)', 'Unit code (if about a unit)')) + '</span><input class="input input--sm" name="unit" inputmode="numeric" dir="ltr"></label>' +
         '<label class="logf__row"><span class="logf__l">' + esc(T('تخلص إمتى', 'Due')) + '</span><input class="input input--sm" type="datetime-local" name="due"></label>' +
         '<label class="logf__row"><span class="logf__l">' + esc(T('أهميتها', 'How urgent')) + '</span><select class="input input--sm" name="priority">' +
           [2, 1, 3].map(function (k) { return '<option value="' + k + '">' + esc(T(PRI[k][0], PRI[k][1])) + '</option>'; }).join('') + '</select></label>' +
-        '<label class="logf__row"><span class="logf__l">' + esc(T('مين يعملها', 'Who does it')) + '</span><select class="input input--sm" name="person">' +
-          (boss ? peopleOptions().replace(/^<option value="">[^<]*/, '<option value="">' + esc(T('متاحة لأي حد ياخدها', 'Free for anyone to take')))
-                : '<option value="">' + esc(T('متاحة لأي حد ياخدها', 'Free for anyone to take')) + '</option><option value="' + esc(S.d.me) + '">' + esc(T('أنا', 'Me')) + '</option>') + '</select></label>' +
+        '<label class="logf__row"><span class="logf__l">' + esc(T('مين يعملها؟', 'Who does it?')) + '</span><select class="input input--sm" name="person">' +
+          (boss ? peopleOptions().replace(/^<option value="">[^<]*/, '<option value="">' + esc(T('أي حد فاضي من الفريق', 'Anyone who is free')))
+                : '<option value="">' + esc(T('أي حد فاضي من الفريق', 'Anyone who is free')) + '</option><option value="' + esc(S.d.me) + '">' + esc(T('أنا', 'Me')) + '</option>') + '</select></label>' +
       '</div>' +
       '<label class="check"><input type="checkbox" name="check"><span>' + esc(T('لازم حد تاني يراجعها قبل ما تتقفل', 'Somebody else must check it before it closes')) + '</span></label>' +
       '<div class="acts"><button class="ibtn ibtn--go" type="submit">' + esc(T('احفظ', 'Save')) + '</button><button class="ibtn" type="button" data-jcancel>' + esc(T('الغي', 'Cancel')) + '</button><small class="err" data-jerr hidden></small></div></form>';
@@ -501,9 +505,9 @@ window.DARAK_JOBS = (function () {
     if (!y) return;
     const title = yTitle(y);
     const isLate = y.due_at && new Date(y.due_at) < new Date();
-    host.innerHTML = '<span class="nextup__k">' + esc(y.mine ? T('شغلك دلوقتي', 'Your job now') : T('متاح، محدش ماسكه', 'Free to take')) + '</span>' +
+    host.innerHTML = '<span class="nextup__k">' + esc(y.mine ? T('ابدأ بدي', 'Start with this') : T('محدش بيعملها، تعملها إنت؟', 'Nobody is on it. Will you?')) + '</span>' +
       '<b>' + esc(title) + '</b>' + (y.due_at ? '<small class="' + (isLate ? 'is-late' : '') + '">' + esc((isLate ? T('متأخر · ', 'late · ') : '') + when(y.due_at)) + '</small>' : '') +
-      '<button type="button" class="ibtn ibtn--go" data-go="' + esc(y.kind) + '" data-id="' + esc(y.id) + '" data-work="' + esc(y.work || '') + '"' + (y.mine ? '' : ' data-free') + '>' + esc(y.mine ? T('ابدأ', 'Start') : T('خدها', 'Take it')) + '</button>';
+      '<button type="button" class="ibtn ibtn--go" data-go="' + esc(y.kind) + '" data-id="' + esc(y.id) + '" data-work="' + esc(y.work || '') + '"' + (y.mine ? '' : ' data-free') + '>' + esc(y.mine ? T('افتحها', 'Open it') : doName(y.work)) + '</button>';
   }
 
   function draw() {
@@ -523,23 +527,22 @@ window.DARAK_JOBS = (function () {
       home.classList.toggle('is-second', /^(sales|rent|desk|manage)$/.test(m || ''));
       DARAK.hydrateIcons(home);
     }
-    const ppl = $('#team-people');
-    if (ppl) { ppl.innerHTML = peoplePanel(); DARAK.hydrateIcons(ppl); }
     const J = S.d.jobs, me = S.d.me;
     const is = function (st) { return J.filter(function (j) { return j.status === st; }); };
     const mine = is('taken').filter(function (j) { return j.holder.person === me; });
     const theirs = is('taken').filter(function (j) { return j.holder.person !== me; });
     const done = is('done').concat(is('dropped')).sort(function (a, b) { return new Date(b.done_at) - new Date(a.done_at); });
     host.innerHTML =
-      '<div class="job-bar"><p>' + esc(T('كل شغلانة ليها صاحب واحد. اللي ياخدها تتقفل على غيره لحد ما يخلّصها أو يرجّعها.', 'Every job has one owner. Once somebody takes it, nobody else can do it until they finish it or put it back.')) + '</p>' +
-        '<button type="button" class="ibtn ibtn--go" data-jadd>' + icon('plus') + '<span>' + esc(T('شغلانة جديدة', 'New job')) + '</span></button></div>' +
-      (S.adding ? addForm() : '') + workPanel() +
+      '<div class="job-bar"><button type="button" class="btn btn--sm btn--gold" data-jadd>' + icon('plus') + '<span>' + esc(T('مهمة جديدة', 'New task')) + '</span></button></div>' +
+      (S.adding ? addForm() : '') +
+      /* What somebody already holds comes before what they could pick up. */
+      (mine.length ? '<div class="jobgrid">' + group(T('مهامي', 'My tasks'), '', mine) + '</div>' : '') + workPanel() +
       '<div class="jobgrid">' +
-        group(T('شغلي', 'My jobs'), '', mine, T('مش ماسك حاجة. خد واحدة من المتاح.', 'You hold nothing. Take one that is free.')) +
-        group(T('متاح', 'Free to take'), '', is('open'), T('مفيش شغل متاح دلوقتي.', 'Nothing free right now.')) +
-        group(T('مستني مراجعة', 'Waiting for a check'), T('لازم يراجعها حد غير اللي عملها.', 'Somebody other than the person who did it must check.'), is('check')) +
-        group(T('مع زمايلك', 'With colleagues'), '', theirs) +
-        group(T('خلص آخر 14 يوم', 'Finished, last 14 days'), '', done.slice(0, 20)) +
+        (mine.length ? '' : group(T('مهامي', 'My tasks'), '', mine, T('مفيش مهام باسمك دلوقتي.', 'No tasks in your name right now.'))) +
+        group(T('محتاجة حد يعملها', 'Needs somebody'), '', is('open'), T('مفيش مهام مستنية حد.', 'No task is waiting for somebody.')) +
+        group(T('خلصت ومستنية مراجعة', 'Finished, waiting for a check'), T('لازم يراجعها حد غير اللي عملها.', 'Somebody other than the person who did it must check.'), is('check')) +
+        group(T('زمايلك بيعملوها', 'Colleagues are on these'), '', theirs) +
+        group(T('خلصت في آخر 14 يوم', 'Finished, last 14 days'), '', done.slice(0, 20)) +
       '</div>' +
       (S.d.may.rules ? '<form class="panel job-rule" data-jrule><h2>' + esc(T('قاعدة العميل المنسي', 'The forgotten client rule')) + '</h2>' +
         '<label class="check"><input type="checkbox" name="on"' + (S.d.rules.return_on ? ' checked' : '') + '><span>' + esc(T('لو حد خد عميل ومكلّمهوش، العميل يرجع متاح للكل بعد', 'If somebody takes a client and never contacts them, hand the client back to everybody after')) + '</span></label>' +
@@ -552,7 +555,7 @@ window.DARAK_JOBS = (function () {
   }
 
   const LOG = {
-    'new': ['كتبها', 'wrote it'], take: ['خدها', 'took it'], give: ['سلّمها لـ ', 'gave it to '], back: ['رجّعها', 'put it back'],
+    'new': ['كتبها', 'wrote it'], take: ['بدأ فيها', 'started it'], give: ['سلّمها لـ ', 'gave it to '], back: ['رجّعها للقايمة', 'put it back'],
     done: ['خلّصها', 'finished it'], ok: ['راجعها ووافق', 'checked and approved'], redo: ['رجّعها تتعمل صح', 'sent it back'], drop: ['ألغاها', 'cancelled it']
   };
   function story(id) {
@@ -566,7 +569,7 @@ window.DARAK_JOBS = (function () {
       }).join('');
     };
     if (S.story[id]) { put(S.story[id]); return; }
-    C.deskJobStory(id).then(function (r) { if (r && r.ok) { S.story[id] = r.log; const b = $('[data-jlog="' + id + '"]'); if (b) put(r.log); } });
+    C.deskJobStory(id).then(function (r) { if (r && r.ok && r.log) { S.story[id] = r.log; const b = $('[data-jlog="' + id + '"]'); if (b) put(r.log); } });
   }
 
   /* ---------------------------------------------------------------- wiring */
@@ -594,17 +597,13 @@ window.DARAK_JOBS = (function () {
       else if (t.closest('[data-jadd]')) { S.adding = !S.adding; draw(); const f = $('[data-jnew] [name=title]', host); if (f) f.focus(); }
       else if ((b = t.closest('[data-jopen]'))) { const id = Number(b.dataset.jopen); S.open = S.open === id ? null : id; draw(); }
     });
-    /* Who is at a desk right now: the database tells whoever may see everybody. */
-    const live = function () { C.deskLive().then(function (r) { if (r && r.ok) { S.live = {}; r.rows.forEach(function (x) { S.live[x.person] = x.since; }); draw(); } }); };
-    DARAK_TEAM.onShow('team', live);
     document.addEventListener('change', function (e) {
-      if (!e.target.closest('#desk-jobs, #team-people')) return;
+      if (!e.target.closest('#desk-jobs')) return;
       const t = e.target;
       if (t.name === 'kind' && t.form && t.form.hasAttribute('data-jnew')) {
         const was = Object.keys(KIND).some(function (k) { return t.form.title.value === kindName(k); });
         if (t.value && (!t.form.title.value || was)) t.form.title.value = kindName(t.value);
       }
-      if (t.dataset.jmain && t.value) answer(C.deskMyJobSet(t.value, (S.d.people.filter(function (p) { return p.person === t.dataset.jmain; })[0] || {}).also, null, t.dataset.jmain), T('اتحفظت', 'Saved'));
     });
     host.addEventListener('submit', function (e) {
       e.preventDefault();
@@ -616,7 +615,7 @@ window.DARAK_JOBS = (function () {
         const w = S.form.what;
         (w === 'yes' || w === 'gone' ? C.deskJobAnswer(f.dataset.jform, w === 'yes', d.get('note')) : C.deskJobDo(f.dataset.jform, w, d.get('note'), d.get('person'))).then(function (r) {
           if (r && !r.ok && !r.job) { fail(r); return; }
-          answer(Promise.resolve(r), { done: T('خلصت. تسلم إيدك.', 'Done. Well done.'), yes: T('اتأكدت. التنبيه اتشال من الموقع.', 'Confirmed. The notice is off the site.'), gone: T('اتشالت من الموقع.', 'It is off the site.'), back: T('رجعت متاحة للكل', 'It is free again'), give: T('اتسلّمت', 'Handed over'),
+          answer(Promise.resolve(r), { done: T('خلصت. تسلم إيدك.', 'Done. Well done.'), yes: T('اتأكدت. التنبيه اتشال من الموقع.', 'Confirmed. The notice is off the site.'), gone: T('اتشالت من الموقع.', 'It is off the site.'), back: T('رجعت للقايمة', 'It is back in the list'), give: T('اتسلّمت', 'Handed over'),
             ok: T('اتقفلت', 'Closed'), redo: T('رجعت لصاحبها', 'Sent back'), drop: T('اتلغت', 'Cancelled') }[w]);
         });
       } else if (f.hasAttribute('data-jnew')) {
@@ -645,7 +644,7 @@ window.DARAK_JOBS = (function () {
     setInterval(function () { if (!S.form && !S.adding && !$('#job-ask') && !document.hidden) load(); }, 60000);
   }
 
-  return { start: start, load: load, refused: refused, twin: twin, main: mainName, kind: kindName, title: jobTitle,
+  return { start: start, load: load, refused: refused, twin: twin, main: mainName, mains: Object.keys(MAIN), mainIcon: function (m) { return MAIN[m] ? MAIN[m][2] : 'user'; }, kind: kindName, title: jobTitle,
            duties: function (m) { return MAIN[m] ? MAIN[m][3].map(function (x) { return T(x[0], x[1]); }) : []; },
            data: function () { return S.d; }, show: function (id) { goTo('job', id, false); } };
 })();

@@ -773,6 +773,23 @@ window.DARAK_CLOUD = (function () {
       .catch(function () { return { ok: false, why: 'offline' }; });
   }
 
+  /* 0017: the people, the appointments, the calls. */
+  function deskNames()               { return on() ? rpc('desk_names', {}).catch(function () { return null; }) : Promise.resolve(null); }
+  function deskTeam()                { return deskAsk('desk_team'); }
+  function deskPersonSave(who, p)    { return deskAsk('desk_person_save', { p_person: who || null, p: p }); }
+  function deskPersonRemove(who, to) { return deskAsk('desk_person_remove', { p_person: who, p_to: to || null }); }
+  function deskPersonBack(who)       { return deskAsk('desk_person_back', { p_person: who }); }
+  function deskEvents(from, to)      { return deskAsk('desk_events', { p_from: from, p_to: to }); }
+  function deskEventSave(id, p)      { return deskAsk('desk_event_save', { p_id: id || null, p: p }); }
+  function deskEventDo(id, what, note) { return deskAsk('desk_event_do', { p_id: id || null, p_what: what, p_note: note || null }); }
+  function deskPulse()               { return deskAsk('desk_pulse'); }
+  function deskCallOpen(guest, title, event) { return deskAsk('desk_call_open', { p_guest: !!guest, p_title: title || null, p_event: event || null }); }
+  function deskCallHere(id, inside)  { return deskAsk('desk_call_here', { p_call: id, p_in: inside !== false }); }
+  /* The client's side: a private link, nothing else. */
+  function callGuest(id)             { return on() ? rpc('call_guest', { p_call: id }).catch(function () { return { ok: false, why: 'offline' }; }) : Promise.resolve({ ok: false, why: 'offline' }); }
+  function eventOpen(key)            { return on() ? rpc('event_open', { p_key: key }).catch(function () { return { ok: false, why: 'offline' }; }) : Promise.resolve({ ok: false, why: 'offline' }); }
+  function eventAnswer(key, what, note) { return rpc('event_answer', { p_key: key, p_what: what, p_note: note || null }).catch(function () { return { ok: false, why: 'offline' }; }); }
+
   function deskWhoseJob(kind, ref) { return deskAsk('desk_whose_job', { p_kind: kind, p_ref: String(ref) }); }
 
   /* The public side: what changed since data.js was built, and the long
@@ -817,6 +834,9 @@ window.DARAK_CLOUD = (function () {
     deskDay: deskDay, deskDayCode: deskDayCode, deskDayIn: deskDayIn, deskDayOut: deskDayOut, deskDayExplain: deskDayExplain,
     deskDayBoard: deskDayBoard, deskDayLine: deskDayLine, deskDayVerdict: deskDayVerdict, deskDayRules: deskDayRules,
     deskNotices: deskNotices, deskNoticeDo: deskNoticeDo, myRequests: myRequests, myRequestSay: myRequestSay,
+    deskNames: deskNames, deskTeam: deskTeam, deskPersonSave: deskPersonSave, deskPersonRemove: deskPersonRemove, deskPersonBack: deskPersonBack,
+    deskEvents: deskEvents, deskEventSave: deskEventSave, deskEventDo: deskEventDo, deskPulse: deskPulse,
+    deskCallOpen: deskCallOpen, deskCallHere: deskCallHere, callGuest: callGuest, eventOpen: eventOpen, eventAnswer: eventAnswer,
     unitsChanged: unitsChanged, publicUnit: publicUnit
   };
 })();
