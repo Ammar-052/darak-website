@@ -32,9 +32,13 @@ darak-website/
 ├── about.html            Company story, services, a guide to Madinaty's groups
 ├── contact.html          Contact form, phones, offices, hours
 ├── add-property.html     "List your unit" — owner form with instalment fields
+├── saved.html            Saved units side by side, and searches being followed
+├── my.html               CUSTOMER: My space — requests, viewings, saved, seen
 ├── owners.html           Owner area — your requests, where each one got to
-├── staff.html            Darak's own door: the listing tool and the catalogue
-├── admin.html            The listing form itself (reached through staff.html)
+├── staff.html            TEAM: home, jobs, clients, calendar, notices, tools
+├── inventory.html        TEAM: every unit, with search, filters and editing
+├── owner.html            TEAM: the owner's page — numbers, everybody's day, rules
+├── admin.html            The old file-based listing form (kept as a fallback)
 ├── 404.html              Not-found page
 ├── robots.txt / sitemap.xml
 └── assets/
@@ -49,6 +53,12 @@ darak-website/
         ├── leads.js      Form handling + cloud connectors
         ├── photos.js     The browser-side photo picker and share hand-off
         ├── account.js    Who is using the site — READ ITS HEADER
+        ├── customer.js   The customer version: bottom bar, My space
+        ├── team.js       The team version: menu, search, calendar, tools
+        ├── day.js        My record, and the owner's view of everybody's day
+        ├── jobs.js       One job, one person; the main-job question
+        ├── crm.js        Clients: the board, the next step, viewings
+        ├── cloud.js      Every call to the database, in one place
         ├── home.js       Homepage / about / contact / add-property blocks
         ├── owners.js     The owner area
         ├── staff.js      The staff area
@@ -115,7 +125,7 @@ Giza. None of them is this company.
 
 ### What is real, and what is not
 
-- **The 901 listings and their 10,285 photographs are real Darak stock**,
+- **The 925 listings and their photographs are real Darak stock**,
   imported from the company's own Property Finder broker profile. Every photo
   each unit has on Property Finder is here — an average of 11 per unit, up to
   24. Nothing on the site is sample data or line art any more.
@@ -164,14 +174,15 @@ The site palette is sampled from that same artwork: black `#0B0B0D`, gold
 
 ## 3a. Where the listings came from, and how to check one
 
-Not a Google search, and nothing written by us. All 901 are **Darak's own
-adverts**, read on 8 December 2026 off Darak's own public broker profile, in
+Not a Google search, and nothing written by us. All 925 are **Darak's own
+adverts**, read on 8 December 2026 and refreshed on 23 December 2026 off Darak's own public broker profile, in
 both languages:
 
 > **https://www.propertyfinder.eg/en/broker/darak-madinaty-4316**
 
-That profile is headed "Darak Madinaty", counts 909 active listings and 14
-agents, gives the Craft Zone office, and answers on +20 114 000 9810 — the
+That profile is headed "Darak Madinaty". On 23 December 2026 it showed 722
+adverts; the other 203 we hold are no longer on it, and are marked "to
+confirm" in the inventory rather than deleted. It lists 14 agents, gives the Craft Zone office, and answers on +20 114 000 9810 — the
 number on this site. Every advert names a Darak agent, which is why the cards
 here do. Darak did not export a file and hand it over; this is their own
 shop window, read as any visitor sees it.
@@ -183,7 +194,7 @@ register, and it does **not** check prices: an agency's own staff type each
 advert in. So every figure imported here is *Darak's claim on that date*, not
 a verified fact — which is the whole reason § 4d exists.
 
-### Every one of the 901, with its link
+### Every one of the 925, with its link
 
 `tools/listing-sources.tsv` has one row per listing: the Property Finder id,
 the reference Darak's staff typed, the agent who placed it, what it asks, and
@@ -409,23 +420,41 @@ To add a group, add it to `phases` in `data.js` **and** to `LAYOUT` in
 
 ---
 
-## 4c. The three doors
+## 4c. Two versions of one site
 
-The site serves three people who want opposite things, so it has three
-entrances. The homepage names all three near the bottom.
+One address, two versions. Each has its own menu, home page and pages, and a
+visible way across.
 
-**1. Somebody looking to buy or rent.** The whole public site. No sign-in,
-nothing in the way, and it stays that way — making a visitor pick a role
-before they can look at a flat would cost far more than it could ever earn.
+| | Customer version | Team version |
+|---|---|---|
+| Looks | light, header and footer | dark, menu down the side |
+| On a phone | bar: Home, Search, Saved, My space, Menu | bar: Home, Jobs, ＋, Clients, More |
+| Home | `index.html` | `staff.html` |
+| Its own place | `my.html` — My space | `staff.html#me` — My record |
+| Sign-in | none, ever | name + site password (supervisors: a second one) |
+| Drawn by | `customer.js` | `team.js`, `day.js` |
+| Way across | "Team version" in the top bar, the menu and the footer | "Open the customer version" under the menu |
 
-**2. An owner with a unit.** `owners.html`. They sign in with the number
-they listed with and see what they sent, when, the reference to quote, and
-a way to send more photographs. `add-property.html` writes the record.
+A member of the team who opens the customer version sees one gold strip with
+the way back, and on a unit page a link to the same unit in the inventory.
+Their visits are not counted as customers looking at an advert.
 
-**3. Whoever publishes the listings.** `staff.html`, behind a passcode, and
-the way in to `admin.html` — which is behind the same passcode (§ 4f). It also shows the catalogue counted live and —
-the useful part — the queue of listings whose price the build refused to
-publish.
+**My space needs no account.** When a request is sent, the browser makes a
+random id and keeps it; `my_requests()` in the database tells the state of a
+request only to whoever holds that id. The customer can confirm a viewing,
+ask for another time, cancel, write a message, or answer "did somebody call
+you?". A "no" goes straight to the owner's page beside the name of whoever
+recorded the call.
+
+**What nobody can change.** The log, the history and the day records refuse
+update and delete, for everybody, inside the database (`supabase/0015`). A
+job the system can check — photos added, price confirmed, link posted — is
+closed only when the system sees it. A job it cannot check is marked "said",
+not "checked". The main job is answered once; after that only the owner can
+change it.
+
+**Attendance by code is built and switched off.** The owner turns it on from
+*Everybody's day → Rules* when it is decided who does what.
 
 ### These gates are not security, and the pages say so
 
@@ -637,14 +666,9 @@ each links to the other.
 
 ### Finding the way in
 
-The header control used to say "Sign in" and go straight to `owners.html` —
-the *seller's* page. A buyer who pressed it was asked to list a flat, and
-Darak's own team had no visible way in at all: `staff.html` was a link in the
-footer, below everything, on a page nobody scrolls to the bottom of.
-
-It now opens a dialog naming all three doors, on every page. The buyer's door
-is listed first and says it needs no sign-in, because implying otherwise loses
-visitors.
+The header has **My space** for customers. **Team version** is in the bar at
+the very top, in the phone menu and in the footer, on every page. § 4c has the
+whole picture.
 
 **The passcode is in `STAFF-PASSCODE.local`** in the project folder — never in
 the repository, and `.gitignore` covers it. `python tools/set-passcode.py`
@@ -867,6 +891,11 @@ That created three tables — `requests`, `messages`, `enquiries` — and, more
 importantly, the rules about who may read them. Read the comments in that file
 once; they are the security model, and they are written to be read.
 
+Then run the numbered files in `supabase/` the same way, **in order**, from
+`0002` to `0016`. Each says at the top what it adds. The last four are the
+two versions: `0013` one job one person, `0014` the main-job question, `0015`
+the record nobody can edit, `0016` My space.
+
 ### Step 3 — paste two values into `config.js`
 
 1. In Supabase: the **gear icon** (Project Settings) → **API keys**.
@@ -1030,7 +1059,7 @@ Three routes, cheapest first:
 
 - **Listings are a file, not a database.** Fine up to a few hundred units, and perfect for launch; past that, the same Supabase project from § 5c can serve the listings too, so staff can add a unit without anybody editing code.
 - **No admin panel on a server.** `admin.html` does the job in the browser and hands you the files to commit; it cannot publish by itself.
-- **Unit pages are rendered in the browser.** Google runs the page before indexing it, and `property.js` sets each unit's own canonical URL and title, so the 901 units are indexed separately rather than collapsing into one page — `sitemap.xml` lists every one of them. **WhatsApp and Facebook do not run scripts**, so a shared unit link previews with the Darak card instead of that unit's photograph. The only real fix is writing one HTML file per unit at build time (`tools/build-data.py` already has everything it needs to do it); worth doing when links start being shared unit by unit.
+- **Unit pages are rendered in the browser.** Google runs the page before indexing it, and `property.js` sets each unit's own canonical URL and title, so the 925 units are indexed separately rather than collapsing into one page — `sitemap.xml` lists every one of them. **WhatsApp and Facebook do not run scripts**, so a shared unit link previews with the Darak card instead of that unit's photograph. The only real fix is writing one HTML file per unit at build time (`tools/build-data.py` already has everything it needs to do it); worth doing when links start being shared unit by unit.
 - **Map is a link, not an embedded map.** A Google Maps embed needs an API key; the code spot for it is marked in `property.js`.
 - **The staff gate is real authentication once § 5c is done, and not before.**
   Connected, `staff.html` and `admin.html` ask for an email and a password
@@ -1053,10 +1082,10 @@ Three routes, cheapest first:
 ## 9. Checklist before launch
 
 - [x] **Out of draft mode** — the public pages are open to search engines,
-      `robots.txt` allows crawling, and `sitemap.xml` lists all 906 URLs
-      (5 pages + 901 units). `admin.html`, `/tests/` and `404.html` stay
+      `robots.txt` allows crawling, and `sitemap.xml` lists all 930 URLs
+      (5 pages + 925 units). `admin.html`, `/tests/` and `404.html` stay
       `noindex` on purpose.
-- [x] Replace the sample listings with real inventory — done, 901 units
+- [x] Replace the sample listings with real inventory — done, 925 units
 - [x] Add real photos — done, all 10,285 of them
 - [x] Open `tests/filter-check.html` and confirm it is all green
       (2,818 checks, last run all green)

@@ -150,6 +150,12 @@ window.DARAK_CRM = (function () {
     const asIf = Date.UTC(get('year'), get('month') - 1, get('day'), get('hour') % 24, get('minute'));
     return new Date(guess.getTime() - (asIf - guess.getTime()));
   }
+  /* The customer's form offers a part of the day, not an hour. It has to
+     land somewhere on the calendar: the start of that part. */
+  const PART = { any: '12:00', morning: '10:00', afternoon: '13:00', evening: '17:00' };
+  const PART_AR = { any: 'أي وقت', morning: 'الصبح', afternoon: 'بعد الضهر', evening: 'بالليل' };
+  function clockOf(t) { return PART[t] || (/^\d{2}:\d{2}/.test(t || '') ? t.slice(0, 5) : '12:00'); }
+  function timeOf(t) { return PART[t] ? T(PART_AR[t], t === 'any' ? 'any time' : t) : (t || ''); }
   /** The five quick choices every reference CRM offers for "when next". */
   function quickWhen(k) {
     const now = new Date();
@@ -254,7 +260,7 @@ window.DARAK_CRM = (function () {
       }
       if (r.visit_date && /^(asked|confirmed|moved)$/.test(r.visit_state || '')) {
         const key = String(r.visit_date).slice(0, 10);
-        const at = cairoAt(key, (r.visit_time || '12:00').slice(0, 5));
+        const at = cairoAt(key, clockOf(r.visit_time));
         out.push({
           kind: 'visit', r: r, at: at, key: key,
           when: key < today ? 'late' : key === today ? 'today' : key <= soonEnd ? 'soon' : 'later'
@@ -491,11 +497,10 @@ window.DARAK_CRM = (function () {
 
     host.innerHTML =
       '<div class="ws-bar">' + scopeBar() + '</div>' +
-      '<div class="ktiles">' +
+      '<div class="ktiles ktiles--3">' +
         tile('late', n.late, T('متأخرين', 'Overdue'), T('معاد عدّى ومحدش عمل حاجة', 'Due and not done'), n.late ? 'bad' : 'calm', 'clock') +
         tile('today', n.today, T('النهارده', 'Today'), T('متابعات ومعاينات', 'Follow-ups and viewings'), n.today ? 'warn' : 'calm', 'calendar') +
         tile('soon', n.soon, T('الأسبوع الجاي', 'Next 7 days'), T('متخطط ومتسجّل', 'Planned'), 'ok', 'list') +
-        '<div class="ktile ktile--gold"><span class="ktile__ic">' + icon('checkcircle') + '</span><span class="ktile__n">' + ((S.me && S.me.done_today) || 0) + '</span><span class="ktile__l">' + esc(T('خلّصتهم النهارده', 'Done today')) + '</span><span class="ktile__s">' + esc(((S.me && S.me.contacts_today) || 0) + T(' تواصل مع عملاء', ' client contacts')) + '</span></div>' +
       '</div>' +
       '<div class="wsgrid">' +
         '<section class="panel panel--wait">' +
@@ -512,8 +517,7 @@ window.DARAK_CRM = (function () {
         '</section>' +
       '</div>';
 
-    const tally = $('[data-dcount="today"]');
-    if (tally) { const t = n.late + n.today + wait.length; tally.textContent = t || ''; tally.hidden = !t; }
+    DARAK_TEAM.count('today', n.late + n.today + wait.length);
     DARAK.hydrateIcons(host);
   }
 
@@ -610,8 +614,7 @@ window.DARAK_CRM = (function () {
 
     const qi = $('[data-q]', host);
     if (qi && S.focusQ) { qi.focus(); qi.setSelectionRange(qi.value.length, qi.value.length); S.focusQ = false; }
-    const tally = $('[data-dcount="clients"]');
-    if (tally) { const n = S.rows.filter(inScope).filter(function (r) { return OPEN[r.status]; }).length; tally.textContent = n || ''; tally.hidden = !n; }
+    DARAK_TEAM.count('clients', S.rows.filter(inScope).filter(function (r) { return OPEN[r.status]; }).length);
     DARAK.hydrateIcons(host);
   }
 
@@ -632,7 +635,7 @@ window.DARAK_CRM = (function () {
     const who = T('معاك ' + me + ' من دارك للتسويق العقاري. ', 'this is ' + me + ' from Darak Real Estate. ');
     const link = unitUrl(r);
     if (tpl === 'visit') {
-      const when = r.visit_date ? dateWord(String(r.visit_date).slice(0, 10)) + (r.visit_time ? T(' الساعة ', ' at ') + r.visit_time : '') : '';
+      const when = r.visit_date ? dateWord(String(r.visit_date).slice(0, 10)) + (r.visit_time ? (PART[r.visit_time] ? ' ' : T(' الساعة ', ' at ')) + timeOf(r.visit_time) : '') : '';
       return hi + who + T('بأكد معاد معاينة ' + unitLine(r) + (when ? ' ' + when : '') + '. لو حصل أي تغيير ابعتلي هنا.',
                           'Confirming your viewing of ' + unitLine(r) + (when ? ' ' + when : '') + '. If anything changes, message me here.') + (link ? '\n' + link : '');
     }
@@ -738,9 +741,9 @@ window.DARAK_CRM = (function () {
 
     const visit = OPEN[r.status] && mayEdit
       ? '<details class="dsec"' + (o.visit ? ' open' : '') + '><summary>' + icon('key') + esc(T('معاينة', 'Viewing')) +
-          (r.visit_date && r.visit_state !== 'none' ? ' · ' + esc(dateWord(String(r.visit_date).slice(0, 10)) + (r.visit_time ? ' ' + r.visit_time : '') + ' · ' + pick(VISIT, r.visit_state)) : '') + '</summary>' +
+          (r.visit_date && r.visit_state !== 'none' ? ' · ' + esc(dateWord(String(r.visit_date).slice(0, 10)) + (r.visit_time ? ' ' + timeOf(r.visit_time) : '') + ' · ' + pick(VISIT, r.visit_state)) : '') + '</summary>' +
           '<div class="vrow"><input class="input input--sm" type="date" data-vdate value="' + esc(r.visit_date ? String(r.visit_date).slice(0, 10) : '') + '">' +
-          '<input class="input input--sm" type="time" data-vtime value="' + esc(r.visit_time || '') + '">' +
+          '<input class="input input--sm" type="time" data-vtime value="' + esc(/^\d/.test(r.visit_time || '') ? r.visit_time : '') + '">' +
           '<button type="button" class="btn btn--sm" data-vbook="' + r.id + '">' + esc(T('احجز وأكّد', 'Book & confirm')) + '</button></div>' +
           (r.visit_date && /^(asked|confirmed|moved)$/.test(r.visit_state || '') ? '<div class="acts">' +
             ['done', 'no_show', 'moved'].map(function (st) {
@@ -819,7 +822,8 @@ window.DARAK_CRM = (function () {
     'lead-visit':  ['المعاينة', 'viewing', 'key'],
     'lead-next':   ['غيّر الخطوة الجاية', 'changed the next step', 'clock'],
     'lead-assign': ['سلّم العميل', 'handed the client over', 'users'],
-    'lead-log':    ['', '', 'check']
+    'lead-log':    ['', '', 'check'],
+    'auto-return': ['خده ومكلّمهوش، فرجع متاح للكل', 'took the client and never called, so it went back to everybody', 'clock']
   };
   function storyLine(a) {
     const m = a.meta || {};
@@ -951,9 +955,17 @@ window.DARAK_CRM = (function () {
   /* --------------------------------------------------------------------
      DOING THINGS
      ------------------------------------------------------------------ */
-  function after(p, okMsg) {
+  /** A refusal. "Not yours" gets the full answer -- whose it is and what
+      your own job is -- and the list is read again, because it was wrong. */
+  function nope(r, id) {
+    if (r && r.why === 'nottheirs' && id && window.DARAK_JOBS) { if (!seesAll()) closeDrawer(); DARAK_JOBS.refused('client', id); load(true); }
+    else DARAK.toast(why(r));
+  }
+
+  function after(p, okMsg, id) {
     return p.then(function (r) {
-      if (!r || !r.ok) { DARAK.toast(why(r)); return r; }
+      if (!r || !r.ok) { nope(r, id); return r; }
+      if (window.DARAK_JOBS) DARAK_JOBS.load();   // "your job now" may have moved on
       if (okMsg) DARAK.toast(okMsg);
       return load(true).then(function () { return r; });
     });
@@ -985,6 +997,7 @@ window.DARAK_CRM = (function () {
       if (!res || !res.ok) {
         err.textContent = why(res);
         err.hidden = false;
+        if (res && res.why === 'nottheirs') nope(res, r.id);
         if (res && (res.why === 'nonext' || res.why === 'pastnext')) {
           const nb = $('[data-nextbox]', form); nb.hidden = false; nb.classList.add('shake');
           setTimeout(function () { nb.classList.remove('shake'); }, 600);
@@ -1019,6 +1032,10 @@ window.DARAK_CRM = (function () {
       if (res && res.why === 'exists') {
         const dup = $('[data-dup]', form);
         dup.hidden = false;
+        /* Somebody else's client: no "add anyway". The database refuses it
+           too; this says so before anybody presses. */
+        const other = res.assigned_to && String(res.assigned_to).trim().toLowerCase() !== myLabel() && !editsOthers();
+        if (other) { dup.hidden = true; closeNew(); nope({ why: 'nottheirs' }, res.id); return; }
         dup.innerHTML = '<b>' + esc(T('الرقم ده موجود عندنا بالفعل', 'This number is already on file')) + ':</b> ' +
           esc((res.name || '') + (res.assigned_to ? T(' — مع ', ' \u2014 with ') + mateName(res.assigned_to) : '') + ' · ' + pick(STAGE, res.status)) +
           '<div class="acts"><button type="button" class="ibtn ibtn--go" data-opendup="' + res.id + '">' + esc(T('افتحه', 'Open it')) + '</button>' +
@@ -1078,7 +1095,7 @@ window.DARAK_CRM = (function () {
         const d = $('[data-vdate]', sec).value, tm = $('[data-vtime]', sec).value;
         if (!d) { DARAK.toast(T('اختار اليوم الأول.', 'Pick the day first.')); return; }
         vb.disabled = true;
-        after(C.deskLeadVisit(vb.dataset.vbook, { date: d, time: tm, state: 'confirmed' }), T('المعاينة اتحجزت', 'Viewing booked'))
+        after(C.deskLeadVisit(vb.dataset.vbook, { date: d, time: tm, state: 'confirmed' }), T('المعاينة اتحجزت', 'Viewing booked'), vb.dataset.vbook)
           .then(function () { vb.disabled = false; S.openOpts = { visit: true }; drawDrawer(); refreshStory(); });
         return;
       }
@@ -1099,7 +1116,7 @@ window.DARAK_CRM = (function () {
       if (t.matches('[data-assign]')) {
         const r = byId(S.open);
         if (!t.value) return;
-        after(C.deskLeadAssign(r.id, t.value), T('اتسلّم', 'Handed over')).then(function () { drawDrawer(); refreshStory(); });
+        after(C.deskLeadAssign(r.id, t.value), T('اتسلّم', 'Handed over'), r.id).then(function () { drawDrawer(); refreshStory(); });
       }
     });
     layer.addEventListener('submit', function (ev) {
@@ -1135,7 +1152,7 @@ window.DARAK_CRM = (function () {
     const take = t.closest('[data-take]');
     if (take) {
       take.disabled = true;
-      after(C.deskLeadAssign(take.dataset.take, S.me.person), T('بقى بتاعك', 'It is yours now'));
+      after(C.deskLeadTake(take.dataset.take), T('بقى بتاعك', 'It is yours now'), take.dataset.take);
       return;
     }
     const lat = t.closest('[data-later]');
@@ -1151,7 +1168,7 @@ window.DARAK_CRM = (function () {
     if (pp) {
       const when = quickWhen(pp.dataset.postpone);
       pp.disabled = true;
-      after(C.deskLeadNext(pp.dataset.id, when), T('اتأجّلت لـ ', 'Moved to ') + dateWord(cairoDay(when)) + ' ' + hhmm(when))
+      after(C.deskLeadNext(pp.dataset.id, when), T('اتأجّلت لـ ', 'Moved to ') + dateWord(cairoDay(when)) + ' ' + hhmm(when), pp.dataset.id)
         .then(function () { if (S.open) { drawDrawer(); refreshStory(); } });
       return;
     }
@@ -1159,7 +1176,7 @@ window.DARAK_CRM = (function () {
     if (v) {
       const st = v.dataset.visit;
       v.disabled = true;
-      after(C.deskLeadVisit(v.dataset.id, { state: st }), st === 'done' ? T('المعاينة تمت — سجّل رأيه', 'Viewing done \u2014 log what they thought') : T('اتسجّل', 'Saved'))
+      after(C.deskLeadVisit(v.dataset.id, { state: st }), st === 'done' ? T('المعاينة تمت — سجّل رأيه', 'Viewing done \u2014 log what they thought') : T('اتسجّل', 'Saved'), v.dataset.id)
         .then(function () {
           /* A viewing that happened is the moment to write down what the
              client thought and what comes next; open the card for it. */
@@ -1279,20 +1296,11 @@ window.DARAK_CRM = (function () {
 
     const nb = $('#ws-new');
     if (nb && !nb.dataset.crm) { nb.dataset.crm = '1'; nb.addEventListener('click', function () { openNew(); }); }
-    const fi = $('#ws-find');
-    if (fi && !fi.dataset.crm) {
-      fi.dataset.crm = '1';
-      fi.addEventListener('input', function () {
-        S.q = fi.value; S.list = 'open';
-        showTab('clients');
-        drawClients();
-      });
-    }
   }
   function dropTo(id, to) {
     const r = byId(id);
     if (!r || r.status === to) return;
-    if (r.may_edit === false) { DARAK.toast(why({ why: 'nottheirs' })); return; }
+    if (r.may_edit === false) { nope({ why: 'nottheirs' }, id); return; }
     if (to === 'lost' || to === 'won' || (OPEN[to] && !(r.next_at && new Date(r.next_at) > new Date()))) {
       /* Lost needs a reason, won deserves a word, and an open client
          with no step ahead needs one: the card opens with the stage
@@ -1303,20 +1311,18 @@ window.DARAK_CRM = (function () {
     const was = r.status;
     r.status = to; drawClients();
     C.deskLeadMove(id, to).then(function (res) {
-      if (!res || !res.ok) { r.status = was; drawClients(); DARAK.toast(why(res)); return; }
+      if (!res || !res.ok) { r.status = was; drawClients(); nope(res, id); return; }
       DARAK.toast(T('اتنقل لـ ', 'Moved to ') + pick(STAGE, to));
       load(true);
     });
   }
 
   function focusFind() {
-    const fi = $('#ws-find');
+    showTab('clients');
+    const fi = $('#crm-clients [data-q]');
     if (fi) { fi.focus(); fi.select(); }
   }
-  function showTab(name) {
-    const b = $('.dnav__t[data-dtab="' + name + '"]');
-    if (b && b.getAttribute('aria-selected') !== 'true') b.click();
-  }
+  function showTab(name) { if (DARAK_TEAM.tab() !== name) DARAK_TEAM.go(name); }
 
   /* --------------------------------------------------------------------
      THE CLOCKS -- every waiting timer, without redrawing the page
@@ -1335,6 +1341,7 @@ window.DARAK_CRM = (function () {
     drawHead();
     drawToday();
     drawClients();
+    DARAK_TEAM.cal();
   }
 
   /* --------------------------------------------------------------------
@@ -1354,10 +1361,12 @@ window.DARAK_CRM = (function () {
     wordsNew();
     wirePage();
     render();
-    load().then(function () {
+    const fromHash = function () {
       const m = /#lead=(\d+)/.exec(location.hash);
-      if (m && !S.open) { showTab('clients'); openDrawer(m[1]); }
-    });
+      if (m && String(S.open) !== m[1]) openDrawer(m[1]);
+    };
+    load().then(fromHash);
+    window.addEventListener('hashchange', fromHash);     // from search, the calendar, a notice
     if (refreshTimer) clearInterval(refreshTimer);
     refreshTimer = setInterval(function () {
       /* Never pull the page out from under somebody typing. */
@@ -1375,5 +1384,12 @@ window.DARAK_CRM = (function () {
     if (S.open && !ROOT.drawer.hidden) drawDrawer();
   }
 
-  return { start: start, relang: relang, open: openDrawer, reload: load, _s: S };
+  return { start: start, relang: relang, open: openDrawer, reload: load, _s: S,
+           /* for the week calendar in team.js */
+           cal: { day: cairoDay, add: addDays, time: hhmm, part: function (t) { return PART[t] ? timeOf(t) : ''; },
+                  items: function (scope) {
+                    /* A viewing nobody has taken is on everybody's calendar until somebody does. */
+                    return agenda(S.rows.filter(function (r) { return scope === 'team' || isMine(r) || isFree(r); }))
+                      .filter(function (a) { return scope === 'team' || isMine(a.r) || a.kind === 'visit'; });
+                  } } };
 })();

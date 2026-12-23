@@ -60,6 +60,8 @@
     });
     if (q.get('featured')) state.featured = '1';
     if (q.get('deal')) state.deal = '1';
+    if (q.get('sure')) state.sure = '1';
+    if (q.get('fresh')) state.fresh = '1';
 
     state.group = q.get('group') === 'rent' ? 'rent' : DEFAULT_GROUP;
     // A specific purpose implies its group; keep the two consistent.
@@ -598,12 +600,175 @@
     if (state.min_years) add('min_years', I18N.num(state.min_years) + '+ ' + (I18N.lang === 'ar' ? 'سنوات' : 'years'));
     if (state.featured)  add('featured', I18N.lang === 'ar' ? 'المدفوعة فقط' : 'Paid adverts only');
     if (state.deal)      add('deal', I18N.lang === 'ar' ? 'أقل من المشابه' : 'Below similar units');
+    if (state.sure)      add('sure', I18N.lang === 'ar' ? 'معروضة حاليًا' : 'Currently advertised');
+    if (state.fresh)     add('fresh', I18N.lang === 'ar' ? 'آخر 30 يوم' : 'Last 30 days');
     (state.amenities || []).forEach(a => addItem('amenities', a, DARAK.label(D.amenities, a)));
     PICKS.forEach(spec => (state[spec.field] || []).forEach(v =>
       addItem(spec.field, v, DARAK.label(D[spec.list], v))));
 
+    const n = out.length;
+    if (n > 1) out.push('<button type="button" class="activechip activechip--all" data-drop-all>' +
+      (I18N.lang === 'ar' ? 'مسح الكل' : 'Clear all') + '</button>');
     box.innerHTML = out.join('');
-    box.hidden = !out.length;
+    box.hidden = !n;
+
+    const badge = $('#f-n');
+    if (badge) { badge.hidden = !n; badge.textContent = n ? I18N.num(n) : ''; }
+  }
+
+  /* ======================================================================
+     Quick filters, and the one change that would help
+
+     Both are answers to the same question -- "what do I press now?" -- and
+     both keep the promise the rest of the page makes: the number on the
+     button is the number of units you get by pressing it.
+  ====================================================================== */
+  const T = (ar, en) => (I18N.lang === 'ar' ? ar : en);
+  const count = f => DARAK.search(f).length;
+
+  function plusState(change) {
+    const f = JSON.parse(JSON.stringify(state));
+    Object.keys(change).forEach(k => {
+      if (change[k] === null) delete f[k]; else f[k] = change[k];
+    });
+    return f;
+  }
+
+  let offers = [];                       // what the buttons on screen would do
+  function offerButton(o, cls) {
+    offers.push(o.set);
+    return '<button type="button" class="' + cls + '" data-offer="' + (offers.length - 1) + '">' +
+      DARAK.esc(o.text) + ' <span class="chip__n">' + I18N.num(o.n) + '</span></button>';
+  }
+
+  function quickOffers(total) {
+    const D = DARAK.data();
+    const c = [];
+    const add = (free, text, set) => { if (free) c.push({ text: text, set: set }); };
+    if (!isRent()) add(!state.price_min && !state.price_max, T('أقل من 5 مليون', 'Under 5M'), { price_max: '5000000' });
+    else           add(!state.price_min && !state.price_max, T('أقل من 20 ألف', 'Under 20K'), { price_max: '20000' });
+    [2, 3].forEach(b => add(!state.beds, I18N.num(b) + ' ' + I18N.t('bedrooms'), { beds: String(b) }));
+    ['villa', 'apartment'].forEach(t => add(!(state.type || []).length, DARAK.typeLabel(t, true), { type: [t] }));
+    add(!state.fresh, T('آخر 30 يوم', 'Last 30 days'), { fresh: '1' });
+    add(!state.sure,  T('معروضة حاليًا', 'Currently advertised'), { sure: '1' });
+    if (!isRent()) {
+      add(!state.deal, T('أقل من المشابه', 'Below similar units'), { deal: '1' });
+      add(!state.purpose, DARAK.label(D.purposes, 'sale_installment'), { purpose: 'sale_installment' });
+    } else {
+      add(!state.purpose, DARAK.label(D.purposes, 'rent_furnished'), { purpose: 'rent_furnished' });
+    }
+    add(!(state.view || []).length, T('فيو جاردن', 'Garden view'), { view: ['garden'] });
+    add(!(state.aspect || []).length, T('بحري', 'North-facing'), { aspect: ['north'] });
+    return c.map(o => Object.assign(o, { n: count(plusState(o.set)) }))
+            .filter(o => o.n > 0 && o.n < total)      // it must narrow, and leave something
+            .slice(0, 8);
+  }
+
+  /* Every filter that is on, loosened one at a time. The best few are the
+     ones that open up the most without giving up on what was asked. */
+  function looser(total) {
+    const c = [];
+    const add = (text, set) => c.push({ text: text, set: set });
+    const money = v => I18N.money(v, { short: true });
+    if (state.price_max) {
+      const step = isRent() ? 1000 : 100000;
+      const up = Math.ceil(Number(state.price_max) * 1.15 / step) * step;
+      add(T('حتى ', 'Up to ') + money(up), { price_max: String(up) });
+    }
+    if (state.price_min) add(T('بدون حد أدنى للسعر', 'No minimum price'), { price_min: null });
+    if (state.beds) {
+      const b = Number(state.beds);
+      if (b > 1) add(I18N.num(b - 1) + ' ' + I18N.t('bedrooms') + T(' بدل ', ' instead of ') + I18N.num(b), { beds: String(b - 1) });
+      if (b < DARAK.BEDS_PLUS) add(I18N.num(b + 1) + ' ' + I18N.t('bedrooms') + T(' بدل ', ' instead of ') + I18N.num(b), { beds: String(b + 1) });
+      add(T('أي عدد غرف', 'Any number of bedrooms'), { beds: null });
+    }
+    if (state.baths) add(T('أي عدد حمامات', 'Any number of bathrooms'), { baths: null });
+    if ((state.zones || []).length) add(T('كل مناطق مدينتي', 'All of Madinaty'), { zones: null });
+    if (state.city) add(T('كل المدن', 'Every city'), { city: null });
+    if ((state.type || []).length) add(T('كل أنواع الوحدات', 'Every type'), { type: null });
+    if (state.purpose) add(T('كاش أو تقسيط', 'Cash or instalments'), { purpose: null });
+    if (state.area_min || state.area_max) add(T('أي مساحة', 'Any size'), { area_min: null, area_max: null });
+    if ((state.words || []).length) add(T('بدون الكلمات المكتوبة', 'Without the typed words'), { words: null });
+    ['amenities', 'view', 'aspect', 'furnished'].forEach(k => {
+      if ((state[k] || []).length) add(T('بدون شرط ', 'Without: ') + ({
+        amenities: T('المميزات', 'amenities'), view: T('الفيو', 'view'),
+        aspect: T('الاتجاه', 'direction'), furnished: T('الفرش', 'furnishing') })[k], { [k]: null });
+    });
+    ['floor', 'finishing', 'model', 'max_down', 'min_years', 'fresh', 'sure', 'deal', 'featured', 'code'].forEach(k => {
+      if (state[k]) add(T('بدون شرط ', 'Without: ') + ({
+        floor: I18N.t('floor'), finishing: I18N.t('finishing'), model: I18N.t('model'),
+        max_down: I18N.t('max_down'), min_years: T('سنوات التقسيط', 'instalment years'),
+        fresh: T('آخر 30 يوم', 'last 30 days'), sure: T('معروضة حاليًا', 'currently advertised'),
+        deal: T('أقل من المشابه', 'below similar units'), featured: T('المدفوعة', 'paid adverts'),
+        code: I18N.t('code') })[k], { [k]: null });
+    });
+    return c.map(o => Object.assign(o, { n: count(plusState(o.set)) }))
+            .filter(o => o.n > total)
+            .sort((a, b) => a.n - b.n)                 // the smallest step first
+            .filter((o, i, all) => !all.slice(0, i).some(q =>   // two ways to the same units: keep one
+              q.n === o.n && Object.keys(q.set).join() === Object.keys(o.set).join()))
+            .slice(0, 4);
+  }
+
+  function renderHelp(total) {
+    offers = [];
+    const quick = $('#quick'), nudge = $('#nudge');
+    if (quick) {
+      const q = total > 3 ? quickOffers(total) : [];
+      quick.hidden = !q.length;
+      quick.innerHTML = q.map(o => offerButton(o, 'chip')).join('');
+    }
+    if (nudge) {
+      const l = total <= 3 ? looser(total) : [];
+      nudge.hidden = !l.length;
+      nudge.innerHTML = l.length
+        ? '<h3>' + (total
+            ? T('النتائج قليلة. غيّر شرطًا واحدًا وتشوف أكثر:', 'Only a few. Change one thing to see more:')
+            : T('غيّر شرطًا واحدًا فقط:', 'Change just one thing:')) + '</h3>' +
+          '<div class="chips">' + l.map(o => offerButton(o, 'chip chip--big')).join('') + '</div>'
+        : '';
+    }
+    const show = $('#f-show');
+    if (show) show.textContent = total
+      ? T('اعرض ' + I18N.num(total) + ' وحدة', 'Show ' + I18N.num(total) + (total === 1 ? ' unit' : ' units'))
+      : T('لا توجد نتائج', 'No matches');
+  }
+
+  function takeOffer(e) {
+    const b = e.target.closest('[data-offer]');
+    if (!b) return;
+    state = plusState(offers[Number(b.getAttribute('data-offer'))]);
+    rebuild();
+    update();
+  }
+
+  /* ======================================================================
+     The filter sheet on a phone
+
+     It used to open in place, above the results: 2,000 pixels of controls
+     with the list pushed out of sight below them and nothing saying what
+     had changed. Now it covers the screen, scrolls inside itself, and its
+     button counts the units as you choose. The phone's own back button
+     closes it, because that is what a thumb reaches for.
+  ====================================================================== */
+  const phone = () => window.matchMedia('(max-width: 980px)').matches;
+  const sheetOpen = () => $('#filters').getAttribute('data-open') === 'true';
+
+  function openSheet(open) {
+    if (sheetOpen() === open) return;
+    const f = $('#filters');
+    f.setAttribute('data-open', String(open));
+    $('#f-toggle').setAttribute('aria-expanded', String(open));
+    document.documentElement.classList.toggle('has-sheet', open && phone());
+    if (open && phone()) {
+      history.pushState({ sheet: 1 }, '');
+      f.scrollTop = 0;
+      $('#f-close').focus();
+    } else if (!open) {
+      $('#f-toggle').focus({ preventScroll: true });
+      const bar = $('.toolbar');
+      if (phone() && bar) bar.scrollIntoView({ block: 'start' });
+    }
   }
 
   function render() {
@@ -621,6 +786,7 @@
 
     heading(results);
     renderActive();
+    renderHelp(results.length);
 
     $('#count').innerHTML = results.length
       ? '<b>' + I18N.num(results.length) + '</b> ' + I18N.t('results')
@@ -634,7 +800,7 @@
       grid.innerHTML =
         '<div class="empty">' + DARAK.icon('search') +
         '<h3>' + I18N.t('no_results') + '</h3>' +
-        '<p>' + I18N.t('no_results_hint') + '</p>' +
+        ($('#nudge') && !$('#nudge').hidden ? '' : '<p>' + I18N.t('no_results_hint') + '</p>') +
         '<button class="btn" type="button" id="empty-clear">' + I18N.t('reset') + '</button></div>';
       $('#empty-clear').addEventListener('click', clearAll);
     } else {
@@ -818,10 +984,13 @@
 
     $('#f-clear').addEventListener('click', clearAll);
 
-    $('#f-toggle').addEventListener('click', () => {
-      const f = $('#filters');
-      f.setAttribute('data-open', f.getAttribute('data-open') === 'true' ? 'false' : 'true');
-    });
+    $('#f-clear2').addEventListener('click', clearAll);
+    $('#f-toggle').addEventListener('click', () => openSheet(!sheetOpen()));
+    $('#f-close').addEventListener('click', () => openSheet(false));
+    $('#f-show').addEventListener('click', () => openSheet(false));
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheetOpen()) openSheet(false); });
+    $('#quick').addEventListener('click', takeOffer);
+    $('#nudge').addEventListener('click', takeOffer);
 
     $('#sort').addEventListener('change', e => { sort = e.target.value; update(); });
 
@@ -844,6 +1013,7 @@
     $('#active-chips').addEventListener('click', e => {
       /* Dropping a family drops all of it, which is what the one chip
          standing in for it promised. */
+      if (e.target.closest('[data-drop-all]')) { clearAll(); return; }
       const fam = e.target.closest('[data-drop-family]');
       if (fam) {
         const id = fam.getAttribute('data-drop-family');
@@ -867,18 +1037,42 @@
       update();
     });
 
-    window.addEventListener('popstate', () => { readUrl(); rebuild(); render(); });
+    window.addEventListener('popstate', () => {
+      /* Back, with the sheet open, means "close this", not "undo what I
+         just chose": the choices stay and the address is brought in step. */
+      if (sheetOpen() && phone()) { openSheet(false); writeUrl(); return; }
+      readUrl(); rebuild(); render();
+    });
+
+    /* Coming back from a unit: the same place in the list, not the top. */
+    $('#results').addEventListener('click', e => {
+      if (e.target.closest('a[href*="property.html"]')) {
+        try { sessionStorage.setItem('darak.list.y', JSON.stringify({ u: location.search, y: Math.round(scrollY) })); } catch (x) { }
+      }
+    });
   }
 
   /* ======================================================================
      Boot
   ====================================================================== */
+  function backToPlace() {
+    try {
+      const nav = performance.getEntriesByType('navigation')[0];
+      const at = JSON.parse(sessionStorage.getItem('darak.list.y') || 'null');
+      sessionStorage.removeItem('darak.list.y');
+      if (at && at.u === location.search && nav && nav.type === 'back_forward') {
+        window.scrollTo({ top: at.y, behavior: 'instant' });
+      }
+    } catch (e) { /* the top of the list is a fine place too */ }
+  }
+
   DARAK.boot(function () {
     readUrl();
     buildSelects();
     rebuild();
     render();
     wire();
+    backToPlace();
     DARAK_LEADS.init();
 
     document.addEventListener('darak:lang', () => {

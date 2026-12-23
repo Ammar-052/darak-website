@@ -2,9 +2,10 @@
 """Generate assets/js/data.js from Darak's own Property Finder adverts.
 
 The input is not an export Darak gave us. It was read off their public
-broker profile at propertyfinder.eg/en/broker/darak-madinaty-4316 on
-8 December 2026 -- their own adverts, in both languages, as any visitor
-to that profile sees them. See README section 3a.
+broker profile at propertyfinder.eg/en/broker/darak-madinaty-4316, first
+on 8 December 2026 and again on 23 December 2026 (tools/refresh-harvest.py)
+-- their own adverts, in both languages, as any visitor to that profile
+sees them. See README section 3a.
 
     python tools/build-data.py
 
@@ -37,6 +38,7 @@ where the export is silent (finishing, instalment breakdown, floor) the field
 is left off rather than guessed.
 """
 import collections
+import datetime
 import io
 import json
 import os
@@ -52,6 +54,10 @@ OUT_MAP = os.path.join(HERE, "sitemap.xml")
 # Where the site is served from. Change this when the .com is connected
 # and re-run, or the sitemap will point search engines at the old host.
 SITE = "https://darakmadinaty.com/"
+
+# The moment this catalogue describes. ui.js asks the database for anything
+# changed after it, and tools/units-to-sql.js stamps imported rows with it.
+BUILT = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
 OUT_JS = os.path.join(HERE, "assets", "js", "data.js")
 OUT_DESC = os.path.join(HERE, "assets", "data", "desc")
 
@@ -215,6 +221,104 @@ def classify_purpose(r):
     return 'sale_cash'
 
 
+# ---------------------------------------------------------------------------
+# WHAT THE PORTAL PUTS IN DARAK'S TEXT
+#
+# Property Finder blanks phone numbers inside a description and leaves
+# "[contact details hidden]" where they were. On 799 of the 901 unit pages
+# our own visitors were being told that Darak's number was hidden -- on
+# Darak's site, under a button with the number on it. The marker goes, and so
+# does the label left standing in front of nothing ("رقم الهاتف:").
+# ---------------------------------------------------------------------------
+HIDDEN = re.compile(r'\\?\[\s*(?:contact details hidden|تم إخفاء بيانات الاتصال)\s*\\?\]', re.I)
+LABEL_ONLY = re.compile(
+    r'^[\W_]*(?:(?:رقم|أرقام|ارقام|الهاتف|هاتف|التليفون|تليفون|الموبايل|موبايل|واتساب|واتس|اب|'
+    r'للتواصل|والتواصل|التواصل|تواصل|اتصل|الاتصال|للاتصال|اتصال|للاستفسار|والاستفسار|الاستفسار|والاستعلام|للاستعلام|'
+    r'والمعاينة|والمعاينه|المعاينة|المعاينه|للمعاينة|للمعاينه|للحجز|يرجى|برجاء|الواتساب|والواتساب|الرقم|رقمنا|'
+    r'أو|او|و|على|عبر|بنا|الآن|معنا|بـ|ب|'
+    r'phone|mobile|tel|call|contact|whatsapp|number|no|us|now|on|or|and|at|via|for|inquiries|details)'
+    r'[\W_]*)*$', re.I)
+
+
+def clean_text(t):
+    out = []
+    for line in (t or '').replace('\r\n', '\n').split('\n'):
+        if HIDDEN.search(line):
+            line = HIDDEN.sub('', line)
+            line = re.sub(r'\\?\[\s*\\?\]|\(\s*\)', '', line)      # brackets round nothing
+            line = re.sub(r'^\W*رقم الهاتف\s*:\s*(?=\()', '', line)
+            line = line.strip(' \t\\-–—|:/،,_[]')
+            if line.count('**') % 2:                             # half a bold mark
+                line = line.replace('**', '')
+            if LABEL_ONLY.match(line):
+                continue
+        out.append(line)
+    return re.sub(r'\n{3,}', '\n\n', '\n'.join(out)).strip()
+
+
+# ---------------------------------------------------------------------------
+# VIEW, DIRECTION, FURNISHING
+#
+# Read from the advert's own TITLE, never guessed from the long text, and
+# marked `said` so the page can say where it came from. What is already on
+# disk is carried over untouched (see carry_over); this only fills in a
+# listing that is new. The furnishing answer Darak's staff ticked on the
+# portal (YES / PARTLY) is a real field, so it is used without a mark. "NO"
+# is what the portal's form starts on, so it proves nothing and is ignored.
+# ---------------------------------------------------------------------------
+def read_title(p, r):
+    t = '%s %s' % (p.get('title_ar') or '', p.get('title_en') or '')
+    said = []
+    if re.search(r'لاجون|بحير[ةه]|lagoon', t, re.I):
+        p['view'] = 'lagoon'
+    elif re.search(r'جاردن|حديق[ةه]|garden', t, re.I) and not re.search(r'villa\s*gardens?', t, re.I):
+        p['view'] = 'garden'
+    elif re.search(r'open\s*view|فيو\s*مفتوح|فيو\s*اوبن|أوبن\s*فيو', t, re.I):
+        p['view'] = 'open'
+    if p.get('view'):
+        said.append('view')
+    n = re.sub(r'بحير\w*', ' ', t)
+    if re.search(r'بحر[يى]\s*شرق[يى]', n):
+        p['aspect'] = 'north_east'
+    elif re.search(r'بحر[يى]\s*غرب[يى]', n):
+        p['aspect'] = 'north_west'
+    elif re.search(r'(?<!\w)بحر[يى](?!\w)', n):
+        p['aspect'] = 'north'
+    if p.get('aspect'):
+        said.append('aspect')
+    if re.search(r'مفروش|بالفرش|furnished', t, re.I) and not re.search(r'غير\s*مفروش|unfurnished', t, re.I):
+        p['furnished'] = 'full'
+        said.append('furnished')
+    if said:
+        p['said'] = said
+
+
+def ticked_furnishing(p, r):
+    if not p.get('furnished'):
+        v = {'YES': 'full', 'PARTLY': 'part'}.get(r.get('furn'))
+        if v:
+            p['furnished'] = v
+
+
+CARRIED = ('view', 'aspect', 'furnished', 'said')
+
+
+def on_disk():
+    """The listings in the data.js that is there now, by code. Read with
+    Node because the file is JavaScript, not JSON."""
+    if not os.path.exists(OUT_JS):
+        return {}
+    import shutil
+    import subprocess
+    node = shutil.which('node') or r'C:\Program Files\nodejs\node.exe'
+    js = ("global.window=global;require(process.argv[1]);"
+          "process.stdout.write(JSON.stringify(DARAK_DATA.properties))")
+    got = subprocess.run([node, '-e', js, OUT_JS], capture_output=True)
+    if got.returncode:
+        raise SystemExit('could not read %s:\n%s' % (OUT_JS, got.stderr.decode('utf-8', 'replace')))
+    return {p['code']: p for p in json.loads(got.stdout.decode('utf-8'))}
+
+
 FULL_PHOTOS = {}
 if os.path.exists(PHOTOS):
     FULL_PHOTOS = json.load(io.open(PHOTOS, encoding='utf-8'))
@@ -272,6 +376,10 @@ def refuse_to_lose_anything(path, new_text):
 def main():
     rows = json.load(io.open(HARVEST, encoding='utf-8'))
     props, descs = [], {}
+    was = on_disk()
+    # The day of the latest reading. A listing last seen before it is no
+    # longer advertised: kept, but its availability has to be confirmed.
+    latest = max((r.get('seen') or '') for r in rows)
     skipped = collections.Counter()
     seen = set()
 
@@ -323,7 +431,9 @@ def main():
         if r.get('comp', '').startswith('completed'):
             p['availability'] = 'now'
         if r.get('feat') or r.get('prem'):
-            p['featured'] = True
+            p['tier'] = 'featured'
+        if latest and (r.get('seen') or '') < latest:
+            p['check'] = latest
         if r.get('date'):
             p['added'] = r['date'][:10]
         if r.get('agent'):
@@ -335,6 +445,14 @@ def main():
 
         p['title_ar'] = (r.get('title_ar') or '').strip()
         p['title_en'] = (r.get('title_en') or '').strip()
+
+        if p['code'] in was:
+            for k in CARRIED:
+                if k in was[p['code']]:
+                    p[k] = was[p['code']][k]
+        else:
+            read_title(p, r)
+        ticked_furnishing(p, r)
 
         # The listing export only carries the 3 thumbnails the results page
         # shows. FULL_PHOTOS, harvested separately from each unit's own page,
@@ -362,8 +480,8 @@ def main():
 
         props.append(p)
         descs[str(p['code'])] = {
-            'ar': (r.get('desc_ar') or '').strip(),
-            'en': (r.get('desc_en') or '').strip(),
+            'ar': clean_text(r.get('desc_ar')),
+            'en': clean_text(r.get('desc_en')),
             # Every photo of this unit. A card only ever shows the first few,
             # so data.js keeps CARD_PHOTOS of them and the rest travel here,
             # in the file the property page fetches anyway. Without the split
@@ -376,7 +494,7 @@ def main():
             p['imgs'] = p['imgs'][:CARD_PHOTOS]
 
     # newest first, featured floated up -- the order the grid shows by default
-    props.sort(key=lambda x: (not x.get('featured'), x.get('added') or ''),
+    props.sort(key=lambda x: (not x.get('tier'), x.get('added') or ''),
                reverse=False)
     audit_prices(props)
 
@@ -439,7 +557,7 @@ AREA_PHOTO = {
 # about_img, and so on. Same rule as AREA_PHOTO -- (listing code, which
 # photo of it) -- and all of them are Darak's own pictures of Madinaty.
 PAGE_PHOTOS = {
-    'hero':    ('130286573', 0),   # sunset over Madinaty's central green
+    'hero':    ('130286573', 2),   # sunset over Madinaty's central green
     'why':     ('122707557', 0),   # the city from a high floor, rooftop to horizon
     'about':   ('115440760', 0),   # the blocks lit up at nightfall
     'contact': ('130288004', 0),   # the Craft Zone shopfronts in the evening
@@ -876,8 +994,8 @@ def write_js(props):
     A("")
     A("   GENERATED FILE. Do not hand-edit: run  python tools/build-data.py")
     A("   Source: Darak's own adverts, read off their public Property Finder")
-    A("   broker profile -- \"Darak Madinaty\", #4316 -- in both languages on")
-    A("   8 December 2026. Darak did not hand over a file and nothing here was")
+    A("   broker profile -- \"Darak Madinaty\", #4316 -- in both languages, last")
+    A("   on %s. Darak did not hand over a file and nothing here was" % BUILT[:10])
     A("   written by us: every listing on this site is an advert Darak had")
     A("   already published under their own name. README section 3a has the")
     A("   links and says how to re-check any single one of them.")
@@ -899,6 +1017,8 @@ def write_js(props):
     A("   ======================================================================== */")
     A("window.DARAK_DATA = {")
     A("")
+    A("  // The database is asked for what changed after this moment.")
+    A("  built_at: %s," % jsval(BUILT))
     A("  photo_base: 'https://static.shared.propertyfinder.eg/media/images/listing/',")
     A("")
     A("  // The photographs the pages lead with, as '<pref>/<uuid>'. An")

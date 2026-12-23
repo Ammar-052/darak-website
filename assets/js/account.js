@@ -583,7 +583,10 @@ window.DARAK_ACCOUNT = (function () {
     if (peopleSel) peopleSel.addEventListener('change', showBossBox);
 
     function paint() {
-      const cloud = cloudOn();
+      /* The team's own pages ask one question: your name and the site
+         password. The email-and-password door (Supabase accounts nobody
+         has) only exists on a page that still carries its fields. */
+      const cloud = cloudOn() && !!cloudFields;
       if (cloudFields) {
         cloudFields.hidden = !cloud;
         Array.prototype.forEach.call(cloudFields.querySelectorAll('input'),
@@ -605,17 +608,14 @@ window.DARAK_ACCOUNT = (function () {
       const or = form.querySelector('[data-gate-or]');
       if (or) or.hidden = !cloud;
       if (head) {
-        head.textContent = cloud
-          ? (ar() ? 'تسجيل الدخول' : 'Sign in')
-          : (ar() ? 'رمز الدخول' : 'Passcode');
+        head.textContent = ar() ? 'دخول الفريق' : 'Team sign-in';
       }
       if (button) {
-        button.textContent = ar() ? 'افتح الأدوات' : 'Open the tools';
+        button.textContent = ar() ? 'افتح نسخة الفريق' : 'Open the team version';
       }
       /* The note about where the passcode lives is about the passcode.
          With a database it is answering a question nobody asked. */
       if (where) {
-        where.hidden = cloud;
         if (cloud) {
           where.hidden = false;
           where.textContent = ar()
@@ -660,7 +660,7 @@ window.DARAK_ACCOUNT = (function () {
             if (res && res.ok && offline) res.unrecorded = true;
           }
         } else {
-          say(cloudOn()
+          say(cloudOn() && cloudFields
             ? (ar() ? 'اختر اسمك واكتب باسورد الموقع، أو ادخل ببريدك وكلمة مرورك.'
                     : 'Choose your name and type the site password, or sign in with your own email.')
             : (ar() ? 'اختر اسمك واكتب باسورد الموقع.'

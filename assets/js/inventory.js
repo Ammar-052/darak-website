@@ -247,6 +247,7 @@
     if (f.who === 'me' && !(S.me && String(r.agent || '').toLowerCase() === String(S.me.label).toLowerCase())) return false;
     if (f.who === 'none' && r.agent) return false;
     if (f.who && f.who !== 'me' && f.who !== 'none' && String(r.agent || '').toLowerCase() !== f.who.toLowerCase()) return false;
+    if (f.check && !(d.check && r.status === 'live')) return false;
     if (f.missing && !missingOf(Object.assign({}, d, { nimg: r.n })).length) return false;
     if (S.q) {
       const q = digits(S.q).trim().toLowerCase();
@@ -276,7 +277,6 @@
   function gate() {
     const gateEl = $('#staff-gate'), page = $('#staff-page');
     const signedIn = A.require(A.STAFF, gateEl, page);
-    document.body.classList.toggle('ws', !!signedIn);
     return signedIn;
   }
 
@@ -391,6 +391,7 @@
         '<td class="inv-c-price"><b>' + esc(priceText(d)) + '</b></td>' +
         '<td class="inv-c-who">' + esc(agentName(r.agent)) + '</td>' +
         '<td class="inv-c-st">' + statusPill(r.status) +
+          (d.check && r.status === 'live' ? '<span class="inv-miss">' + esc(T('محتاجة تأكيد', 'To confirm')) + '</span>' : '') +
           (miss.length && (r.status === 'draft' || r.status === 'review')
             ? '<span class="inv-miss" title="' + esc(miss.map(m => pick(MISSING, m)).join('، ')) + '">' +
               esc(T('ناقص ' + miss.length, miss.length + ' missing')) + '</span>' : '') +
@@ -686,7 +687,7 @@
     const own = u.mine;
     const b = (to, a, e, kind, ok, why) =>
       '<button type="button" class="btn btn--sm' + (kind ? ' ' + kind : ' btn--ghost') + '" data-status="' + to + '"' +
-      (ok ? '' : ' disabled title="' + esc(why) + '"') + '>' + esc(T(a, e)) + '</button>';
+      (ok ? '' : why === noOwn ? ' data-nomine aria-disabled="true"' : ' disabled title="' + esc(why) + '"') + '>' + esc(T(a, e)) + '</button>';
     const noPub = T('النشر لصاحب صلاحية النشر (المالك والمدير وقائد الفريق).', 'Publishing is for those with the publish switch.');
     const noOwn = T('دي مش وحدتك.', 'Not your unit.');
     const out = [];
@@ -700,6 +701,11 @@
         out.push(b('draft', 'رجّعها مسودة', 'Back to draft', '', own, noOwn));
         break;
       case 'live':
+        /* Its advert has come down on the portals. One press says "I asked
+           the owner, it is still there" and the public page stops warning. */
+        if (u.data && u.data.check && own) {
+          out.push('<button type="button" class="btn btn--sm btn--gold" data-still>' + esc(T('كلّمت المالك: لسه متاحة', 'I asked the owner: still available')) + '</button>');
+        }
         out.push(b('reserved', 'محجوزة', 'Reserved', '', own, noOwn));
         out.push(b('sold', 'اتباعت', 'Sold', '', own, noOwn));
         out.push(b('rented', 'اتأجرت', 'Rented', '', own, noOwn));
@@ -883,7 +889,7 @@
       S.busy = false;
       if (btn) btn.disabled = false;
       if (!out || out.ok === false) {
-        DARAK.toast(why(out));
+        nope(out);
         return false;
       }
       S.dirty = false;
@@ -911,10 +917,17 @@
     })[w] || w;
   }
 
+  /** Somebody else's unit: say whose, and what your own job is. */
+  function nope(out) {
+    if (out && out.why === 'twin' && window.DARAK_JOBS) DARAK_JOBS.twin(out.twin);
+    else if (out && out.why === 'no' && S.open && S.open.code && window.DARAK_JOBS) DARAK_JOBS.refused('unit', S.open.code);
+    else DARAK.toast(why(out));
+  }
+
   function setStatus(to) {
     const u = S.open;
     const go = () => C.deskUnitStatus(u.code, to).then(out => {
-      if (!out || out.ok === false) { DARAK.toast(why(out)); return; }
+      if (!out || out.ok === false) { nope(out); return; }
       DARAK.toast(to === 'live' ? T('اتنشرت على الموقع.', 'Live on the site.') : T('الحالة اتغيرت.', 'Status changed.'));
       return refreshRow(u.code).then(x => { if (x) S.open = x; drawHead(); drawTabs(); drawList(); drawDrawer(); });
     });
@@ -932,7 +945,7 @@
       ch[c[0]] = { wanted: !!(on && on.checked), featured: !!(ft && ft.checked) };
     });
     C.deskUnitChannels(u.code, ch).then(out => {
-      if (!out || out.ok === false) { DARAK.toast(why(out)); return; }
+      if (!out || out.ok === false) { nope(out); return; }
       DARAK.toast(T('اتحفظت أماكن النشر.', 'Saved.'));
       refreshRow(u.code).then(x => { if (x) S.open = x; drawList(); drawDrawer(); });
     });
@@ -943,7 +956,7 @@
     if (!window.confirm(T('متأكد؟ الوحدة #' + u.code + ' هتتمسح نهائي من المخزون ومن الموقع. السجل بيفضل، بس الوحدة مش هترجع.',
       'Sure? Unit #' + u.code + ' will be deleted for good, from the inventory and the site. Its history stays; the unit does not.'))) return;
     C.deskUnitDelete(u.code).then(out => {
-      if (!out || out.ok === false) { DARAK.toast(why(out)); return; }
+      if (!out || out.ok === false) { nope(out); return; }
       S.rows = S.rows.filter(r => String(r.code) !== String(u.code));
       if (DARAK.forgetLive) DARAK.forgetLive();
       closeUnit(true);
@@ -999,7 +1012,9 @@
       if (!layer || !layer.contains(t)) return;
       if (t.closest('[data-close]') || t.closest('[data-scrim]')) { closeUnit(); return; }
       const st = t.closest('[data-status]');
+      if (st && st.hasAttribute('data-nomine')) { nope({ why: 'no' }); return; }
       if (st && !st.disabled) { setStatus(st.getAttribute('data-status')); return; }
+      if (t.closest('[data-still]')) { delete S.open.data.check; S.dirty = true; save(); return; }
       if (t.closest('[data-delete]')) { del(); return; }
       if (t.closest('[data-ch-save]')) { saveChannels(); return; }
       if (t.closest('[data-copy-post]')) {
@@ -1081,6 +1096,7 @@
       if (f && t.name && t.name !== 'pmin' && t.name !== 'pmax') {
         if (t.name === 'sort') S.sort = t.value;
         else if (t.name === 'missing') S.f.missing = t.checked;
+        else if (t.name === 'check') S.f.check = t.checked;
         else S.f[t.name] = t.value;
         S.shown = 60;
         drawTabs(); drawList();

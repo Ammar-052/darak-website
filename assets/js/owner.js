@@ -252,26 +252,7 @@
      because "Hisham" is what you scan for and "11:42" is what you check
      once you have found the line.
      ------------------------------------------------------------------- */
-  const SAYS = {
-    'sign-in':        ['سجّل دخول',            'signed in'],
-    'sign-out':       ['سجّل خروج',            'signed out'],
-    'listing-add':    ['ضاف وحدة',             'added a unit'],
-    'listing-edit':   ['عدّل وحدة',            'edited a unit'],
-    'request-decide': ['اتخذ قرار في طلب',     'decided on a request'],
-    'request-reply':  ['ردّ على مالك',          'replied to an owner'],
-    'role-change':    ['غيّر دور',              'changed a role'],
-    'enquiry-handle': ['ردّ على استفسار',      'handled an enquiry'],
-    'photo-add':      ['رفع صور',              'added photographs'],
-    /* Added with supabase/0008. Without these the log printed the raw
-       key -- "lead-move" -- at a person who never chose that word. */
-    'lead-add':       ['سجّل عميل جديد',        'wrote down a new client'],
-    'lead-take':      ['خد عميل',               'took a client'],
-    'lead-move':      ['حرّك عميل',             'moved a client'],
-    'lead-visit':     ['ظبط معاينة',            'set a viewing'],
-    'right-change':   ['غيّر صلاحية',           'changed a permission'],
-    'view':           ['فتح صفحة',              'opened a page'],
-    'search':         ['دوّر',                  'searched']
-  };
+  const SAYS = window.DARAK_SAYS;      // day.js: one list, used by every page that prints the log
 
   /* THE DETAIL
      Every write stores a little jsonb saying what actually changed. "moved
@@ -712,6 +693,7 @@
     $$('.opanel').forEach(function (p) {
       p.hidden = p.dataset.opanel !== name;
     });
+    if (name === 'days' && window.DARAK_DAY) DARAK_DAY.board();
     if (name === 'hours'  && cache.hours  === null) loadHours();
     if (name === 'log'    && cache.log    === null) loadLog();
     if (name === 'people') { wirePeople(); if (cache.people === null) loadPeople(); }
@@ -729,7 +711,6 @@
 
     const show = function (which) {
       [out, code, no, page].forEach(function (el) { if (el) el.hidden = el !== which; });
-      document.body.classList.toggle('ws', which === page);
       DARAK.hydrateIcons();
     };
 
@@ -774,7 +755,6 @@
 
     show(page);
     /* Signed in and allowed: a workspace, dark, like the team page. */
-    document.body.classList.add('ws');
     const OV = window.DARAK_OVERVIEW;
     if (OV) { OV.head(mine); OV.draw(); }
     /* Say so, rather than showing four empty panels and letting him
@@ -891,6 +871,7 @@
         if (connected() &&
             mine && (mine.role === 'owner' || (mine.may && mine.may.see_all))) {
           loadNow(); loadHours();
+          if (window.DARAK_DAY) { DARAK_DAY.start(); DARAK_DAY.board(); }
           if (window.DARAK_OVERVIEW) DARAK_OVERVIEW.load(days);
           /* Who is in changes while you watch it; the hours and the log do
              not. One minute is often enough to see somebody arrive. */
@@ -898,7 +879,7 @@
         }
       });
 
-    const bye = function () { A.signOut(); mine = null; paint(); };
+    const bye = function () { A.signOut(); mine = null; location.href = 'staff.html'; };
     wireSetup();
 
     const so  = $('#owner-signout');

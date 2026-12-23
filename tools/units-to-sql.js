@@ -5,13 +5,14 @@
      node tools/units-to-sql.js <out-dir> [units-per-file]
 
    Writes <out-dir>/units-1.sql, units-2.sql, ... small enough to paste into
-   the Supabase SQL editor one at a time. Safe to run twice: a code that is
-   already in the table is left alone, so nothing the office has since
-   edited is overwritten.
+   the Supabase SQL editor one at a time. Safe to run twice, and after every
+   fresh reading of the portal: a unit nobody in the office has touched is
+   brought up to date, and a unit somebody has edited (updated_by is set) is
+   left exactly as they left it.
 
    updated_at is set to the day data.js was built, not to now. The public
    pages ask the database for "anything changed since data.js was built";
-   stamped with now(), all 901 imported units would count as changed and
+   stamped with now(), every imported unit would count as changed and
    every page would download the whole catalogue twice.
 
    The long descriptions are NOT copied. They stay in assets/data/desc/
@@ -62,8 +63,10 @@ for (let i = 0; i < rows.length; i += per) {
     '-- units ' + (i + 1) + '-' + Math.min(i + per, rows.length) + ' of ' + rows.length + '\n' +
     'insert into public.units (code, status, data, agent, source, created_at, updated_at) values\n' +
     rows.slice(i, i + per).join(',\n') + '\n' +
-    'on conflict (code) do nothing;\n' +
-    "select count(*) as units_in_table from public.units;\n";
+    'on conflict (code) do update\n' +
+    '   set data = excluded.data, agent = excluded.agent, updated_at = excluded.updated_at\n' +
+    ' where units.updated_by is null;\n' +
+    "select count(*) as units, count(*) filter (where data ? 'check') as to_confirm, count(*) filter (where updated_by is not null) as edited_by_team, max(updated_at) as stamp from public.units;\n";
   fs.writeFileSync(path.join(out, 'units-' + n + '.sql'), sql);
   console.log('units-' + n + '.sql', Buffer.byteLength(sql), 'bytes');
 }

@@ -82,6 +82,7 @@ group tile.
 We did not copy app-download banners or long SEO link grids. Darak has no
 app, and its footer already links every purpose and group.
 
+
 ## What we deliberately do not copy
 
 - The example CRM's audit log shows raw record IDs. Ours already says
@@ -126,3 +127,167 @@ ImmobilienScout24: https://www.immobilienscout24.de/Suche/de/berlin/berlin/wohnu
 Airbnb: https://www.airbnb.com/s/Cairo--Egypt/homes ·
 Dubizzle Egypt: https://www.dubizzle.com.eg/en/properties/apartments-duplex-for-sale/madinaty/ ·
 Booking.com: https://www.booking.com/searchresults.html?ss=Cairo
+
+# The second study: 60 more, from any trade (23 December 2026)
+
+The first study asked "what do property sites do". This one asked a different
+question: **who is the best in the world at each problem Darak has**, whatever
+trade they are in. Hospitals and couriers are better than estate agents at
+"one job, one person". Car sites are better at saying whether a price is fair.
+
+"Read through" says how each one was studied, because not all of them were
+studied equally: *video* = a walkthrough on YouTube, read from its transcript;
+*site* = the live site, opened and used; *help* = its own help pages, press or
+policy, found by search; *app page* = its Google Play page, for what changed
+last and what its users complain about.
+
+## F. One job, one person (who is allowed to touch what)
+
+| # | Who | Trade | Read through | What they do well | What Darak takes |
+|---|-----|-------|--------------|-------------------|------------------|
+| 33 | Epic In Basket | Hospitals | video, help | A shared inbox. **Take** claims a message, **Put back** returns it, everybody else sees who is holding it, and when it is done it leaves everyone's list | Take / Put back on every job and client, with the holder's name shown |
+| 34 | Uber | Transport | video, help | One trip is offered to one driver with a countdown; not accepted, it moves on | A job that nobody acts on goes back by itself |
+| 35 | Just Eat | Delivery | help | An offer lasts one minute, then goes to another courier | Same |
+| 36 | Salesforce | Software | video | A queue owns the work until a member presses Accept; from then on that person is the owner | "Nobody's yet" is a real place, not an empty name |
+| 37 | Zendesk | Support | video, help | Automatic assignment only when nobody holds the ticket. Its "someone is viewing" eye is only a warning, not a lock | A real lock in the database, not a warning on the screen |
+| 38 | Front | Email teams | video | Assigning moves the message out of the shared pile into one person's list; the rest can comment, not answer | Others can see, only the holder acts |
+| 39 | ServiceNow | IT desks | video | Hand-over always carries a written note; the ticket keeps its whole history | A hand-over asks for a reason |
+| 40 | GitHub | Software | video | Files have named owners; a change without the owner's approval cannot go in | The owner of a unit is asked, not bypassed |
+| 41 | Jira | Software | help | An "only assignee" rule on a step: nobody else can press the button | Same rule on "done" |
+| 42 | monday.com | Software | video, help | "Can edit only what they are assigned to" is one switch | Already our rule; now it explains itself |
+| 43 | Mercury | Bank | help | The person who asks for a payment cannot approve it | The person who did a job does not check it |
+| 44 | Citi | Bank | help | Two people on every payment: maker and checker | "Done" waits for a check when the job asks for one |
+| 45 | HSBC | Bank | help | Approvals can be in a fixed order | (Not needed at our size) |
+| 46 | LeadSquared | CRM | video | Shares by area, by who is on shift, with a cap per person | How many each person holds is shown when handing out |
+| 47 | Kylas | CRM | video | Turn-by-turn sharing | (Later, if the office wants it) |
+| 48 | BoldTrail | CRM | help | Refuses a second client with the same contact details | Already ours; the refusal now names the holder |
+| 49 | Luxury Presence | Property software | help | A time to claim, then a fallback to the team leader or the pool | Returned clients are shown to the supervisor |
+| 50 | Sierra Interactive | Property software | help | First to answer gets it | Same as Take |
+| 51 | Real Geeks | Property software | help | First-come "ponds" of clients | Same as Take |
+| 52 | Relive Realty | Brokerage | help | A written rule for who owns a client, and who decides a dispute | The rule is written on the page, and the supervisor decides |
+| 53 | Engaz CRM | Egypt, CRM | video (whole) | Fresh client with no action in **4 hours** is taken back; "no answer" gets real attempts over **3 days**, then moves on; moving a client **never erases its history**; no client is ever left without a named person. A good note has four parts: result, need, obstacle, next step | The 4-hour and 3-day rules, as switches the owner can change; history always kept |
+| 54 | Tashgheel CRM | Egypt, CRM | video | The manager sees which deals passed 48 hours and **by how many hours**, beside each | Lateness shown in hours beside each job |
+| 55 | SBI CRM | CRM | video (whole) | Units as cards coloured by state; tasks with priority and due date | Priority and due time on a job |
+| 56 | Rabet | Egypt, CRM | video | "Add your unit once" and it goes everywhere | Already our inventory |
+| 57 | Amtalek | Egypt, CRM | video | A unit saved in the system appears on the site by itself; a client from the site lands on the board by itself | Already ours |
+| 58 | Street | UK, agency software | help | The seller sees the viewing's feedback the moment the agent writes it | Kept for the owner-of-the-unit side |
+
+## G. Filtering (finding the right one)
+
+| # | Who | Trade | Read through | What they do well | What Darak takes |
+|---|-----|-------|--------------|-------------------|------------------|
+| 59 | Baymard Institute | Research | video (3), site | Tests with real shoppers. Chosen filters must be visible **above the list**, each removable with one press, and say what they are ("Bedrooms: 3", not "3"). Never show only a count of filters | The chosen-filters row |
+| 60 | Autotrader UK | Cars | site, video | The button says **"Search 17,338 cars"** while you choose. Dropped the price dial for plain labels with an explanation of the price | "Show N units" on the button; plain words for price |
+| 61 | CarGurus | Cars | video | Great / Good / Fair deal, in words, against the market | Price label compared with the same phase |
+| 62 | IKEA | Furniture | site | The size choices people use most sit above the list, with how many each leaves | Quick choices above the list, with counts |
+| 63 | B.TECH | Egypt, electronics | site | Counts beside every option; monthly payment beside the price; one "Clear all" | Counts kept; one "clear all" |
+| 64 | Google Flights | Travel | video | Being flexible is a feature: shows what happens to the price if you move the date or the airport | When few units match, show what one change would give |
+| 65 | Skyscanner | Travel | app page | A daily list of real price drops of 20% or more | "Price lowered" as something you can filter by, when it is true |
+| 66 | LinkedIn Jobs | Work | video | You describe the job in your own words, then it **suggests the next filter** for that search; alerts at the end of the list | Next-filter suggestions; "tell me when one appears" |
+| 67 | Homes.com | Property | video | Search the way you speak | Already ours (sentence search) |
+| 68 | Redfin | Property | help | You can keep talking to the search and it keeps the earlier conditions | A second sentence narrows the first |
+| 69 | Doctolib | Medicine | app page | *Complaint:* people reach the end of a booking and learn it did not match their filter | A unit is never shown if it breaks a chosen filter |
+| 70 | Trulia | Property | app page | *Complaint:* keeps recommending the old city after the filters were reset | Clearing a search really forgets it |
+
+## H. Showing, trust and advertising
+
+| # | Who | Trade | Read through | What they do well | What Darak takes |
+|---|-----|-------|--------------|-------------------|------------------|
+| 71 | Allsopp & Allsopp | Dubai brokerage | site | Three selling points in the title: "Vacant · Water views · Brand new"; a monthly market report; consultant, Call and WhatsApp on each card | Up to three selling points on a card |
+| 72 | haus & haus | Dubai brokerage | site | "Book a viewing" on every card; area buttons above the list | Book a viewing without opening the unit |
+| 73 | betterhomes | Dubai brokerage | site | "Exclusive" mark | (Only when it is true and written in the inventory) |
+| 74 | Sotheby's | Brokerage | site | Very few words, one price, large calm photo; "price on request" said openly | Already our style |
+| 75 | SERHANT. | Brokerage | site | Sells the consultant as much as the unit | Consultant shown on the unit page |
+| 76 | Espace | Dubai brokerage | video | Papers checked before publishing; being known for one area brought more clients | "Papers seen" and a last-checked date |
+| 77 | DXB Interact (fäm) | Dubai data | video | Turns sale records into something a first-time buyer understands | Price per metre per phase, in plain words |
+| 78 | Emaar One | Developer | app page | *New:* a visitor QR code, a progress tracker. *Complaint:* leaving the form for a second wipes everything typed | Forms keep what you typed |
+| 79 | DAMAC 360 | Developer | app page | *Complaint:* crashes, too hard for outside agents | Nothing to install |
+| 80 | TMG Life | Madinaty's developer | app page | *Complaint:* service booked months ago, never sent | Every request has a date and a named person |
+| 81 | Zocdoc | Medicine | video | Real times to choose from, a reminder, and the patient confirms; attendance up 15% | Viewing times to choose from, and a reminder message ready to send |
+| 82 | Vezeeta | Egypt, medicine | app page | *Complaint:* price at the clinic differs from the app | The price on the card is the price |
+| 83 | Carvana | Cars | video | Four numbered steps to buying | The steps written on the unit page |
+| 84 | Duolingo | Learning | video | One small thing a day, and one well-timed reminder instead of many | The team page says one next thing, not a list of twenty |
+| 85 | Revolut | Bank | video, app page | Reminds you only for the missing paper | Asks only for what is missing |
+| 86 | Nubank | Bank | app page | *Complaint:* pushes what you did not ask for | No pop-ups |
+| 87 | noon | Shopping | app page | *Complaint:* the photo is not the thing that arrived | Real photos only |
+| 88 | Jumia | Shopping | app page | *Complaint:* pop-ups block the search | No pop-ups |
+| 89 | talabat | Delivery | app page | *Complaint:* orders cancelled without a word | A client is told when a viewing changes |
+| 90 | Careem Captain | Transport | app page | *Complaint:* a new step nobody explained | Every refusal explains itself |
+| 91 | InstaPay | Egypt, payments | app page | *Complaint:* stops working after an update | Site check runs before every publish |
+| 92 | CIB | Egypt, bank | app page | *Complaint:* 2.2 stars, locks out new phones | Works in any browser |
+
+## I. Two versions of one thing (customers and team)
+
+Found by search on 23 December 2026: help pages, press and app-store pages,
+not hands-on use. Where a product was only described, the table says what was
+described.
+
+| Who | How they split it | What Darak took |
+|---|---|---|
+| APSpace | Lecturers and students share one app with different dashboards; attendance by a code | The model for the whole thing. The code is built and off |
+| Airbnb | One switch between travelling and hosting; hosting has its own tabs: Today, Calendar, Listings, Messages, Menu | A visible switch; the team's bar is Home, Jobs, ＋, Clients, More |
+| Uber Driver, DoorDash, Instacart | Five tabs at most, the day's work first | Five on each phone bar |
+| Fiverr, Upwork | One account switches between buyer and seller, with a to-do list on the working side | The team's home starts with what is still open |
+| Canvas, Google Classroom, ClassDojo | Teacher side opens on "to review" | The owner's page opens on what needs an answer |
+| Etsy Seller, eBay Seller Hub, Shopify, Amazon Seller | The seller's side opens on orders and problems | Numbers second, work first |
+| Toast, Connecteam, Deputy, Homebase, When I Work | Notices with "who has read it", shifts, my own record | Notices, My record |
+| Booking Pulse, Fresha, Booksy | A calendar as a main page | The week calendar, with a warning for two viewings of one unit in one hour |
+| AppFolio, Buildium, HAR client portal | A client page with the state of each request | My space |
+| ShowingTime, Showing Pro | The viewing is confirmed, moved or cancelled by the client | The three buttons in My space |
+| MyChart beside Haiku, Doctolib beside Doctolib Pro, Practo, Vezeeta | Patient and doctor see the same appointment in different words | One request, two wordings |
+| Jobber, Housecall Pro, ServiceTitan, Thumbtack, TaskRabbit | The customer follows the job; the worker proves it | "Did somebody call you?" and proof of work |
+| HubSpot, Pipedrive, Salesforce, Follow Up Boss, Wise Agent | One search over people, records and pages | Ctrl+K on every team page |
+
+A published design comparison recommended one product with a clear mode switch
+over two separate apps when some people use both sides. Our consultants do.
+
+## What people complain about, and what it means for us
+
+Read from public reviews of the apps our own clients use.
+
+| What they say | About | What Darak does about it |
+|---|---|---|
+| "Every time they tell me we'll contact you, and I'm still waiting for 3 months" | Nawy | A client nobody answered in 4 working hours goes back to the whole team, and the supervisor sees it |
+| Photos that are not the real unit; AI pictures | Property Finder, Bayut | Real photos only |
+| The same unit advertised by several agents | Property Finder | One unit, one record, one consultant |
+| "Some filters bugs" | Bayut Egypt | 2,889 automatic filter checks before each publish |
+| Only the expensive ones are shown first | Property Finder | Sorting is said openly, and the cheapest is one press away |
+| Owner's phone numbers hidden after paying | Aqarmap | The office number is on every page, free |
+| Lost my place when I came back | Idealista | Going back returns to the same list, same place |
+
+## Could not be read
+
+Vezeeta's site shows a "confirm you are human" check, so only its app page was
+read. noon's site did not load. Facebook and X ask for a sign-in before showing
+anything. None were retried or got around. Instagram was used only for
+links and announcements; its pictures teach nothing about a system.
+
+### Sources of the second study
+
+Videos (YouTube ids): Engaz 2yuluJd06NY · SBI hdY3PKULq1s · Rabet XuMiqRxZ-xI · Tashgheel N3PRnqfljH0 · Amtalek t4z1iRBZry0 · Uber O-tvK6IN9j8 · Salesforce cHR-eHjwl7Y · ServiceNow U8qC5NobQXw · Epic ku8LSmgX9pU · GitHub VqLdd6U1foQ · Zendesk MEvzk5eMm6s · Front CeleX_gPteQ · monday pnE2sXnDpn0 · LeadSquared h_S2WStYTLs · Kylas sMZd9XEMuIo · Google Flights dM5AoLocriM · Baymard hRwWKbCWa1o, JY3tK5qW6WE, vv74GmBXxHE · Autotrader L2oZFkB_aQg · CarGurus 4vEolPhCdfg · LinkedIn 3ctTkKfQlVQ · Homes.com RrwGAy-1B4Q · Zocdoc 3Bc8NIIiU_I · Carvana jrE5cC6a85w · Duolingo kVMsTt6KrVE · Revolut tAR0_IGZAUI · DXB Interact k68LdWguvTM · Espace b1-J6WP3wRE
+
+Pages:
+https://epicsupport.sites.uiowa.edu/node/1796 ·
+https://support.zendesk.com/hc/en-us/articles/9186264597146-Avoiding-agent-collision ·
+https://support.atlassian.com/jira/kb/prevent-specific-users-from-executing-workflow-transitions-in-jira/ ·
+https://support.mercury.com/hc/en-us/articles/45985054591508-Enforcing-separation-of-duties-for-per-payment-approvals ·
+https://www.citigroup.com/global/insights/why-dual-approval-matters ·
+https://www.hsbcnet.com/client-transition/-/media/hsbcnet/support/qg/gl_692.pdf ·
+https://courier-help.just-eat.co.uk/hc/en-gb/articles/360018132678-Getting-Matched-with-Offers ·
+https://therideshareguy.com/uber-extends-offer-acceptance-time-ping-for-drivers/ ·
+https://help.insiderealestate.com/en/articles/3317508-boldtrail-duplicate-contacts-lead-ownership ·
+https://sites.google.com/reliverealty.com/reliveknowledgebase/company-policies/duplicate-leads-policy ·
+https://www.luxurypresence.com/blogs/real-estate-lead-routing/ ·
+https://support.realgeeks.com/lead-assignment ·
+https://help.sierrainteractive.com/helpcenter/configuring-lead-routing-rules-for-your-team ·
+https://street.co.uk/product/index/vendor-app ·
+https://baymard.com/blog/how-to-design-applied-filters ·
+https://baymard.com/learn/ecommerce-filter-ui ·
+https://www.redfin.com/news/redfin-debuts-conversational-search-to-reinvent-how-people-find-homes/ ·
+https://www.autotrader.co.uk/car-search · https://www.ikea.com/eg/en/cat/sofas-fu003/ ·
+https://btech.com/en/c/smartphones-accessories/mobile-phones ·
+https://www.allsoppandallsopp.com/dubai/properties/residential/sales ·
+https://www.hausandhaus.com/property-for-sale/ · https://www.bhomes.com/en/buy ·
+https://www.sothebysrealty.com/eng/sales/egy
+
+App pages: play.google.com for Property Finder, Bayut Egypt, Nawy, Aqarmap, TMG Life, DAMAC Living, DAMAC 360, Emaar One, Idealista, Trulia, Vezeeta, noon, Jumia, B.TECH, InstaPay, CIB, talabat, Careem Captain, Revolut, Nubank, Skyscanner, Doctolib.

@@ -184,8 +184,13 @@ const DARAK_LEADS = (function () {
     if (!window.DARAK_CLOUD || !DARAK_CLOUD.on()) return null;
     const isUnit = form.getAttribute('data-lead-form') === 'list-unit';
     if (!isUnit) {
+      /* A random id the customer keeps: with it, and only with it, My space
+         can ask where this request has got to. */
+      const me = window.DARAK_ME;
+      if (me) lead.track = me.newTrack();
       await DARAK_CLOUD.sendEnquiry(lead);
-      return { kind: 'enquiry' };
+      if (me) me.track(lead.track, lead.property_code);
+      return { kind: 'enquiry', track: lead.track };
     }
     const row = await DARAK_CLOUD.sendRequest(lead);
     return row ? { kind: 'request', ref: row.ref, token: row.token } : null;
@@ -346,7 +351,7 @@ const DARAK_LEADS = (function () {
         + 'on the site before that.') + '</p>';
   }
 
-  function showSuccess(form, lead, state, mine) {
+  function showSuccess(form, lead, state, mine, cloud) {
     const box = form.parentNode.querySelector('.form-ok') ||
                 document.querySelector('[data-lead-ok]');
     const waHref = DARAK.waLink(whatsappText(lead));
@@ -365,6 +370,8 @@ const DARAK_LEADS = (function () {
             ? ('كود وحدتك: <b>' + DARAK.esc(mine.ref) + '</b> — اذكره عند التواصل، أو تابعها في ')
             : ('Your reference: <b>' + DARAK.esc(mine.ref) + '</b> — quote it when you contact us, or follow it in ')) +
           '<a href="owners.html">' + (I18N.lang === 'ar' ? 'منطقة المُلّاك' : 'the owner area') + '</a>.</p>' : '') +
+        (cloud && cloud.track ? '<a class="btn btn--sm" href="my.html">' + DARAK.icon('user') +
+          (I18N.lang === 'ar' ? 'تابع طلبك في مساحتي' : 'Follow it in My space') + '</a> ' : '') +
         (window.DARAK_CONFIG.leads.also_whatsapp
           ? '<a class="btn btn--wa btn--sm" href="' + waHref + '" target="_blank" rel="noopener">' +
             DARAK.icon('whatsapp') + I18N.t('lead_wa') + '</a>'
@@ -431,7 +438,7 @@ const DARAK_LEADS = (function () {
        a shared reference is the whole of what makes that possible. */
     if (mine) stamp(lead, { unit_ref: mine.ref });
 
-    showSuccess(form, lead, state, mine);
+    showSuccess(form, lead, state, mine, cloud);
     return true;
   }
 

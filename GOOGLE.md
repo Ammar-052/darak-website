@@ -81,7 +81,7 @@ Once verified:
 
 3. **Submit.** Within a minute or two the status should read **Success**.
 
-That file lists **906 addresses** — the five main pages and all 901 units —
+That file lists **930 addresses** — the five main pages and all 925 units —
 so Google is handed the whole catalogue instead of having to find it. It is
 rewritten automatically every time `python tools/build-data.py` runs, so it
 never falls behind the listings.
@@ -95,7 +95,7 @@ normal and there is no way to hurry it beyond what you have just done.
 To check on one page sooner: paste its address into the search bar at the top
 of Search Console (**URL Inspection**), and if it says the page is not on
 Google, press **Request indexing**. This is worth doing for the homepage and
-the properties page. Do not do it for all 901 units — there is a daily limit,
+the properties page. Do not do it for all 925 units — there is a daily limit,
 and the sitemap already covers them.
 
 ---

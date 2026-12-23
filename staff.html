@@ -23,8 +23,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-22.1">
-<title data-en="Staff tools | Darak">أدوات الفريق | دارك</title>
+<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-23.1">
+<title data-en="Team version | Darak">نسخة الفريق | دارك</title>
 <meta name="description" content="أدوات فريق دارك: إضافة الإعلانات، مراجعة الكتالوج، وتشغيل الاختبارات.">
 <link rel="canonical" href="https://darakmadinaty.com/staff.html">
 <meta name="robots" content="noindex, follow">
@@ -32,175 +32,34 @@
 <meta property="og:description" content="أدوات فريق دارك: إضافة الإعلانات، مراجعة الكتالوج، وتشغيل الاختبارات.">
 <meta property="og:url" content="https://darakmadinaty.com/staff.html">
 </head>
-<body>
+<body class="ws team" data-team="desk">
 <a class="skip-link" href="#main" data-en="Skip to content">تجاوز إلى المحتوى</a>
 
-<div class="topbar">
-  <div class="container">
-    <a class="topbar__item" data-cfg-tel href="tel:"><i data-icon="phone"></i><span data-cfg-phone></span></a>
-    <span class="topbar__item topbar__item--hours"><i data-icon="clock"></i><span data-cfg-hours></span></span>
-    <span class="topbar__spacer"></span>
-    <span class="topbar__socials" data-cfg-socials hidden></span>
-    <div class="langswitch" role="group" aria-label="Language">
-      <button type="button" data-lang-btn="ar" aria-pressed="true">عربي</button>
-      <button type="button" data-lang-btn="en" aria-pressed="false">EN</button>
-    </div>
-  </div>
-</div>
-
-<header class="site-header">
-  <div class="container">
-    <a class="brand" href="index.html">
-      <img src="assets/img/logo-mark.webp" alt="" width="46" height="46" decoding="async">
-      <span class="brand__text">
-        <span class="brand__name" data-en="Darak">دارك</span>
-        <span class="brand__tag" data-en="Real Estate &amp; Investment">للتسويق العقاري</span>
-      </span>
-    </a>
-    <nav class="nav" aria-label="Main">
-      <ul>
-        <li><a href="index.html" data-en="Home">الرئيسية</a></li>
-        <li class="has-mega">
-          <button class="navlink" type="button" aria-expanded="false"><span data-en="Properties">العقارات</span><i class="caret" data-icon="chevron"></i></button>
-          <div class="mega">
-            <div class="mega__grid">
-              <div class="mega__col">
-                <h4 data-en="By purpose">حسب الغرض</h4>
-                <a href="properties.html?purpose=sale_cash" data-en="For sale — cash">للبيع كاش</a>
-                <a href="properties.html?purpose=sale_installment" data-en="For sale — instalments">للبيع بالتقسيط</a>
-                <a href="properties.html?purpose=rent_newlaw" data-en="For rent — new law">للإيجار قانون جديد</a>
-                <a href="properties.html?purpose=rent_furnished" data-en="For rent — furnished">للإيجار مفروش</a>
-              </div>
-              <div class="mega__col">
-                <h4 data-en="By type">حسب النوع</h4>
-                <a href="properties.html?type=apartment" data-en="Apartments">شقق</a>
-                <a href="properties.html?type=villa" data-en="Villas">فيلات</a>
-                <a href="properties.html?type=twinhouse" data-en="Twin houses">توين هاوس</a>
-                <a href="properties.html?type=shop" data-en="Shops">محلات تجارية</a>
-                <a href="properties.html?type=office" data-en="Offices">مكاتب إدارية</a>
-                <a href="properties.html?type=clinic" data-en="Clinics">عيادات</a>
-              </div>
-              <div class="mega__col">
-                <h4 data-en="By area">حسب المنطقة</h4>
-                <a href="properties.html?city=madinaty" data-en="Madinaty">مدينتي</a>
-                <a href="properties.html?city=privado" data-en="Privado">بريفادو</a>
-                <a href="properties.html?city=celia" data-en="Celia">سيليا</a>
-                <a href="properties.html?city=noor" data-en="Noor City">مدينة نور</a>
-                <a href="properties.html?city=rehab" data-en="Al Rehab">الرحاب</a>
-                <a href="properties.html?city=southmed" data-en="South Med">ساوث ميد</a>
-              </div>
-            </div>
-            <div class="mega__foot">
-              <a class="arrowlink" href="properties.html"><span data-en="Browse all units">تصفّح كل الوحدات</span><i data-icon="arrow"></i></a>
-            </div>
-          </div>
-        </li>
-        <li class="has-mega">
-          <button class="navlink" type="button" aria-expanded="false"><span data-en="Madinaty">مدينتي</span><i class="caret" data-icon="chevron"></i></button>
-          <div class="mega"><div class="mega__grid" data-madinaty-menu></div></div>
-        </li>
-        <li><a href="about.html#services" data-en="Services">خدماتنا</a></li>
-        <li><a href="about.html" data-en="About">من نحن</a></li>
-        <li><a href="contact.html" data-en="Contact">تواصل معنا</a></li>
-      </ul>
-    </nav>
-    <div class="header__cta">
-      <a class="btn btn--ghost btn--sm btn--hideable" href="add-property.html" data-en="List your unit">أضف عقارك</a>
-      <!-- The way in to the owner area and the staff tools. It used to be
-           in the footer and in a strip at the bottom of the homepage, which
-           is the same as not being there -- somebody who knew the pages
-           existed still could not find them. A door nobody can see is not a
-           door. ui.js keeps the label in step with who is signed in. -->
-      <a class="btn btn--ghost btn--sm btn--hideable" id="signin-link" href="owners.html">
-        <i data-icon="user"></i><span data-en="Sign in">تسجيل الدخول</span></a>
-      <a class="btn btn--sm" data-cfg-tel href="tel:"><i data-icon="phone"></i><span data-en="Call now">اتصل الآن</span></a>
-      <button class="burger" type="button" data-drawer-open aria-label="القائمة"><span></span></button>
-    </div>
-  </div>
-</header>
-
-<div class="drawer" data-open="false">
-  <div class="drawer__panel" role="dialog" aria-modal="true" aria-label="القائمة">
-    <div class="drawer__head">
-      <a class="brand" href="index.html">
-        <img src="assets/img/logo-mark.webp" alt="" width="40" height="40" decoding="async">
-        <span class="brand__text">
-          <span class="brand__name" data-en="Darak">دارك</span>
-          <span class="brand__tag" data-en="Real Estate &amp; Investment">للتسويق العقاري</span>
-        </span>
-      </a>
-      <button class="drawer__close" type="button" data-drawer-close aria-label="إغلاق">✕</button>
-    </div>
-    <nav>
-      <ul>
-        <li><a href="index.html" data-en="Home">الرئيسية</a></li>
-        <li><a href="properties.html" data-en="All units">كل الوحدات</a></li>
-          <li><a href="saved.html" data-en="Saved units &amp; searches">المحفوظات والتنبيهات</a></li>
-        <li data-open="false">
-          <button class="acc" type="button"><span data-en="Areas">المناطق</span><i data-icon="chevron"></i></button>
-          <div class="acc__body" data-areas-drawer></div>
-        </li>
-        <li><a href="about.html#services" data-en="Services">خدماتنا</a></li>
-        <li><a href="about.html" data-en="About">من نحن</a></li>
-        <li><a href="contact.html" data-en="Contact">تواصل معنا</a></li>
-      </ul>
-    </nav>
-    <div class="drawer__cta">
-      <a class="btn btn--block" href="add-property.html" data-en="List your unit">أضف عقارك</a>
-      <a class="btn btn--wa btn--block" data-cfg-wa="" href="#" target="_blank" rel="noopener"><i data-icon="whatsapp"></i><span data-en="WhatsApp">واتساب</span></a>
-    </div>
-    <div class="drawer__doors">
-      <a href="owners.html"><i data-icon="user"></i><span data-en="Owner area — your requests">منطقة المُلّاك — طلباتك</span></a>
-      <a href="staff.html"><i data-icon="keys"></i><span data-en="Darak team">فريق دارك</span></a>
-    </div>
-
-  </div>
-</div>
+<!-- The team version: menu, top bar and phone bar are drawn by team.js.
+     There is no customer header or footer on this side, on purpose. -->
+<div id="tshell"></div>
 
 <main id="main">
-  <div class="pagehead">
-    <div class="container">
-      <nav class="breadcrumb" aria-label="Breadcrumb">
-        <a href="index.html" data-en="Home">الرئيسية</a><span class="sep">/</span>
-        <span data-en="Staff">أدوات الفريق</span>
-      </nav>
-      <h1 data-en="Staff tools">أدوات الفريق</h1>
-      <p data-en="Adding listings and checking the catalogue.">إضافة الإعلانات ومراجعة الكتالوج.</p>
-    </div>
-  </div>
-
   <section class="section">
     <div class="container">
 
       <div id="staff-gate" class="gate" hidden>
         <div class="gate__grid">
           <div class="gate__intro">
-            <h2 data-en="Darak staff only">لفريق دارك فقط</h2>
-            <p data-en="This is the door to the listing tool. It writes the file that holds units added by hand, on top of the imported catalogue.">هذا هو الباب إلى أداة الإدراج. تكتب الملف الذي يحتوي الوحدات المضافة يدوياً فوق الكتالوج المستورد.</p>
-            <div class="note note--plain">
-              <strong data-en="What this passcode does">ما الذي يفعله هذا الرمز</strong>
-              <p data-en="It keeps a passer-by out of a tool that would only confuse them. It is not security and cannot be: this is a static site, so every line of its code is downloaded by every visitor. What actually stops an outsider publishing a listing is push access to the repository, which lives with GitHub.">يمنع المارّة من الدخول إلى أداة ستربكهم لا أكثر. ليس حمايةً ولا يمكن أن يكون: هذا موقع ثابت، وكل سطر من شيفرته يُنزَّل لدى كل زائر. ما يمنع فعلياً أي شخص من نشر إعلان هو صلاحية الدفع إلى المستودع، وهي محفوظة لدى GitHub.</p>
-            </div>
+            <h2 data-en="The team version">نسخة الفريق</h2>
+            <p data-en="The other half of the same site. Customers have theirs; this one is where Darak works.">النص التاني من نفس الموقع. العميل ليه نسخته، ودي اللي دارك بتشتغل منها.</p>
+            <ul class="gate__in">
+              <li><i data-icon="checkcircle"></i><span data-en="What you should do today, built from your job">المطلوب منك النهارده، على حسب شغلتك</span></li>
+              <li><i data-icon="users"></i><span data-en="Your clients, and the next step with each one">عملاءك، والخطوة الجاية مع كل واحد</span></li>
+              <li><i data-icon="building"></i><span data-en="Every unit the company has, with the owner's details">كل وحدات الشركة، ببيانات المالك</span></li>
+              <li><i data-icon="calendar"></i><span data-en="Viewings and follow-ups, week by week">المعاينات والمتابعات، أسبوع بأسبوع</span></li>
+              <li><i data-icon="shield"></i><span data-en="Everything is recorded under your name, and nobody can change it">كل حاجة بتتسجل باسمك، ومحدش يقدر يغيّرها</span></li>
+            </ul>
+            <p><a class="tswitch" href="index.html"><i data-icon="eye"></i><span data-en="I am a customer: take me to the customer version">أنا عميل: افتحلي نسخة العميل</span></a></p>
           </div>
 
           <form class="gate__form card" id="staff-signin" novalidate>
-            <h2 data-en="Passcode">رمز الدخول</h2>
-            <!-- Shown instead of the passcode when assets/js/config.js has a
-                 cloud url and key. staff.js / admin.js do the swapping; the
-                 passcode box is what an unconnected site falls back to. -->
-            <div data-cloud-fields hidden>
-              <label class="field">
-                <span data-en="Your work email">بريدك في العمل</span>
-                <input class="input" type="email" name="email" autocomplete="username"
-                       autocapitalize="none" autocorrect="off" spellcheck="false" dir="ltr">
-              </label>
-              <label class="field">
-                <span data-en="Your password">كلمة المرور</span>
-                <input class="input" type="password" name="password" autocomplete="current-password"
-                       autocapitalize="none" autocorrect="off" spellcheck="false">
-              </label>
-            </div>
-            <p class="gate__or" data-gate-or hidden><span data-en="or">أو</span></p>
+            <h2 data-en="Sign in">دخول الفريق</h2>
             <label class="field" data-who-field>
               <span data-en="Who are you?">إنت مين؟</span>
               <select class="input" name="person" data-people-select>
@@ -222,7 +81,7 @@
                 >ده بيتطلب بس من الأسامي اللي بتشوف شغل الكل.</small>
             </label>
             <small class="err" data-err hidden></small>
-            <button class="btn btn--lg btn--block" type="submit" data-en="Open the tools">افتح الأدوات</button>
+            <button class="btn btn--lg btn--block" type="submit" data-en="Open the team version">افتح نسخة الفريق</button>
             <p class="u-small u-muted gate__where" data-en="Pick your name, then type the site password Ammar gave the team. Names that can see everybody's work are also asked for the supervisor's password."
               >اختار اسمك واكتب باسورد الموقع اللي عمار إداه للفريق. الأسامي اللي بتشوف شغل الكل بيتطلب منها كمان باسورد المشرف.</p>
           </form>
@@ -231,55 +90,28 @@
 
       <div id="staff-page" hidden>
 
-        <!-- =========================================================
-             THE WORKSPACE (RESEARCH.md)
-
-             Attio and the Dribbble boards open on the day, said as a
-             sentence; ITAG and Lofty put four tiles under it. The
-             greeting, the date and the sentence are drawn by crm.js
-             from the database, so they are never a slogan.
-             ========================================================= -->
-        <header class="wsh">
-          <div class="wsh__hi">
-            <p class="wsh__date" id="ws-date"></p>
-            <h1 class="wsh__title" id="ws-hello" data-en="Welcome">أهلاً</h1>
-            <p class="wsh__line" id="ws-line"></p>
-          </div>
-          <div class="wsh__acts">
-            <button class="btn wsh__new" type="button" id="ws-new">
-              <i data-icon="phone"></i><span data-en="Someone called">حد اتصل</span><kbd>N</kbd>
-            </button>
-            <label class="wsh__find">
-              <i data-icon="search"></i>
-              <span class="sr-only" data-en="Find a client">دوّر على عميل</span>
-              <input type="search" id="ws-find" autocomplete="off"
-                     placeholder="دوّر على عميل: اسم أو رقم" data-en-placeholder="Find a client: name or number">
-              <kbd>/</kbd>
-            </label>
-          </div>
-          <div class="wsh__me">
-            <span class="whoami__role whoami__role--staff" data-en="Darak team">فريق دارك</span>
-            <strong id="staff-whoami" data-en="Signed in on this device">مسجّل الدخول على هذا الجهاز</strong>
-            <a class="btn btn--sm" href="inventory.html"><i data-icon="building"></i><span data-en="The inventory">المخزون</span></a>
-            <a class="btn btn--sm btn--ghost" href="inventory.html#new"><i data-icon="plus"></i><span data-en="Add a unit">ضيف وحدة</span></a>
-            <a class="btn btn--sm btn--ghost dacts__owner" href="owner.html" data-owner-only hidden>
-              <i data-icon="chart"></i><span data-en="Owner's page">صفحة المالك</span></a>
-            <button class="btn btn--sm btn--ghost" type="button" id="staff-out" data-en="Sign out">خروج</button>
-          </div>
-        </header>
-
-        <div class="dnav" role="tablist" aria-label="Desk">
-          <button class="dnav__t" type="button" role="tab" data-dtab="today" aria-selected="true"><i data-icon="clock"></i><span data-en="Today">النهارده</span><b class="dnav__n" data-dcount="today" hidden></b></button>
-          <button class="dnav__t" type="button" role="tab" data-dtab="clients" aria-selected="false"><i data-icon="users"></i><span data-en="Clients">العملاء</span><b class="dnav__n" data-dcount="clients" hidden></b></button>
-          <button class="dnav__t" type="button" role="tab" data-dtab="requests" aria-selected="false"><i data-icon="key"></i><span data-en="Owners' units">وحدات الملاك</span><b class="dnav__n" data-dcount="requests" hidden></b></button>
-          <button class="dnav__t" type="button" role="tab" data-dtab="units" aria-selected="false"><i data-icon="search"></i><span data-en="Units">الوحدات</span><b class="dnav__n" data-dcount="units" hidden></b></button>
-          <button class="dnav__t" type="button" role="tab" data-dtab="team" aria-selected="false"><i data-icon="user"></i><span data-en="The team">الفريق</span><b class="dnav__n" data-dcount="team" hidden></b></button>
-          <button class="dnav__t" type="button" role="tab" data-dtab="numbers" aria-selected="false"><i data-icon="chart"></i><span data-en="Numbers">الأرقام</span><b class="dnav__n" data-dcount="numbers" hidden></b></button>
+        <div class="dtabpane" data-dtabpane="jobs" hidden>
+          <!-- jobs.js: one job, one person (supabase/0013). -->
+          <div id="desk-jobs" class="crm"></div>
         </div>
 
         <div class="dtabpane" data-dtabpane="today">
+          <!-- Home. The greeting is drawn by crm.js from the database, so it
+               is never a slogan; the card under it is day.js. -->
+          <header class="thome">
+            <p class="wsh__date" id="ws-date"></p>
+            <h2 class="wsh__title" id="ws-hello" data-en="Welcome">أهلاً</h2>
+            <p class="wsh__line" id="ws-line"></p>
+          </header>
+          <div id="t-banner" class="tbanner" hidden></div>
+          <div id="t-quick"></div>
+          <div id="day-card"></div>
+          <!-- jobs.js: the one thing this person should be doing. -->
+          <div id="desk-next" class="nextup" hidden></div>
           <!-- crm.js: four tiles, who is waiting for a first reply, and
                what is due -- each row with call, WhatsApp, log, later. -->
+          <!-- jobs.js: the adverts waiting for this person's kind of work. -->
+          <div id="home-work"></div>
           <div id="crm-today" class="crm"></div>
 
           <!-- Only when this browser has no session with the database:
@@ -308,10 +140,6 @@
         </div>
 
         <div class="dtabpane" data-dtabpane="units" hidden>
-        <div class="note note--plain u-mt3">
-          <strong data-en="Every unit, to search, filter and edit, is in the inventory">كل الوحدات، للبحث والفلترة والتعديل، في المخزون</strong>
-          <p><a class="btn btn--sm" href="inventory.html"><i data-icon="building"></i><span data-en="Open the inventory">افتح المخزون</span></a></p>
-        </div>
         <h2 class="section__title u-mt3" data-en="Find a unit">ابحث عن وحدة</h2>
         <p class="u-muted u-small" data-en="A buyer rings and reads out a code. Type it here — or an advert reference, or a consultant's name — and get back what it is, what it costs and whose it is.">يتّصل مشترٍ ويقرأ كوداً. اكتبه هنا — أو مرجع الإعلان، أو اسم المسؤول — لتعرف ما هي الوحدة وسعرها ومن المسؤول عنها.</p>
         <label class="field field--find">
@@ -336,14 +164,11 @@
         </div>
 
         <div class="dtabpane" data-dtabpane="team" hidden>
-        <!-- Who is at a desk right now, before who ranks where. A list of
-             totals answers "how did the month go"; this answers "who can
-             I give this to", which is the question somebody actually has
-             while looking at the screen. -->
-        <h2 class="section__title u-mt3" data-en="In right now">موجودين دلوقتي</h2>
-        <div id="desk-live"></div>
+        <!-- jobs.js: everybody, their main job, what they hold, and (for
+             whoever may see it) who is in right now. -->
+        <div id="team-people"></div>
 
-        <h2 class="section__title u-mt3" data-en="Who did what">مين عمل إيه</h2>
+        <h2 class="section__title u-mt3" data-en="Adverts, person by person">إعلانات كل واحد</h2>
         <div id="desk-team" data-must-fill></div>
         </div>
 
@@ -352,24 +177,6 @@
         <p class="u-small u-muted" data-en="A flat that is sold and still carrying a paid advert costs twice: the upgrade, and the buyer who rings about a flat that is gone. Everything here can be fixed today."
           >الشقة اللي اتباعت ولسه عليها إعلان مدفوع بتكلّف مرتين: الترقية، والمشتري اللي بيتصل على شقة مش موجودة. كل اللي هنا يتظبط النهارده.</p>
         <div id="desk-money" data-must-fill class="desk-money"></div>
-        <h2 class="section__title" data-en="Check the site">افحص الموقع</h2>
-        <p class="u-small u-muted" data-en="Run both after any change, and before any push. They are a weekly job, not a daily one, which is why they are here and not on the first screen."
-          >شغّل الاتنين بعد أي تعديل، وقبل أي رفع. دي شغلانة أسبوعية مش يومية، وعشان كده هنا مش في أول شاشة.</p>
-        <div class="dtests">
-          <a class="dtest" href="tests/site-check.html">
-            <i data-icon="shield"></i>
-            <strong data-en="The whole site">الموقع كله</strong>
-            <span data-en="Every page, two widths, both languages: broken photos, dead links, sideways scrolling, missing labels. About a minute."
-              >كل صفحة، بعرضين، وباللغتين: صور معطوبة، روابط مكسورة، تمرير أفقي، تسميات ناقصة. حوالي دقيقة.</span>
-          </a>
-          <a class="dtest" href="tests/filter-check.html">
-            <i data-icon="checkcircle"></i>
-            <strong data-en="The filters">الفلاتر</strong>
-            <span data-en="Thousands of checks over the whole catalogue. Run it after any change to the search."
-              >آلاف الفحوصات على الكتالوج كله. شغّله بعد أي تعديل في البحث.</span>
-          </a>
-        </div>
-
         <h2 class="section__title u-mt3" data-en="The week so far">الأسبوع لحد دلوقتي</h2>
         <div id="desk-pulse" data-must-fill class="statgrid"></div>
 
@@ -377,14 +184,13 @@
         <div id="staff-stats" data-must-fill class="statgrid"></div>
 
 
-        <h2 class="section__title u-mt3" data-en="Publishing, step by step">النشر خطوة بخطوة</h2>
-        <ol class="steps">
-          <li data-en="Fill in admin.html and download the file it gives you.">املأ admin.html ونزّل الملف الذي يعطيك إياه.</li>
-          <li data-en="Put it at assets/js/extras.js, replacing what is there.">ضعه في assets/js/extras.js بدل الموجود.</li>
-          <li data-en="Run python bump-version.py so nobody is served a stale script.">شغّل python bump-version.py حتى لا يصل أحد سكربت قديم.</li>
-          <li data-en="Commit and push. GitHub Pages publishes within a minute or two.">ارفع التغيير. ينشر GitHub Pages خلال دقيقة أو اثنتين.</li>
-        </ol>
         </div>
+
+        <!-- team.js: the week, the board, the tools. day.js: my record. -->
+        <div class="dtabpane" data-dtabpane="calendar" hidden><div id="t-cal"></div></div>
+        <div class="dtabpane" data-dtabpane="notices" hidden><div id="t-notices" class="tstack"></div></div>
+        <div class="dtabpane" data-dtabpane="tools" hidden><div id="t-tools" class="tools"></div></div>
+        <div class="dtabpane" data-dtabpane="me" hidden><div id="t-me" class="tstack"></div>        </div>
 
       </div>
 
@@ -393,80 +199,23 @@
 
 </main>
 
-<footer class="site-footer">
-  <div class="container">
-    <div class="footer__grid">
-      <div class="footer__about">
-        <div class="footer__brand"><img src="assets/img/logo.webp" alt="دارك للتسويق العقاري" width="150" height="160" loading="lazy" decoding="async"></div>
-        <p data-en="Darak Real Estate — brokerage, investment consulting and property management in Madinaty and the surrounding New Cairo projects.">
-          دارك للتسويق العقاري — وساطة عقارية واستشارات استثمارية وإدارة أملاك في مدينتي والمشروعات المحيطة بالقاهرة الجديدة.
-        </p>
-        <div class="footer__socials" data-cfg-socials hidden></div>
-      </div>
-      <div>
-        <h4 data-en="Explore">تصفّح</h4>
-        <ul>
-          <li><a href="properties.html?purpose=sale_cash" data-en="For sale — cash">للبيع كاش</a></li>
-          <li><a href="properties.html?purpose=sale_installment" data-en="For sale — instalments">للبيع بالتقسيط</a></li>
-          <li><a href="properties.html?purpose=rent_newlaw" data-en="For rent — new law">للإيجار قانون جديد</a></li>
-          <li><a href="properties.html?purpose=rent_furnished" data-en="For rent — furnished">للإيجار مفروش</a></li>
-          <li><a href="properties.html" data-en="All units">كل الوحدات</a></li>
-        </ul>
-      </div>
-      <div>
-        <h4 data-en="How we help">كيف نساعدك</h4>
-        <ul>
-          <li><a href="add-property.html" data-en="List your unit">أضف عقارك</a></li>
-          <li><a href="add-property.html#valuation" data-en="Free valuation">تقييم مجاني</a></li>
-          <li><a href="index.html#calculator" data-en="Instalment calculator">حاسبة التقسيط</a></li>
-          <li><a href="contact.html" data-en="Search help">مساعدة في البحث</a></li>
-        </ul>
-      </div>
-      <div>
-        <h4 data-en="Visit or call us">تواصل معنا</h4>
-        <div data-cfg-offices></div>
-        <ul>
-          <li><a data-cfg-tel href="tel:"><span data-cfg-phone></span></a></li>
-          <li><a data-cfg-email href="mailto:"></a></li>
-          <li><span data-cfg-hours></span></li>
-        </ul>
-      </div>
-    </div>
-    <div class="footer__bottom">
-      <span>© <span data-cfg-year></span> <span data-cfg-legal></span>. <span data-en="All rights reserved.">جميع الحقوق محفوظة.</span></span>
-      <span class="u-small" data-en="Prices and availability change daily — please confirm with a consultant.">الأسعار والتوافر تتغير يومياً — يُرجى التأكيد مع المستشار.</span>
-      <!-- The two doors that are not the public site. Both noindex: a
-           passcode box and an empty owner area have no business in search
-           results. admin.html is no longer linked directly — staff.html is
-           the way in, so there is one door to find rather than two. -->
-      <span class="footer__doors">
-        <a class="footer__door" href="owners.html" rel="nofollow"
-           data-en="Owner area">منطقة المُلّاك</a>
-        <a class="footer__door" href="staff.html" rel="nofollow"
-           data-en="Darak team">فريق دارك</a>
-      </span>
-    </div>
-  </div>
-</footer>
-
-<a class="wa-float" href="#" target="_blank" rel="noopener" aria-label="WhatsApp">
-  <i data-icon="whatsapp"></i><span data-en="Chat with us">تحدّث معنا</span>
-</a>
-
-<script src="assets/js/config.js?v=2026-12-22.1"></script>
-<script src="assets/js/i18n.js?v=2026-12-22.1"></script>
-<script src="assets/js/content.js?v=2026-12-22.1"></script>
-<script src="assets/js/data.js?v=2026-12-22.1"></script>
-<script src="assets/js/extras.js?v=2026-12-22.1"></script>
-<script src="assets/js/cloud.js?v=2026-12-22.1"></script>
-  <script src="assets/js/thread.js?v=2026-12-22.1"></script>
-<script src="assets/js/people.js?v=2026-12-22.1"></script>
-<script src="assets/js/account.js?v=2026-12-22.1"></script>
-<script src="assets/js/ui.js?v=2026-12-22.1"></script>
-<script src="assets/js/leads.js?v=2026-12-22.1"></script>
-<script src="assets/js/desk.js?v=2026-12-22.1"></script>
-<script src="assets/js/desk-ui.js?v=2026-12-22.1"></script>
-<script src="assets/js/crm.js?v=2026-12-22.1"></script>
-<script src="assets/js/staff.js?v=2026-12-22.1"></script>
+<script src="assets/js/config.js?v=2026-12-23.1"></script>
+<script src="assets/js/i18n.js?v=2026-12-23.1"></script>
+<script src="assets/js/content.js?v=2026-12-23.1"></script>
+<script src="assets/js/data.js?v=2026-12-23.1"></script>
+<script src="assets/js/extras.js?v=2026-12-23.1"></script>
+<script src="assets/js/cloud.js?v=2026-12-23.1"></script>
+  <script src="assets/js/thread.js?v=2026-12-23.1"></script>
+<script src="assets/js/people.js?v=2026-12-23.1"></script>
+<script src="assets/js/account.js?v=2026-12-23.1"></script>
+<script src="assets/js/ui.js?v=2026-12-23.1"></script>
+<script src="assets/js/team.js?v=2026-12-23.1"></script>
+<script src="assets/js/day.js?v=2026-12-23.1"></script>
+<script src="assets/js/leads.js?v=2026-12-23.1"></script>
+<script src="assets/js/desk.js?v=2026-12-23.1"></script>
+<script src="assets/js/desk-ui.js?v=2026-12-23.1"></script>
+<script src="assets/js/jobs.js?v=2026-12-23.1"></script>
+<script src="assets/js/crm.js?v=2026-12-23.1"></script>
+<script src="assets/js/staff.js?v=2026-12-23.1"></script>
 </body>
 </html>

@@ -301,6 +301,13 @@ const DARAK = (function () {
 
   /* ============================== ICONS ================================= */
   const PATHS = {
+    bell:     '<path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
+    eye:      '<path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/>',
+    logout:   '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/>',
+    menu:     '<path d="M4 6h16M4 12h16M4 18h16"/>',
+    left:     '<path d="M15 18l-6-6 6-6"/>',
+    right:    '<path d="M9 18l6-6-6-6"/>',
+    calculator: '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15v3M8 18h4"/>',
     phone:    '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.6a2 2 0 0 1-.5 2.1L8.1 9.6a16 16 0 0 0 6 6l1.2-1.2a2 2 0 0 1 2.1-.5c.8.3 1.7.6 2.6.7a2 2 0 0 1 1.7 2Z"/>',
     whatsapp: '<path d="M17.5 14.4c-.3-.2-1.8-.9-2.1-1-.3-.1-.5-.2-.7.1l-1 1.2c-.1.2-.3.2-.6.1a8.3 8.3 0 0 1-2.4-1.5 9 9 0 0 1-1.7-2.1c-.1-.3 0-.4.1-.6l.9-1c.2-.2.1-.4 0-.6l-.9-2.1c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4a3.4 3.4 0 0 0-1 2.5c0 1.5 1 2.9 1.2 3.1a11 11 0 0 0 4.3 3.8c2.5 1 3 .8 3.6.7.6-.1 1.8-.7 2-1.5.3-.7.3-1.3.2-1.4 0-.1-.2-.2-.5-.4Z"/><path d="M12 22a10 10 0 1 0-8.7-5L2 22l5.1-1.3A10 10 0 0 0 12 22Z"/>',
     pin:      '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
@@ -613,7 +620,6 @@ const DARAK = (function () {
         (total > 1
           ? '<span class="pcard__count">' + icon('camera') + I18N.num(total) + '</span>'
           : '') +
-        '<span class="pcard__code">' + I18N.t('code') + ' ' + p.code + '</span>' +
       '</div>';
   }
 
@@ -807,26 +813,35 @@ const DARAK = (function () {
     if (p.floor !== undefined && p.floor !== null && p.floor !== '')
       specs.push('<li>' + icon('stairs') + label(DATA().floors, String(p.floor)) + '</li>');
 
-    // instalment summary strip
-    let fin = '';
-    if (p.purpose === 'sale_installment' && p.installment) {
-      fin = '<div class="pcard__fin">' +
-        '<div>' + I18N.t('monthly') + '<b>' + I18N.money(p.installment.monthly) + '</b></div>' +
-        '<div>' + I18N.t('years') + '<b>' + I18N.years(p.installment.years) + '</b></div>' +
-        '</div>';
-    } else if (lk.purpose(p.purpose)?.group === 'rent' && p.rent) {
-      fin = '<div class="pcard__fin">' +
-        '<div>' + I18N.t('deposit') + '<b>' + I18N.money(p.rent.deposit) + '</b></div>' +
-        '<div>' + I18N.t('payment_cycle') + '<b>' + (I18N.pick(p.rent, 'cycle') || '—') + '</b></div>' +
-        '</div>';
-    } else if (p.area && p.price) {
-      fin = '<div class="pcard__fin">' +
-        '<div>' + I18N.t('price_per_m') + '<b>' + I18N.money(Math.round(p.price / p.area)) + '</b></div>' +
-        '<div>' + I18N.t('finishing') + '<b>' + (label(DATA().finishings, p.finishing) || '—') + '</b></div>' +
-        '</div>';
+    /* The two most useful figures we actually HOLD for this unit. The strip
+       used to have fixed boxes -- monthly, years, finishing -- and on the
+       187 instalment adverts that never state a monthly figure it printed
+       two dashes under two headings, which reads as a broken page. A box
+       with nothing to put in it is now simply not drawn. */
+    const facts = [];
+    const fact = (k, v) => { if (v) facts.push('<div>' + k + '<b>' + v + '</b></div>'); };
+    const grp = lk.purpose(p.purpose)?.group;
+    if (p.installment) {
+      if (p.installment.down)    fact(I18N.t('down_payment'), I18N.money(p.installment.down));
+      if (p.installment.monthly) fact(I18N.t('monthly'), I18N.money(p.installment.monthly));
+      if (p.installment.years)   fact(I18N.t('years'), I18N.years(p.installment.years));
     }
+    if (grp === 'rent' && p.rent) {
+      if (p.rent.deposit) fact(I18N.t('deposit'), I18N.money(p.rent.deposit));
+      fact(I18N.t('payment_cycle'), I18N.pick(p.rent, 'cycle'));
+    }
+    if (grp !== 'rent') {
+      const whole = p.price || (p.installment && p.installment.total);
+      if (whole && p.area) fact(I18N.t('price_per_m'), I18N.money(Math.round(whole / p.area)));
+    }
+    fact(I18N.t('finishing'), label(DATA().finishings, p.finishing));
+    fact(I18N.lang === 'ar' ? 'الفرش' : 'Furnishing', label(DATA().furnishings, p.furnished));
+    fact(I18N.lang === 'ar' ? 'الفيو' : 'View', label(DATA().views, p.view));
+    const fin = facts.length ? '<div class="pcard__fin">' + facts.slice(0, 2).join('') + '</div>' : '';
 
-    const avail = (p.availability === 'now' || !p.availability)
+    const avail = p.check
+      ? '<span class="badge badge--ask">' + I18N.t('available_ask') + '</span>'
+      : (p.availability === 'now' || !p.availability)
       ? '<span class="badge badge--light">' + I18N.t('available_now') + '</span>'
       : '<span class="badge badge--light">' + I18N.t('available_from') + ' ' + I18N.date(p.availability) + '</span>';
 
@@ -1120,6 +1135,11 @@ const DARAK = (function () {
     /* ?deal=1 -- asking clearly below similar units (see fairPrice). */
     if (f.deal && !isDeal(p)) return false;
 
+    /* ?sure=1 -- still advertised at the last reading, so nobody has to
+       check first whether it is there. ?fresh=1 -- added this month. */
+    if (f.sure && p.check) return false;
+    if (f.fresh && !isFresh(p)) return false;
+
     /* The explicit tier filter the desk uses: ?tier=premium,featured.
        Matches what is in force today, so an upgrade that lapsed last week
        answers "which adverts are Premium" with no, which is the truth. */
@@ -1199,6 +1219,12 @@ const DARAK = (function () {
     return true;
   }
 
+  /* Added in the last 30 days. */
+  function isFresh(p) {
+    const t = Date.parse(p.added || '');
+    return isFinite(t) && Date.now() - t < 30 * 864e5;
+  }
+
   function search(filters, sortKey) {
     const f = filters || {};
     let out = DATA().properties.filter(p => matches(p, f));
@@ -1225,6 +1251,10 @@ const DARAK = (function () {
          being carried at the top the morning it runs out. */
       default:
         out.sort(function (a, b) {
+          /* A unit whose advert has come down may already be sold. It stays
+             findable, but it never stands in front of one that is there. */
+          const c = (a.check ? 1 : 0) - (b.check ? 1 : 0);
+          if (c) return c;
           const t = tierRank(b) - tierRank(a);
           if (t) return t;
           return String(b.added || '').localeCompare(String(a.added || ''));
@@ -1442,55 +1472,6 @@ const DARAK = (function () {
        config.js holds the two founding years; the durations come from those
        and from today. I18N.years() gets the Arabic agreement right for any
        number, so this keeps reading properly as it climbs. */
-    /* The header's sign-in control. Signed out it offers the way in;
-       signed in it says who you are and goes to the right place, because a
-       button that still says "Sign in" after you have signed in is the
-       quickest way to make somebody think a site is broken. */
-    const signin = document.getElementById('signin-link');
-    if (signin && window.DARAK_ACCOUNT) {
-      const role = DARAK_ACCOUNT.role();
-      const ar = I18N.lang === 'ar';
-      const label = signin.querySelector('span');
-      if (role === 'owner') {
-        signin.href = 'owners.html';
-        if (label) label.textContent = ar ? 'منطقة المُلّاك' : 'My units';
-      } else if (role === 'staff') {
-        signin.href = 'staff.html';
-        if (label) label.textContent = ar ? 'أدوات الفريق' : 'Staff tools';
-      } else {
-        /* SIGNED OUT, which is almost everyone almost always.
-
-           This used to go to owners.html -- the SELLER's page -- so a
-           control labelled "Sign in" answered only one of the three people
-           the site serves, and answered the other two wrongly. Darak's own
-           team had no visible way in at all: staff.html was a footer link
-           under everything else. The site's owner could not find his own
-           sign-in, which settles whether that was discoverable.
-
-           Now it asks which of the two kinds of account you want, and
-           says in one line that browsing needs neither. That puts the
-           team door on the screen instead of at the bottom of a page
-           nobody scrolls. */
-        signin.href = 'owners.html';     // still works without JavaScript
-        if (label) label.textContent = ar ? 'الدخول' : 'Sign in';
-        if (!signin.__doors) {
-          signin.__doors = true;
-          signin.addEventListener('click', function (e) {
-            /* A new tab, or a middle click, should still just follow the
-               href -- hijacking those is how a site feels broken. */
-            if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
-            const dlg = doorsDialog();
-            if (!dlg || !dlg.showModal) return;   // no <dialog>: follow the link
-            e.preventDefault();
-            dlg.showModal();
-          });
-        }
-      }
-      /* data-en would fight with what we just wrote the next time the
-         language is switched. */
-      if (label) label.removeAttribute('data-en');
-    }
-
     document.querySelectorAll('[data-cfg-tenure]').forEach(el => {
       const now = new Date().getFullYear();
       const inCairo = now - Number(c.brand.founded);
@@ -1581,87 +1562,6 @@ const DARAK = (function () {
         D.phases.filter(p => p.city === 'madinaty' && /^B/.test(p.id))
           .map(p => '<a href="properties.html?city=madinaty&phase=' + p.id + '">' + esc(I18N.pick(p)) + '</a>').join('');
     }
-  }
-
-  /* ========================= THE TWO DOORS =============================
-
-     Darak's site serves three people, but only two of them sign in:
-
-       a BUYER     wants to look, and is never asked for anything
-       an OWNER    wants to offer a unit, and to see what became of it
-       DARAK       decides what is published, and nobody else does
-
-     This dialog is built once, lazily, the first time somebody asks to
-     sign in, and it lives on whatever page they were on, so nobody loses
-     their place to find out where to go.
-
-     It used to list a third door, "I'm looking for a unit", first, on the
-     reasoning that leaving it out would imply looking requires an account.
-     Wael's review killed it, and he was right: a person who clicks "Sign
-     in" has already said they want to sign in, and answering them with
-     "you don't need to" is a riddle, not an answer. Browsing needs no
-     door because browsing is what the rest of the site already is -- the
-     whole catalogue is one click away on every page. Somebody who finds a
-     unit they want gives their details then, to make contact, which is
-     the first moment those details are worth anything to anyone.
-  ================================================================== */
-  function doorsDialog() {
-    let dlg = document.getElementById('doors-dialog');
-    if (dlg) return dlg;
-    if (!window.HTMLDialogElement) return null;
-
-    const ar = I18N.lang === 'ar';
-    const door = (href, icon, title, sub) =>
-      '<a class="doors__door" href="' + href + '">' +
-        '<i data-icon="' + icon + '"></i>' +
-        '<span class="doors__t">' + esc(title) + '</span>' +
-        '<span class="doors__s">' + esc(sub) + '</span>' +
-      '</a>';
-
-    dlg = document.createElement('dialog');
-    dlg.id = 'doors-dialog';
-    dlg.className = 'doors';
-    dlg.setAttribute('aria-labelledby', 'doors-title');
-    dlg.innerHTML =
-      '<form method="dialog" class="doors__x">' +
-        '<button class="drawer__close" aria-label="' +
-          (ar ? 'إغلاق' : 'Close') + '">&times;</button>' +
-      '</form>' +
-      '<h2 id="doors-title">' + (ar ? 'تسجيل الدخول' : 'Sign in') + '</h2>' +
-      '<p class="doors__lead u-small u-muted">' + (ar
-        ? 'التصفّح لا يحتاج حساباً — كل الوحدات مفتوحة للجميع. الحساب لمن عنده وحدة أو لفريق دارك.'
-        : 'Browsing needs no account — every unit is open to everyone. '
-          + 'An account is for offering a unit, or for the Darak team.') +
-      '</p>' +
-      '<div class="doors__grid">' +
-        door('add-property.html', 'user',
-             ar ? 'عندي وحدة أعرضها' : 'I have a unit to offer',
-             ar ? 'أرسل طلب إدراج، وتابعه بعد ذلك'
-                : 'Send a listing request, then follow it') +
-        door('staff.html', 'keys',
-             ar ? 'فريق دارك' : 'Darak team',
-             ar ? 'مراجعة الطلبات والموافقة والنشر'
-                : 'Review requests, approve, publish') +
-      '</div>' +
-      '<p class="doors__foot u-small u-muted">' + (ar
-        ? 'الطلب شيء والإدراج شيء آخر: ما يرسله المالك لا يظهر على الموقع قبل أن يراجعه فريق دارك ويوافق عليه.'
-        : 'A request is not a listing: nothing an owner sends appears on the site until Darak has checked it and approved it.') +
-      '</p>';
-
-    document.body.appendChild(dlg);
-    hydrateIcons(dlg);
-
-    /* Clicking the backdrop closes it. A modal with no obvious way out is
-       the commonest way to trap somebody on a phone. */
-    dlg.addEventListener('click', function (e) {
-      if (e.target === dlg) dlg.close();
-    });
-    /* The language can change under it; the simplest correct answer is to
-       throw it away and build the next one in the new language. */
-    document.addEventListener('darak:lang', function () {
-      if (dlg.parentNode) dlg.parentNode.removeChild(dlg);
-    });
-    return dlg;
   }
 
   /* Render any <i data-icon="pin"></i> placeholders in static HTML. */
@@ -1789,7 +1689,7 @@ const DARAK = (function () {
     statusOf, isOpen, tierBadge, statusBadge, today,
     renderPhotos,
     stageLabel, stageNote, stageTone,
-    unitTitle, builtTitle, fairPrice, isDeal, listedText, arDays, forgetLive,
+    unitTitle, builtTitle, fairPrice, isDeal, isFresh, listedText, arDays, forgetLive,
     PHOTO_SIZE, PLACEHOLDER,
     countIf, priceBounds, areaBounds, BEDS_PLUS, fillSelect, toast,
     params, setParams, boot, initChrome, fillChrome

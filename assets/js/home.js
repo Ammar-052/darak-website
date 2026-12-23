@@ -44,6 +44,10 @@
   const num = n => I18N.num(n);
   const withLang = url => I18N.lang === 'en' ? url + (url.indexOf('?') > -1 ? '&' : '?') + 'lang=en' : url;
   const open = () => (DARAK.data().properties || []).filter(DARAK.isOpen);
+  /* Still advertised at the last reading. What the page shows off and what
+     it calls "on the market now" come from here; open() also holds units
+     whose advert has come down and may be gone. */
+  const live = () => open().filter(p => !p.check);
 
   /* Days since the listing went up; null when the date is missing. */
   function ageDays(p) {
@@ -54,7 +58,7 @@
   /* "New" means the last week -- unless nothing went up this week, in
      which case the honest window is the last fortnight or month. */
   function newWindow() {
-    const ages = open().map(ageDays).filter(d => d !== null && d >= 0);
+    const ages = live().map(ageDays).filter(d => d !== null && d >= 0);
     for (const w of [7, 14, 30]) {
       const n = ages.filter(d => d <= w).length;
       if (n >= 3) return { days: w, n: n };
@@ -77,7 +81,7 @@
     }).map(p => p.price / p.area);
   }
   function deals() {
-    return open().filter(p => DARAK.isDeal(p) && DARAK.photoCount(p) > 0)
+    return live().filter(p => DARAK.isDeal(p) && DARAK.photoCount(p) > 0)
       .sort((a, b) => DARAK.tierRank(b) - DARAK.tierRank(a) ||
                       DARAK.fairPrice(a).diff - DARAK.fairPrice(b).diff);
   }
@@ -85,7 +89,7 @@
   function renderHeroSub() {
     const box = $('[data-hero-sub]');
     if (!box) return;
-    const n = open().length;
+    const n = live().length;
     box.textContent = L(
       num(n) + ' وحدة معروضة من مكتب دارك مباشرة. كل وحدة بسعرها الكامل، ومعها مقارنة صريحة بالوحدات المشابهة لها.',
       num(n) + ' units on Darak\u2019s own books. Every one shows its full price, and an honest comparison with units like it.');
@@ -95,7 +99,7 @@
     const box = $('[data-hero-live]');
     if (!box) return;
     const items = [];
-    items.push({ n: num(open().length), t: L('وحدة معروضة الآن', 'units on the market'), href: 'properties.html' });
+    items.push({ n: num(live().length), t: L('وحدة معروضة الآن', 'units on the market'), href: 'properties.html' });
     const w = newWindow();
     if (w) items.push({ n: num(w.n), t: L('جديدة في آخر ' + DARAK.arDays(w.days), 'new in the last ' + w.days + ' days'), href: '#shelf', shelf: 'new' });
     const d = open().filter(DARAK.isDeal).length;
@@ -171,7 +175,7 @@
   let shelfTab = 'featured';
   function shelfItems(tab) {
     if (tab === 'new') {
-      return open().filter(p => ageDays(p) !== null)
+      return live().filter(p => ageDays(p) !== null)
         .sort((a, b) => String(b.added).localeCompare(String(a.added))).slice(0, 6);
     }
     if (tab === 'deals') return deals().slice(0, 6);

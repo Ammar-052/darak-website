@@ -232,7 +232,7 @@ window.DARAK_CLOUD = (function () {
 
   const ENQUIRY_COLUMNS = [
     'form', 'name', 'phone', 'email', 'property_code', 'message', 'purpose',
-    'city', 'type', 'budget', 'beds', 'lang', 'page', 'visit_date', 'visit_time'
+    'city', 'type', 'budget', 'beds', 'lang', 'page', 'visit_date', 'visit_time', 'track'
   ];
 
   /** Keep the named columns, drop empty strings, and turn the numeric ones
@@ -450,7 +450,6 @@ window.DARAK_CLOUD = (function () {
        Not awaited and never allowed to reject: this is the note about
        the work, and a note that fails must not look like work that
        failed. */
-    if (deskToken()) { try { deskNote(action, kind, ref, detail); } catch (e) { } }
     if (!session()) return Promise.resolve(false);
     return rpc('log_action', {
       p_action: String(action),
@@ -540,14 +539,14 @@ window.DARAK_CLOUD = (function () {
     try { await rpc('desk_out', { p_token: t }); } catch (e) { }
   }
 
-  /** Never awaited by the thing it describes. A note that cannot be
-      written must not undo the work it was about. */
+  /** The page may report only what happens in the page itself (a file
+      saved from the inventory). Work is logged by the database function
+      that did it, never by a browser saying so (supabase/0015). */
   function deskNote(what, subject, ref, meta) {
     const t = deskToken();
     if (!t || !on()) return Promise.resolve(null);
-    return rpc('desk_note', {
-      p_token: t, p_what: what, p_subject: subject || null,
-      p_ref: ref ? String(ref) : null, p_meta: meta || null
+    return rpc('desk_told', {
+      p_token: t, p_what: what, p_ref: ref ? String(ref) : null, p_meta: meta || null
     }).catch(function () { return null; });
   }
 
@@ -723,6 +722,59 @@ window.DARAK_CLOUD = (function () {
   }
   function deskUnitDelete(code) { return deskAsk('desk_unit_delete', { p_code: Number(code) }); }
 
+  /* Jobs (supabase/0013): one job, one person, and whose anything is. */
+  function deskJobs()       { return deskAsk('desk_jobs'); }
+  function deskJobTake(id)  { return deskAsk('desk_job_take', { p_id: Number(id) }); }
+  function deskJobStory(id) { return deskAsk('desk_job_story', { p_id: Number(id) }); }
+  function deskJobDo(id, what, note, person) {
+    return deskAsk('desk_job_do', { p_id: Number(id), p_what: what, p_note: note || null, p_person: person || null });
+  }
+  function deskJobAdd(j) {
+    return deskAsk('desk_job_add', {
+      p_title: j.title, p_detail: j.detail || null, p_about_kind: j.about_kind || null, p_about_ref: j.about_ref || null,
+      p_priority: j.priority || 2, p_due: j.due || null, p_person: j.person || null, p_check: !!j.check, p_kind: j.kind || null
+    });
+  }
+  /* 0014: my main job, and work on an advertisement nobody else has. */
+  function deskMyJobSet(main, also, note, person) {
+    return deskAsk('desk_my_job_set', { p_main: main, p_also: also || [], p_note: note || null, p_person: person || null });
+  }
+  function deskJobClaim(kind, code, title) { return deskAsk('desk_job_claim', { p_kind: kind, p_code: Number(code), p_title: title }); }
+  function deskJobAnswer(id, yes, note) { return deskAsk('desk_job_answer', { p_id: Number(id), p_yes: !!yes, p_note: note || null }); }
+  function deskRuleSet(on, hours) { return deskAsk('desk_rule_set', { p_on: !!on, p_hours: hours }); }
+  /* The day (0015): what is done, what is open, and the office notices. */
+  function deskDay()                 { return deskAsk('desk_day_get'); }
+  function deskDayCode()             { return deskAsk('desk_day_code'); }
+  function deskDayIn(code, note)     { return deskAsk('desk_day_in', { p_code: code || null, p_note: note || null }); }
+  function deskDayOut(reason)        { return deskAsk('desk_day_out', { p_reason: reason || null }); }
+  function deskDayExplain(day, why)  { return deskAsk('desk_day_explain', { p_day: day, p_reason: why }); }
+  function deskDayBoard(days)        { return deskAsk('desk_day_board', { p_days: days || 30 }); }
+  function deskDayLine(who, day)     { return deskAsk('desk_day_line', { p_person: who || null, p_day: day }); }
+  function deskDayVerdict(who, day, verdict, note) {
+    return deskAsk('desk_day_verdict', { p_person: who, p_day: day, p_verdict: verdict, p_note: note || null });
+  }
+  function deskDayRules(r) {
+    return deskAsk('desk_day_rules', { p_start: r.start, p_grace: Number(r.grace), p_target: Number(r.target), p_on: !!r.on });
+  }
+  function deskNotices()             { return deskAsk('desk_notice_list'); }
+  function deskNoticeDo(what, f) {
+    f = f || {};
+    return deskAsk('desk_notice_do', { p_what: what, p_id: f.id || null, p_title: f.title || null, p_body: f.body || null, p_pinned: !!f.pinned });
+  }
+
+  /* The customer's own keys to the things they sent (0016). */
+  function myRequests(tracks) {
+    if (!on() || !tracks || !tracks.length) return Promise.resolve([]);
+    return rpc('my_requests', { p_tracks: tracks.slice(0, 40) });
+  }
+  function myRequestSay(track, what, note) {
+    if (!on()) return Promise.resolve({ ok: false, why: 'offline' });
+    return rpc('my_request_say', { p_track: track, p_what: what, p_note: note || null })
+      .catch(function () { return { ok: false, why: 'offline' }; });
+  }
+
+  function deskWhoseJob(kind, ref) { return deskAsk('desk_whose_job', { p_kind: kind, p_ref: String(ref) }); }
+
   /* The public side: what changed since data.js was built, and the long
      text of one unit. Both anonymous, both only ever about public units. */
   function unitsChanged(since) {
@@ -760,6 +812,11 @@ window.DARAK_CLOUD = (function () {
     deskUnits: deskUnits, deskUnit: deskUnit, deskUnitSave: deskUnitSave,
     deskUnitStatus: deskUnitStatus, deskUnitChannels: deskUnitChannels,
     deskUnitDelete: deskUnitDelete,
+    deskJobs: deskJobs, deskJobTake: deskJobTake, deskJobStory: deskJobStory, deskJobDo: deskJobDo,
+    deskJobAdd: deskJobAdd, deskMyJobSet: deskMyJobSet, deskJobClaim: deskJobClaim, deskJobAnswer: deskJobAnswer, deskRuleSet: deskRuleSet, deskWhoseJob: deskWhoseJob,
+    deskDay: deskDay, deskDayCode: deskDayCode, deskDayIn: deskDayIn, deskDayOut: deskDayOut, deskDayExplain: deskDayExplain,
+    deskDayBoard: deskDayBoard, deskDayLine: deskDayLine, deskDayVerdict: deskDayVerdict, deskDayRules: deskDayRules,
+    deskNotices: deskNotices, deskNoticeDo: deskNoticeDo, myRequests: myRequests, myRequestSay: myRequestSay,
     unitsChanged: unitsChanged, publicUnit: publicUnit
   };
 })();

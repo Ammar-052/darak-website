@@ -36,6 +36,7 @@
     /* Empty for a visitor who has saved nothing, which is the state it is
        almost always in -- and the state most likely to render badly. */
     'saved.html',
+    'my.html',
     /* Twice: once as a visitor, who should meet the gate, and once signed
        in, which is the only way the desk behind it is ever looked at. The
        empty-desk bug lived in the signed-in half for a day because nothing

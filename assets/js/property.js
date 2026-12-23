@@ -364,7 +364,8 @@
         esc(DARAK.label(DARAK.data().finishings, p.finishing) || '—') + '</b></div>';
     }
 
-    const availability = (p.availability === 'now' || !p.availability)
+    const availability = p.check ? I18N.t('available_ask')
+      : (p.availability === 'now' || !p.availability)
       ? I18N.t('available_now')
       : I18N.t('available_from') + ' ' + I18N.date(p.availability);
 
@@ -378,6 +379,10 @@
       (p.ask ? '<p class="pricebox__ask">' + (I18N.lang === 'ar'
         ? '\u0627\u0644\u0633\u0639\u0631 \u0627\u0644\u0645\u0646\u0634\u0648\u0631 \u0639\u0644\u0649 \u0627\u0644\u0645\u0646\u0635\u0627\u062a \u063a\u064a\u0631 \u0645\u0624\u0643\u0651\u062f \u0644\u0647\u0630\u0647 \u0627\u0644\u0648\u062d\u062f\u0629\u060c \u0648\u0644\u0627 \u0646\u0646\u0634\u0631 \u0631\u0642\u0645\u064b\u0627 \u0644\u0645 \u0646\u062a\u0623\u0643\u0651\u062f \u0645\u0646\u0647. \u062a\u0648\u0627\u0635\u0644 \u0645\u0639\u0646\u0627 \u0648\u0633\u0646\u0624\u0643\u0651\u062f \u0644\u0643 \u0627\u0644\u0633\u0639\u0631 \u0627\u0644\u062d\u0627\u0644\u064a.'
         : 'The figure published for this unit elsewhere does not hold up, and we will not print a number we have not confirmed. Ask us and we will give you the current price.') +
+        '</p>' : '') +
+      (p.check ? '<p class="pricebox__ask">' + (I18N.lang === 'ar'
+        ? 'إعلان هذه الوحدة لم يعد منشورًا على المنصات، وقد تكون بيعت أو أُجّرت. اسألنا وسنتأكد لك من المالك، ونقترح عليك أقرب البدائل.'
+        : 'This unit is no longer advertised on the portals, so it may have been sold or let. Ask us: we will check with the owner and suggest the closest alternatives.') +
         '</p>' : '') +
       '<div class="pricebox__rows">' + rows +
         '<div><span>' + (I18N.lang === 'ar' ? 'التوافر' : 'Availability') + '</span><b>' + availability + '</b></div>' +
@@ -664,7 +669,9 @@
     }
 
     /* "now" or nothing means available; anything else is a date. */
-    if (!p.availability || p.availability === 'now') {
+    if (p.check) {
+      /* Not advertised any more: claim nothing to a search engine. */
+    } else if (!p.availability || p.availability === 'now') {
       offer.availability = 'https://schema.org/InStock';
     } else {
       offer.availability = 'https://schema.org/PreOrder';
@@ -1027,6 +1034,8 @@
   function countView(p) {
     const C = window.DARAK_CLOUD;
     if (!C || !C.on || !C.on() || !p || !p.code) return;
+    /* The team opening an advert to check it is not a customer looking. */
+    if (window.DARAK_ME && DARAK_ME.staff()) return;
     const key = 'darak.seen.' + p.code;
     const day = DARAK.today();
     try {

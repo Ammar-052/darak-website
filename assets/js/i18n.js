@@ -55,6 +55,7 @@ const I18N = (function () {
     phase:             { ar: 'المرحلة',                 en: 'Phase' },
     model:             { ar: 'النموذج',                 en: 'Model' },
     available_now:     { ar: 'متاحة الآن',              en: 'Available now' },
+    available_ask:     { ar: 'نتأكد لك من توفرها',      en: 'Ask if still available' },
     available_from:    { ar: 'متاحة في',                en: 'Available from' },
     price_per_m:       { ar: 'سعر المتر',               en: 'Price / m²' },
 

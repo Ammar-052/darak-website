@@ -38,90 +38,13 @@
      <details> blocks since before these tabs existed, and the first version
      of this function hid every one of them. The name is ugly on purpose --
      the pretty one is taken. */
-  function showTab(name) {
-    document.querySelectorAll('.dnav__t').forEach(function (b) {
-      b.setAttribute('aria-selected', String(b.dataset.dtab === name));
-    });
-    document.querySelectorAll('.dtabpane').forEach(function (p) {
-      p.hidden = p.dataset.dtabpane !== name;
-    });
-    try { sessionStorage.setItem('darak.desktab', name); } catch (e) { }
-    DARAK.hydrateIcons();
-  }
+  function showTab(name) { DARAK_TEAM.go(name); }      // team.js owns the menu
 
   /** How many things are waiting on somebody. Counted from what the
       fillers actually rendered rather than from the data behind them, so
       the number on the tab and the rows under it can never disagree. */
-  /* ---------------------------------------------------------------
-     Who is in right now.
-
-     The roll below this answers how the month went. Nothing on the desk
-     answered who is at a desk at this minute, which is the question you
-     have when a lead comes in at half past four. It needs an account to
-     answer -- the shared code has no person behind it -- so when there
-     is no account it says that plainly, rather than drawing an empty box
-     and letting somebody conclude the office is deserted.
-     --------------------------------------------------------------- */
-  let liveTimer = null;
-
-  /* I18N.lang is a getter, not a method -- calling it threw, and because
-     drawLive runs inside draw() the whole desk rendered nothing. */
-  function ar_() { return !!(window.I18N && I18N.lang === 'ar'); }
-  function T(a, b) { return ar_() ? a : b; }
-
-  function minutes(mins) {
-    const h = Math.floor(mins / 60), m = mins % 60;
-    if (!h) return m + (ar_() ? ' د' : 'm');
-    return h + (ar_() ? ' س ' : 'h ') + m + (ar_() ? ' د' : 'm');
-  }
-
-  function drawLive() {
-    const host = $('#desk-live');
-    if (!host) return;
-    const cloud = window.DARAK_CLOUD;
-
-    if (!cloud || !cloud.on() || !cloud.signedIn()) {
-      host.innerHTML = '<p class="dlive__none u-small u-muted">' +
-        T('ده محتاج حساب باسم صاحبه. الرمز المشترك مش بيعرف مين دخل ولا إمتى.',
-          'This needs a named account. The shared code cannot say who came in, or when.') +
-        '</p>';
-      return;
-    }
-
-    cloud.whoIsIn().then(function (rows) {
-      rows = rows || [];
-      if (!rows.length) {
-        host.innerHTML = '<p class="dlive__none u-small u-muted">' +
-          T('محدش مسجّل دخول دلوقتي.', 'Nobody is signed in at the moment.') + '</p>';
-        return;
-      }
-      host.innerHTML = '<ul class="dlive">' + rows.map(function (r) {
-        const nm   = ar_() ? (r.name_ar || r.name_en) : (r.name_en || r.name_ar);
-        const face = String(nm || '?').trim().charAt(0) || '?';
-        const since = new Date(r.signed_in_at).toLocaleTimeString(
-          ar_() ? 'ar-EG-u-nu-latn' : 'en-GB',
-          { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', hour12: ar_() });
-        return '<li class="dlive__one">' +
-          '<span class="dlive__face" aria-hidden="true">' + DARAK.esc(face) + '</span>' +
-          '<span class="dlive__who"><b>' + DARAK.esc(nm) + '</b>' +
-          '<span class="u-small u-muted">' + T('من ', 'since ') + DARAK.esc(since) + '</span></span>' +
-          '<span class="dlive__for u-small">' + DARAK.esc(minutes(r.minutes || 0)) + '</span>' +
-        '</li>';
-      }).join('') + '</ul>';
-      DARAK.hydrateIcons();
-    }).catch(function () {
-      host.innerHTML = '<p class="dlive__none u-small u-muted">' +
-        T('مش قادر أوصل للسحابة دلوقتي.', 'Cannot reach the cloud right now.') + '</p>';
-    });
-  }
-
   function counts() {
-    function badge(name, n) {
-      const el = $('[data-dcount="' + name + '"]');
-      if (!el) return;
-      el.textContent = n ? I18N.num(n) : '';
-      el.hidden = !n;
-    }
+    const badge = DARAK_TEAM.count;
     const q = $('#staff-queue');
     badge('requests', q ? q.querySelectorAll('.qrow, .lead').length : 0);
     /* With a session, crm.js counts Today from the database. Without one,
@@ -133,20 +56,6 @@
       }, 0);
       badge('today', n);
     }
-  }
-
-  function wireTabs() {
-    const nav = $('.dnav');
-    if (!nav || nav.dataset.wired) return;
-    nav.dataset.wired = '1';
-    nav.addEventListener('click', function (ev) {
-      const b = ev.target.closest('[data-dtab]');
-      if (b) showTab(b.dataset.dtab);
-    });
-    let want = 'today';
-    try { want = sessionStorage.getItem('darak.desktab') || 'today'; } catch (e) { }
-    if (!$('[data-dtabpane="' + want + '"]')) want = 'today';
-    showTab(want);
   }
 
   function ar() { return I18N.lang === 'ar'; }
@@ -910,6 +819,7 @@
         }).catch(function (err) {
           btn.disabled = false;
           console.warn('[Darak] the decision did not save:', err);
+          if (err && err.message === 'nottheirs' && window.DARAK_JOBS) { DARAK_JOBS.refused('request', row); return; }
           DARAK.toast(ar()
             ? 'لم يُسجَّل القرار. تحقّق من الاتصال وحاول مرة أخرى.'
             : 'That decision did not save. Check the connection and try again.');
@@ -950,9 +860,6 @@
 
   function draw() {
     const signedIn = A.require(A.STAFF, gate, page);
-    /* The signed-in page is a workspace, not a brochure: dark, the
-       public page heading folded away. Signed out, it is the site. */
-    document.body.classList.toggle('ws', !!signedIn);
     if (signedIn) {
       nameTheDesk();
       $('#staff-stats').innerHTML = stats();
@@ -1025,7 +932,6 @@
         door.hidden = false;
       }
 
-      wireTabs();
       drawWorkspace();
       wireQueue();
       wireLeads();
@@ -1038,13 +944,6 @@
     }
     DARAK.hydrateIcons();
     counts();
-    drawLive();
-    /* One minute, same as the owner's page: often enough that the list is
-       not stale when somebody glances at it, rare enough that it is not a
-       request every time the tab gets focus. Cleared before it is set so
-       a language switch cannot leave two timers running. */
-    if (liveTimer) clearInterval(liveTimer);
-    liveTimer = setInterval(drawLive, 60000);
   }
 
 
@@ -1065,6 +964,8 @@
     if (atDesk() && crm) {
       if (old) old.hidden = true;
       crm.start();
+      if (window.DARAK_JOBS) DARAK_JOBS.start();
+      if (window.DARAK_DAY) DARAK_DAY.start();
     } else if (old) {
       old.hidden = false;
       const t = $('#crm-today');
@@ -1077,11 +978,6 @@
        account.js's business: admin.html has the same gate and had its own
        copy of all of this. */
     A.wireStaffGate($('#staff-signin'), draw);
-
-    $('#staff-out').addEventListener('click', function () {
-      A.signOut();
-      draw();
-    });
 
     draw();
     document.addEventListener('darak:lang', draw);

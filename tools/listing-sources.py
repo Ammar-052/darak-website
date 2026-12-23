@@ -11,7 +11,7 @@ prove where a given price came from, and "where did this come from?" is a
 fair question to be asked about a price on a property site.
 
 So this writes the audit trail that survives the harvest: for each of the
-901 imported listings, the Property Finder listing id, the broker reference
+imported listings, the Property Finder listing id, the broker reference
 Darak's own staff typed, the agent named on the advert, the figure it asks,
 and the URL of the advert. Re-run it after any re-harvest.
 
@@ -37,7 +37,7 @@ HEADER = (
     "# Each row is one advert Darak had already published, under their own\n"
     "# name, on their own Property Finder broker profile:\n"
     "#   " + PROFILE + "\n"
-    "# Read on 8 December 2026, both languages. Nothing here was written by\n"
+    "# Read on 8 December 2026, refreshed 23 December 2026, both languages. Nothing here was written by\n"
     "# us, and nothing came from a Google search. See README section 3a.\n"
     "#\n"
     "# code  the Property Finder listing id; the `code` field in data.js\n"
