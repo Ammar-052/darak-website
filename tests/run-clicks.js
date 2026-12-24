@@ -21,9 +21,10 @@ const PAGES = { visitor: PUB, agent: TEAM, owner: BOSS };
   const unknown = new Set(); if (db) { await new Promise(r => db.stdout.on('data', d => { d = String(d); if (/stand-in on/.test(d)) r(); d.split('\n').filter(l => /^(UNKNOWN|ERROR)/.test(l)).forEach(l => unknown.add(l.slice(0, 160))); })); }
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'darak-clicks-'));
   const b = spawn(EDGE, ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + dir, '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--disable-sync', '--mute-audio', '--window-size=1400,1000', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
-  const end = c => { try { b.kill(); if (db) db.kill(); } catch (e) { } setTimeout(() => { try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e) { } process.exit(c); }, 800); };
+  // Edge hands itself to a second process as it starts: killing ours leaves it running, so it is asked to close.
+  let ws; const end = c => { try { if (ws && ws.readyState === 1) ws.send('{"id":999999,"method":"Browser.close"}'); } catch (e) { } setTimeout(() => { try { b.kill(); if (db) db.kill(); } catch (e) { } setTimeout(() => { try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e) { } process.exit(c); }, 800); }, 400); };
   const url = await new Promise((r, j) => { let s = ''; b.stderr.on('data', d => { s += d; const m = /ws:\/\/\S+/.exec(s); if (m) r(m[0]); }); setTimeout(() => j(new Error('the browser did not start: ' + s.slice(0, 300))), 20000); });
-  const ws = new WebSocket(url); await new Promise(r => { ws.onopen = r; });
+  ws = new WebSocket(url); await new Promise(r => { ws.onopen = r; });
   let n = 0; const wait = new Map(); let loaded = () => { };
   ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id && wait.has(m.id)) { const w = wait.get(m.id); wait.delete(m.id); m.error ? w.j(new Error(m.error.message)) : w.r(m.result); } else if (m.method === 'Page.loadEventFired') loaded(); };
   let sid; const send = (method, params) => new Promise((r, j) => { const id = ++n; wait.set(id, { r, j }); ws.send(JSON.stringify({ id, method, params: params || {}, sessionId: sid })); });

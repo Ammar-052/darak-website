@@ -90,7 +90,8 @@ async function open(o) {
     async where() { return js('location.pathname.slice(1)+location.search+location.hash'); },
     async opened() { const t = tabs.slice(); tabs = []; for (const x of t) await send('Target.closeTarget', { targetId: x.targetId }, null).catch(() => { }); return t.map(x => x.url); },
     async as(who) { await h.go('index.html'); await js("await new Promise((r,j)=>{const s=document.createElement('script');s.src='/__scan.js';s.onload=r;s.onerror=j;document.head.appendChild(s)}); if(!localStorage.K) await SEED(); const K=JSON.parse(localStorage.K); OUT(); localStorage.setItem('darak_lang'," + JSON.stringify(o.lang || 'ar') + "); " + (who ? "if(!K[" + JSON.stringify(who) + "]) throw new Error('nobody called " + who + "'); AS(K[" + JSON.stringify(who) + "]);" : '') + ' return 1'); },
-    async close() { try { b.kill(); if (db) db.kill(); } catch (e) { } await sleep(500); try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e) { } }
+    // Edge hands itself to a second process as it starts: killing ours leaves it running, so it is asked to close.
+    async close() { try { ws.send('{"id":999999,"method":"Browser.close"}'); await sleep(400); b.kill(); if (db) db.kill(); } catch (e) { } await sleep(500); try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e) { } }
   };
   await h.as(o.who);
   return h;

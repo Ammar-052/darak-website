@@ -18,5 +18,5 @@ const EDGE = ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C
   let out = '';
   if (which === 'site') { await js("document.getElementById('go').click()"); for (let i = 0; i < 600 && !(await js('!!window.__CHECK__')); i++) await new Promise(r => setTimeout(r, 500)); out = await js("JSON.stringify(window.__CHECK__)+'\\n'+[...document.querySelectorAll('.chk--bad')].map(e=>e.innerText.replace(/\\s+/g,' ')).join('\\n')"); }
   else for (let i = 0; i < 300; i++) { await new Promise(r => setTimeout(r, 500)); out = await js("(document.getElementById('verdict-text')||{}).textContent") || ''; if (out && !/Running/.test(out)) break; }
-  console.log(out); b.kill(); if (db) db.kill(); setTimeout(() => { try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e) { } process.exit(0); }, 700);
+  console.log(out); ws.send('{"id":999999,"method":"Browser.close"}'); await new Promise(r => setTimeout(r, 400)); b.kill(); if (db) db.kill(); setTimeout(() => { try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e) { } process.exit(0); }, 700);
 })();
