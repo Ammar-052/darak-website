@@ -61,6 +61,8 @@ darak-website/
         ├── team.js       The team version: menu, search, calendar, tools
         ├── day.js        My record, and the owner's view of everybody's day
         ├── jobs.js       One job, one person; the main-job question
+        ├── deals.js      Who sold what, who worked on it, whose share is ready
+        ├── plan.js       The month's plan: goals, the road, daily duties
         ├── crm.js        Clients: the board, the next step, viewings
         ├── cloud.js      Every call to the database, in one place
         ├── home.js       Homepage / about / contact / add-property blocks
@@ -72,7 +74,10 @@ darak-website/
 │   ├── site-check.html    ⭐ Open this to check the whole site at once
 │   ├── site-check.js      What it checks, and how
 │   ├── filter-check.html  Open this in a browser to check the search
-│   └── filter-check.js    The filter rules, implemented a second time
+│   ├── filter-check.js    The filter rules, implemented a second time
+│   ├── run-clicks.js      Presses every button, follows every link (§ 5b)
+│   ├── hands.js           Walks through one piece of work like a person
+│   └── standin/           The made-up database the tests write to
 ├── tools/
 │   ├── build-data.py      Rebuilds data.js from the harvested PF adverts
 │   ├── check-passcode.py  Says why the staff passcode will not work (§ 4c)
@@ -465,6 +470,17 @@ percentages start empty: he sets them once, under *Percentages*, one line per
 place (Madinaty is not the New Capital). A deal takes its place's rate from the
 unit, and the person writing it can change it.
 
+**The month's plan** (`plan.js`, `supabase/0019`). Written by the owner, and by
+whoever the owner allows under *Who writes the plan*. It is a draft until it is
+published. Four parts: goals (most count themselves from deals, clients and
+viewings), the road (steps with a person, a first and last day, and what comes
+before what), daily duties (how many, which days, on which sites), and which
+page our adverts are on. Each person finds their own part on Home. A day can be
+filled in that day or the next, marked late, and is then closed. Percentages
+and the expected commission leave the database only for the owner: somebody
+allowed to write the plan does not see them. A person searches the portal and
+writes the page down; nothing here reads another company's site.
+
 **Recording part of a call** (`call-rec.js`). Nothing is recorded until every
 person in the call agrees, and it stops for everybody the moment one withdraws
 or somebody new joins. The file stays on the device that recorded it.
@@ -827,10 +843,22 @@ Pick one and set `leads.mode` in `config.js`.
 python bump-version.py
 ```
 
-Then open `tests/site-check.html` and `tests/filter-check.html` and let
-both finish. Together they take about ninety seconds and they are the
-difference between finding a broken page yourself and a customer finding
-it for you.
+Then:
+
+```
+node tests/names-check.js              every function that is called exists
+node tests/run-checks.js site          the pages, as site-check.html
+node tests/run-checks.js filter        the search, as filter-check.html
+node tests/run-clicks.js links all     follows every link, opens half the units
+node tests/run-all-clicks.js           presses every button, as every person
+```
+
+The last two exist because of one mistake: for weeks, every advert title on the
+quality page opened "unit not found". Each file was there, so every check
+passed; nobody had pressed the title. They run in a browser of their own,
+against a made-up database (`tests/standin/`), never the real one, because
+pressing every button writes things. `tests/hands.js` walks through a piece of
+work the way a person does it and takes a picture. **Anything new gets a walk.**
 
 GitHub Pages tells browsers to cache assets for ten minutes. Without a version
 stamp a returning visitor can run a **new** `properties.js` against a

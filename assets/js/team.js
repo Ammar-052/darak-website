@@ -38,6 +38,7 @@ window.DARAK_TEAM = (function () {
   const MENU = [
     ['شغلي', 'My work', [
       ['today', 'home', 'الرئيسية', 'Home'],
+      ['plan', 'flag', 'خطة الشهر', 'Month plan'],
       ['jobs', 'checkcircle', 'المهام', 'Tasks'],
       ['clients', 'users', 'العملاء', 'Clients'],
       ['calendar', 'calendar', 'المواعيد', 'Appointments'],
@@ -72,6 +73,11 @@ window.DARAK_TEAM = (function () {
     today: ['صفحتك كل يوم: إيه اللي عليك دلوقتي، ومين مستني ردك.', 'Your page every day: what you should do now, and who is waiting for you.',
       ['ابدأ بأول كارت: ده أهم حاجة دلوقتي.', 'كلّم اللي مستنيين رد، وبعد كل مكالمة دوس «سجّل» واكتب قال إيه.', 'حاجة جديدة حصلت؟ دوس على زرارها من فوق.'],
       ['Start with the first card: it matters most right now.', 'Contact whoever is waiting, and after each call press "Log" and write what they said.', 'Something new happened? Press its button at the top.']],
+    plan: ['خطة الشهر: عايزين نوصل لإيه، ومين يعمل إيه وإمتى، وإيه اللي يتعمل كل يوم.', 'The month\'s plan: where we want to be, who does what and when, and what is done every day.',
+      ['ابدأ بـ«عليك النهارده»: دوس +1 مع كل حاجة تخلصها.', 'خطوة خلصت؟ دوس «خلصت». حاجة موقّفاك؟ دوس «واقفة» واكتب إيه، والإدارة تشوفها على طول.', 'شغلك الإعلانات؟ ابحث على الموقع زي العميل، وسجّل إعلاننا في أنهي صفحة.'],
+      ['Start with "Yours today": press +1 for each thing you finish.', 'Finished a step? Press "Done". Something holding you up? Press "Stuck" and write what; management sees it at once.', 'Is your work the adverts? Search the site the way a buyer does, and record which page ours is on.'],
+      ['اختار الشهر، وابدأ بالهدف: هنبيع كام وفين. العمولة المتوقعة بتتحسب قدامك إنت بس.', 'ضيف الخطوات والشغل اليومي، وقدام كل واحدة اسم المسؤول.', 'دوس «انشرها للفريق». كل واحد هيلاقي اللي عليه في صفحته الرئيسية.'],
+      ['Choose the month and start with the goal: how many to sell, and where. Only you see the expected commission.', 'Add the steps and the daily duties, each with the name of whoever is responsible.', 'Press "Publish it to the team". Everybody finds their own part on their Home page.']],
     jobs: ['المهمة حاجة محتاجة تتعمل: تصوير شقة، نشر إعلان، مكالمة مالك. كل مهمة ليها اسم واحد، فمفيش اتنين بيعملوا نفس الشغل.', 'A task is something that needs doing: photograph a flat, publish an advert, call an owner. Each task has one name on it, so two people never do the same work.',
       ['خد مهمة من اللي تناسب شغلك. اسمك بيتكتب عليها ومحدش غيرك ياخدها.', 'خلّصها، وبعدين دوس «خلصت» واكتب عملت إيه.', 'مش هتلحق؟ رجّعها، عشان حد تاني ياخدها.'],
       ['Take a task that fits your work. Your name goes on it and nobody else can take it.', 'Do it, press "Done", and write what you did.', 'No time for it? Put it back so somebody else can take it.']],
@@ -180,7 +186,7 @@ window.DARAK_TEAM = (function () {
       const skip = { today: 1, calendar: 1, clients: 1 };
       box.innerHTML = '<div class="tsheet__in" role="dialog" aria-modal="true" aria-label="' + esc(T('المزيد', 'More')) + '">' +
         MENU.map(function (g, n) {
-          const list = g[2].filter(function (i) { return !skip[i[0]] && (i[0] !== 'deals' || dealsOn() || boss()); });
+          const list = g[2].filter(function (i) { return !skip[i[0]] && (i[0] !== 'deals' || dealsOn() || boss()) && (i[0] !== 'plan' || planOn() || boss()); });
           if (!list.length || (n === 3 && !boss())) return '';
           return '<h2>' + esc(T(g[0], g[1])) + '</h2><div class="tsheet__g">' + list.map(function (i) {
             const c = $('.tnav [data-dcount="' + i[0] + '"]');
@@ -376,7 +382,14 @@ window.DARAK_TEAM = (function () {
       const had = dealsOn();
       S.pulse = r;
       if ('deals' in r) { try { localStorage.setItem('darak.deals.on', '1'); } catch (e) { } count('deals', r.deals); }
-      if (had !== dealsOn()) dealsMenu();
+      const hadPlan = S.planOn; S.planOn = planOn();
+      if ('plan' in r) {
+        try { localStorage.setItem('darak.plan.on', '1'); } catch (e) { }
+        S.planOn = true; count('plan', r.plan);
+        if (S.tab === 'today' && window.DARAK_PLAN && (S.planN !== r.plan || !hadPlan)) DARAK_PLAN.home();
+        S.planN = r.plan;
+      }
+      if (had !== dealsOn() || hadPlan !== S.planOn) dealsMenu();
       count('team', r.asks);
       count('calendar', r.events.filter(function (e) { return new Date(e.at) > Date.now() - 36e5 && new Date(e.at) < Date.now() + 12 * 36e5; }).length);
       if (window.DARAK_CAL) DARAK_CAL.home(r.events);
@@ -386,7 +399,10 @@ window.DARAK_TEAM = (function () {
   /* The deals page needs supabase/0018. Until the database has it nobody is
      sent to a page that cannot work; the owner alone sees it, and why. */
   function dealsOn() { try { return !!(S.pulse && 'deals' in S.pulse) || localStorage.getItem('darak.deals.on') === '1'; } catch (e) { return !!(S.pulse && 'deals' in S.pulse); } }
+  /* The same for the month's plan and supabase/0019. */
+  function planOn() { try { return !!(S.pulse && 'plan' in S.pulse) || localStorage.getItem('darak.plan.on') === '1'; } catch (e) { return !!(S.pulse && 'plan' in S.pulse); } }
   function dealsMenu() {
+    $$('[data-tgo="plan"]').forEach(function (a) { a.hidden = !planOn() && !boss(); });
     $$('[data-tgo="deals"]').forEach(function (a) { a.hidden = !dealsOn() && !boss(); });
     const q = $('#t-quick'); if (q) q.innerHTML = quick('tq');
   }

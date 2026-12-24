@@ -35,7 +35,7 @@ window.DARAK_DAY = (function () {
     'lead-visit': ['معاينة اترتبت', 'viewings arranged'], 'job-done': ['مهمة خلصت', 'tasks finished'], 'job-ok': ['مهمة اتراجعت', 'tasks checked'], 'event-done': ['معاد تم', 'appointments kept'],
     'unit-new': ['وحدة جديدة', 'new units'], 'unit-edit': ['وحدة اتعدّلت', 'units updated'], 'unit-status': ['حالة وحدة اتغيّرت', 'unit statuses changed'],
     'unit-channels': ['نشر على المواقع', 'portal listings'], 'request-decide': ['رد على مالك', 'owner requests decided'], 'request-reply': ['رسالة لمالك', 'messages to owners'],
-    'deal-new': ['صفقة اتسجّلت', 'deals written']
+    'deal-new': ['صفقة اتسجّلت', 'deals written'], 'duty-done': ['شغل يومي خلص', 'daily duties finished'], 'step-done': ['خطوة من الخطة خلصت', 'plan steps finished'], 'ad-check': ['مكان إعلان اتسجّل', 'advert positions recorded']
   };
   const HOW = {
     code: ['بالكود', 'with the code'], self: ['من غير كود (إدارة)', 'no code (management)'], outside: ['بره المكتب', 'outside the office'],
@@ -120,6 +120,17 @@ window.DARAK_DAY = (function () {
     'goal-set':       ['حدد هدف شهر لحد',       'set somebody\'s monthly goal'],
     'cost-add':       ['سجّل مصروف',            'recorded a cost'],
     'deals-export':   ['نزّل ملف الصفقات',      'saved the deals file'],
+    'plan-new':       ['بدأ خطة شهر',           'started a month\'s plan'],
+    'plan-live':      ['نشر خطة الشهر',         'published the month\'s plan'],
+    'plan-draft':     ['رجّع الخطة مسودة',      'made the plan a draft again'],
+    'plan-edit':      ['عدّل خطة الشهر',        'changed the month\'s plan'],
+    'step-doing':     ['بدأ خطوة من الخطة',     'started a step of the plan'],
+    'step-done':      ['خلّص خطوة من الخطة',    'finished a step of the plan'],
+    'step-stuck':     ['قال إن خطوة واقفة',     'said a step is stuck'],
+    'step-todo':      ['رجّع خطوة',             'put a step back'],
+    'duty-done':      ['خلّص شغله اليومي',      'finished a daily duty'],
+    'goal-count':     ['حدّث رقم هدف',          'updated a goal\'s number'],
+    'ad-check':       ['سجّل مكان إعلان',       'recorded an advert\'s position'],
     'lead-edit':      ['عدّل بيانات عميل',      'changed a client\'s details'],
     'key-take':       ['خد مفتاح وحدة',         'took a unit\'s key'],
     'key-back':       ['رجّع مفتاح وحدة',       'returned a unit\'s key'],
@@ -128,6 +139,19 @@ window.DARAK_DAY = (function () {
   };
 
   function said(a) { const w = window.DARAK_SAYS[a.what]; return w ? T(w[0], w[1]) : a.what; }
+  /* What a line about the month's plan was about, in words: its number means
+     nothing to anybody. The owner's log uses it too. */
+  const SITE = { propertyfinder: ['بروبرتي فايندر', 'Property Finder'], bayut: ['بيوت', 'Bayut'], dubizzle: ['دوبيزل', 'Dubizzle'], aqarmap: ['عقار ماب', 'Aqarmap'], facebook: ['فيسبوك', 'Facebook'], google: ['جوجل', 'Google'], other: ['موقع تاني', 'Another site'] };
+  function more(what, m) {
+    m = m || {}; const L = [];
+    if (/^(step|duty|goal)-/.test(what) && m.title) L.push('«' + m.title + '»');
+    if (/^step-/.test(what) && m.note) L.push(m.note);
+    if (what === 'duty-done' && m.n != null) L.push(String(m.n));
+    if (/^plan-/.test(what) && m.month) L.push(dayWord(String(m.month).slice(0, 10), { weekday: undefined, day: undefined, month: 'long', year: 'numeric' }));
+    if (what === 'ad-check') L.push(SITE[m.portal] ? T(SITE[m.portal][0], SITE[m.portal][1]) : '', Number(m.page) === 0 ? T('مش ظاهر', 'not found') : Number(m.page) === 4 ? T('بعد الصفحة 3', 'after page 3') : T('الصفحة ', 'page ') + m.page);
+    return L.filter(Boolean).join(' · ');
+  }
+  window.DARAK_SAYMORE = more;
   function why(r) { const w = WHY[r && r.why] || WHY.offline; return T(w[0], w[1]); }
 
   function openTitle(u) {
@@ -233,7 +257,7 @@ window.DARAK_DAY = (function () {
         (r.line.length ? '<ol>' + r.line.map(function (a) {
           const gap = prev ? Math.round((new Date(a.at) - prev) / 60000) : 0; prev = new Date(a.at);
           return (gap >= 60 ? '<li class="dline__gap">' + esc(T('مفيش حاجة اتسجلت ', 'Nothing recorded for ') + (gap >= 120 ? Math.floor(gap / 60) + T(' ساعات', ' hours') : T('ساعة', 'an hour'))) + '</li>' : '') +
-            '<li><time>' + esc(hm(a.at)) + '</time><span>' + esc(said(a)) + (a.ref ? ' <small>#' + esc(a.ref) + '</small>' : '') + '</span></li>';
+            '<li><time>' + esc(hm(a.at)) + '</time><span>' + esc(said(a)) + (more(a.what, a.meta) ? ' <small>' + esc(more(a.what, a.meta)) + '</small>' : '') + (a.ref && !/^(plan|goal|step|duty|portal)$/.test(a.subject || '') ? ' <small>#' + esc(a.ref) + '</small>' : '') + '</span></li>';
         }).join('') + '</ol>' : '<p class="wsempty">' + esc(T('مفيش ولا حاجة اتسجلت اليوم ده.', 'Nothing was recorded that day.')) + '</p>') + '</div>';
       host.scrollIntoView({ block: 'nearest' });
     });

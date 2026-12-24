@@ -24,8 +24,8 @@ async function open(o) {
   o = o || {};
   const PORT = 9100 + Math.floor(Math.random() * 800), BASE = o.base || 'http://127.0.0.1:' + PORT, W = o.phone ? 390 : (o.w || 1280), H = o.phone ? 844 : (o.h || 860);
   if (!/^http:\/\/127\.0\.0\.1:/.test(BASE)) throw new Error('only the made-up database on this computer');
-  const SHOTS = o.shots || process.env.SHOTS || os.tmpdir(), said = [], unknown = [];
-  const db = o.base ? null : spawn(process.execPath, [path.join(__dirname, 'standin/server.js'), path.join(__dirname, '..'), 'empty', 'jobs'], { env: Object.assign({}, process.env, { PORT: String(PORT), CACHE: '1' }), stdio: ['ignore', 'pipe', 'ignore'] });
+  const SHOTS = o.shots || process.env.SHOTS || os.tmpdir(), said = [], asked = [], unknown = [];
+  const db = o.base ? null : spawn(process.execPath, [path.join(__dirname, 'standin/server.js'), path.join(__dirname, '..'), 'empty', 'jobs'].concat(o.db || []), { env: Object.assign({}, process.env, { PORT: String(PORT), CACHE: '1' }), stdio: ['ignore', 'pipe', 'ignore'] });
   if (db) await new Promise(r => db.stdout.on('data', d => { d = String(d); if (/stand-in on/.test(d)) r(); d.split('\n').filter(l => /^(UNKNOWN|ERROR)/.test(l)).forEach(l => unknown.push(l.slice(0, 200))); }));
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'darak-hands-'));
   const b = spawn(EDGE, ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + dir, '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--disable-sync', '--mute-audio', '--window-size=' + W + ',' + H, '--disable-background-timer-throttling', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
@@ -42,7 +42,7 @@ async function open(o) {
     else if (m.method === 'Runtime.exceptionThrown') said.push('CRASH ' + String((p.exceptionDetails.exception || {}).description || p.exceptionDetails.text).split('\n').slice(0, 2).join(' '));
     else if (m.method === 'Runtime.consoleAPICalled' && p.type === 'error') said.push('ERROR ' + p.args.map(a => a.value || a.description || '').join(' ').slice(0, 200));
     else if (m.method === 'Target.targetCreated' && p.targetInfo.type === 'page') tabs.push(p.targetInfo);
-    else if (m.method === 'Page.javascriptDialogOpening') { said.push('ASKED ' + p.message); send('Page.handleJavaScriptDialog', { accept: true }); }
+    else if (m.method === 'Page.javascriptDialogOpening') { asked.push(p.message); send('Page.handleJavaScriptDialog', { accept: true }); }
   };
   const send = (method, params, s) => new Promise((r, j) => { const id = ++n; wait.set(id, { r, j }); ws.send(JSON.stringify({ id, method, params: params || {}, sessionId: s === null ? undefined : sid })); });
   const { targetId } = await send('Target.createTarget', { url: 'about:blank' }, null);
@@ -74,7 +74,7 @@ async function open(o) {
     throw new Error('"' + q + '" is not on the page');
   };
   const h = {
-    said, unknown, js, calm, sleep, BASE,
+    said, asked, unknown, js, calm, sleep, BASE,
     async go(p) { const same = await js('location.href.split("#")[0]').catch(() => ''), to = BASE + '/' + p; if (same === to.split('#')[0]) await send('Page.navigate', { url: 'about:blank' }).then(() => sleep(80)); const w = new Promise(r => { loaded = r; }); pending = 0; await send('Page.navigate', { url: to }); await Promise.race([w, sleep(15000)]); await calm(150); },
     async click(q, i) { const p = await spot(q, i); await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: p.x, y: p.y }); await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: p.x, y: p.y, button: 'left', clickCount: 1 }); await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: p.x, y: p.y, button: 'left', clickCount: 1 }); await sleep(120); await calm(80); },
     async type(q, text, i) { await h.click(q, i); await js('const a=document.activeElement; if(a&&a.select) a.select(); return 1'); if (String(text) === '') { for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key: 'Delete', code: 'Delete', windowsVirtualKeyCode: 46 }); } else await send('Input.insertText', { text: String(text) }); await sleep(40); },
@@ -103,7 +103,7 @@ async function walks(list, max) {
   const one = async () => {
     const w = left.shift(); if (!w) return; const t = Date.now(); let h;
     try { h = await open(w); await w.walk(h); if (h.said.length || h.unknown.length) throw new Error('the page complained: ' + h.said.concat(h.unknown).slice(0, 4).join(' | ')); console.log('✓ ' + w.name + ' (' + Math.round((Date.now() - t) / 1000) + 's)'); }
-    catch (e) { bad++; let f = ''; try { f = await h.shot('BROKE-' + w.name.replace(/[^\w؀-ۿ]+/g, '-')); } catch (x) { } console.log('✗ ' + w.name + ': ' + e.message + (h && h.said.length ? ' | ' + h.said.slice(0, 3).join(' | ') : '') + (f ? '  [' + f + ']' : '')); }
+    catch (e) { bad++; let f = ''; try { f = await h.shot('BROKE-' + w.name.replace(/[^\w؀-ۿ]+/g, '-')); } catch (x) { } console.log('✗ ' + w.name + ': ' + e.message + (h && h.said.length && !/^the page complained/.test(e.message) ? ' | ' + h.said.slice(0, 3).join(' | ') : '') + (f ? '  [' + f + ']' : '')); }
     if (h) await h.close(); return one();
   };
   await Promise.all(Array.from({ length: Math.min(max || 4, list.length) }, one));

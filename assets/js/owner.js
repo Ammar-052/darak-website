@@ -273,7 +273,7 @@
     'edit_others':['يعدّل شغل غيره',"edits others' work"],
     'may_delete':['يمسح','deletes'], 'may_export':['يعمل إكسبورت','exports'],
     'may_manage_people':['يدير الناس','manages people'],
-    'may_publish':['ينشر الوحدات','publishes units']
+    'may_publish':['ينشر الوحدات','publishes units'], 'plan':['يكتب خطة الشهر','writes the month\'s plan']
   };
 
   function word(v) {
@@ -285,6 +285,8 @@
     const m = r.meta;
     if (!m || typeof m !== 'object') return '';
     const bits = [];
+    const plan = window.DARAK_SAYMORE ? window.DARAK_SAYMORE(r.action, m) : '';
+    if (plan) bits.push(plan);
     if (m.from != null && m.to != null) {
       bits.push(t('من ', 'from ') + word(m.from) + t(' لـ ', ' to ') + word(m.to));
     } else if (m.to != null) {
@@ -322,8 +324,8 @@
       /* Only a unit code is a link. An enquiry id is not a property code,
          and sending somebody to property.html?code=4 is a 404 dressed up
          as a reference. */
-      const unit = r.subject === 'listing' || r.subject === 'unit' || !r.subject;
-      const on   = !r.target_ref ? ''
+      const unit = (r.subject === 'listing' || r.subject === 'unit' || !r.subject) && /^\d+$/.test(r.target_ref || '');
+      const on   = !r.target_ref || /^(plan|goal|step|duty|portal)$/.test(r.subject || '') ? ''     // these are named by detail()
         : unit
           ? ' <a class="olog__t" href="' + DARAK.teamUnitUrl(r.target_ref) + '">#' + DARAK.esc(r.target_ref) + '</a>'
           : ' <span class="olog__t">#' + DARAK.esc(r.target_ref) + '</span>';

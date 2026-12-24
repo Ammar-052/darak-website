@@ -156,7 +156,7 @@ window.DARAK_CLICK = (function () {
   }
 
   /* --------------------------------------------------------------- buttons */
-  const PRESS = 'button, summary, [role="button"], [role="tab"], tr[data-code], a[href^="#"], a:not([href]), input[type="checkbox"], input[type="radio"]';
+  const PRESS = 'button, summary, [role="button"], [role="tab"], tr[data-code], [tabindex="0"][data-dline], a[href^="#"], a:not([href]), input[type="checkbox"], input[type="radio"]';
   function sig(e) {
     const at = [...e.attributes].map(a => a.name).filter(a => /^data-/.test(a) && a !== 'data-en' && a !== 'data-icon').sort().join(',');
     const only = ['data-tgo', 'data-tab', 'data-status', 'data-go', 'data-view', 'data-tq', 'data-set-lang', 'data-lang'].map(k => e.getAttribute(k)).filter(Boolean).join('/');

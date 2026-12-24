@@ -12,7 +12,7 @@ const [what = 'both', who = 'all', ...rest] = process.argv.slice(2), phone = res
 const PORT = 8200 + Math.floor(Math.random() * 700), BASE = process.env.BASE || 'http://127.0.0.1:' + PORT, EN = process.env.LANG_EN === '1';
 const EDGE = ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/chromium'].find(p => fs.existsSync(p));
 const PUB = ['index.html', 'properties.html', 'property.html?code=131612737', 'add-property.html', 'prices.html', 'owners.html', 'saved.html', 'my.html', 'contact.html', 'about.html', '404.html', 'join.html', 'visit.html', 'call.html', 'staff.html'];
-const TEAM = ['today', 'jobs', 'clients', 'lead=2', 'calendar', 'deals', 'requests', 'units', 'team', 'notices', 'tools', 'me'].map(s => 'staff.html#' + s).concat(['inventory.html', 'inventory.html#unit=131621700', 'inventory.html#new', 'call.html']);
+const TEAM = ['today', 'plan', 'jobs', 'clients', 'lead=2', 'calendar', 'deals', 'requests', 'units', 'team', 'notices', 'tools', 'me'].map(s => 'staff.html#' + s).concat(['inventory.html', 'inventory.html#unit=131621700', 'inventory.html#new', 'call.html']);
 const BOSS = TEAM.concat(['staff.html#numbers', 'owner.html']);
 const PAGES = { visitor: PUB, agent: TEAM, owner: BOSS };
 

@@ -809,6 +809,17 @@ window.DARAK_CLOUD = (function () {
   function deskUnitAgree(code, until, only) { return deskAsk('desk_unit_agree', { p_code: Number(code), p_until: until || null, p_only: !!only }); }
   function deskUnitWatch()           { return deskAsk('desk_unit_watch'); }
 
+  /* 0019: the month's plan */
+  function deskPlan(month)           { return deskAsk('desk_plan_get', { p_month: month || null }); }
+  function deskPlanSave(month, p)    { return deskAsk('desk_plan_save', { p_month: month, p: p || {} }); }
+  function deskPlanItem(plan, what, id, p) { return deskAsk('desk_plan_item', { p_plan: plan, p_what: what, p_id: id || null, p: p || {} }); }
+  function deskPlanCopy(from, to)    { return deskAsk('desk_plan_copy', { p_from: from, p_to: to }); }
+  function deskPlanWriter(person, on_) { return deskAsk('desk_plan_writer', { p_person: person, p_on: !!on_ }); }
+  function deskStepDo(id, what, note) { return deskAsk('desk_step_do', { p_id: id, p_what: what, p_note: note || null }); }
+  function deskDutyDo(id, n, note, day) { return deskAsk('desk_duty_do', { p_id: id, p_n: n, p_note: note || null, p_day: day || null }); }
+  function deskGoalSay(id, n)        { return deskAsk('desk_goal_say', { p_id: id, p_n: n }); }
+  function deskAdCheck(p)            { return deskAsk('desk_ad_check', { p: p }); }
+
   function deskWhoseJob(kind, ref) { return deskAsk('desk_whose_job', { p_kind: kind, p_ref: String(ref) }); }
 
   /* The public side: what changed since data.js was built, and the long
@@ -858,6 +869,8 @@ window.DARAK_CLOUD = (function () {
     deskCallOpen: deskCallOpen, deskCallHere: deskCallHere, callGuest: callGuest, eventOpen: eventOpen, eventAnswer: eventAnswer,
     deskDeals: deskDeals, deskDealHint: deskDealHint, deskDealSave: deskDealSave, deskDealSay: deskDealSay, deskDealClaim: deskDealClaim, deskDealDecide: deskDealDecide, deskDealCash: deskDealCash, deskDealPaper: deskDealPaper,
     deskMoneySet: deskMoneySet, deskLeadEdit: deskLeadEdit, deskUnitMore: deskUnitMore, deskUnitKey: deskUnitKey, deskUnitAgree: deskUnitAgree, deskUnitWatch: deskUnitWatch,
+    deskPlan: deskPlan, deskPlanSave: deskPlanSave, deskPlanItem: deskPlanItem, deskPlanCopy: deskPlanCopy, deskPlanWriter: deskPlanWriter,
+    deskStepDo: deskStepDo, deskDutyDo: deskDutyDo, deskGoalSay: deskGoalSay, deskAdCheck: deskAdCheck,
     unitsChanged: unitsChanged, publicUnit: publicUnit
   };
 })();

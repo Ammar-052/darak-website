@@ -61,7 +61,7 @@ const D = {
   desk_job_story: me => ok({ rows: [] }), desk_job_answer: me => ok(), desk_rule_set: me => ok(),
   desk_my_job_set: (me, a) => { if (me.role !== 'owner') { if (me.main) return no('setalready'); Object.assign(me, { ask: a.p_main, ask_also: a.p_also || [], ask_at: now(), note: a.p_note }); return ok({ asked: true }); } const p = P[a.p_person || me.id]; Object.assign(p, { main: a.p_main, also: a.p_also || [], ask: null, ask_also: [] }); return ok(); },
   desk_day_get: me => { me.came = me.came || now(); return ok({ now: now(), day: day(), need: false, on: false, may: { code: may(me).see_all, judge: may(me).manage_people, rules: may(me).manage_people }, today: row(me), done: done(me), undone: undone(me), explain: [], month: row(me) ? [row(me)] : [], rules: { start: '10:00', grace: 15, target: 0 } }); },
-  desk_day_line: (me, a) => ok({ rows: log.filter(l => l.person === (a.p_person || me.id)), day: day() }),
+  desk_day_line: (me, a) => { const w = a.p_person || me.id; return w !== me.id && me.role === 'agent' ? no('norules') : ok({ who: nm(w), row: null, done: {}, line: log.filter(l => l.person === w && new Date(l.at).toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }) === a.p_day) }); },
   desk_day_board: own(me => ok({ now: now(), day: day(), may: { judge: true, rules: true }, on: false, rules: { start: '10:00', grace: 15, target: 0 }, today: Object.values(P).filter(p => p.active && p.role !== 'owner').map(p => Object.assign(nm(p.id), { main: p.main, row: row(p), done: done(p), undone: undone(p) })), ask: [], denied: [], people: [] })),
   desk_notice_list: me => ok({ may: may(me).edit_others, team: 6, rows: notices.filter(n => !n.gone).map(n => ({ id: n.id, title: n.title, body: n.body, pinned: n.pinned, at: n.at, by: nm(n.by), read: n.by === me.id || n.reads.includes(me.id), readers: n.reads.length, missing: may(me).edit_others ? Object.keys(P).filter(i => i !== n.by && !n.reads.includes(i)).map(nm) : null })).reverse() }),
   desk_notice_do: (me, a) => { if (a.p_what === 'read') { notices.find(n => n.id === a.p_id).reads.push(me.id); return ok(); } if (!may(me).edit_others) return no('norules'); if (a.p_what === 'add') { if (String(a.p_title || '').trim().length < 3) return no('title'); notices.push({ id: id(), title: a.p_title, body: a.p_body, pinned: a.p_pinned, at: now(), by: me.id, reads: [] }); } else notices.find(n => n.id === a.p_id).gone = true; return ok(); },
@@ -94,6 +94,7 @@ const O = {
 };
 eval(fs.readFileSync(path.join(__dirname, 'deals.js'), 'utf8').replace(/^const /gm, 'var '));
 eval(fs.readFileSync(path.join(__dirname, 'more.js'), 'utf8').replace(/^const /gm, 'var '));
+eval(fs.readFileSync(path.join(__dirname, 'plan.js'), 'utf8').replace(/^(const|let) /gm, 'var '));
 if (process.argv.includes('jobs')) Object.values(P).forEach((p, i) => { if (p.role !== 'owner') p.main = p.id === 'basmala' ? 'photos' : 'sales'; });
 const SHIM = '<script>' + fs.readFileSync(path.join(__dirname, 'shim.js'), 'utf8') + '</script>';
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.json': 'application/json' };
