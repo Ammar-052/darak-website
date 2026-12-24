@@ -340,7 +340,7 @@ the last one... it goes to each and everyone who worked on selling".
 
 | Question | What we found | Where |
 |---|---|---|
-| The usual percentage in Egypt | With nothing in writing, custom is **2.5%**, which the Court of Cassation has upheld; offices charge 1.5% to 2.5% by area; letting is about one month's rent | arabmls.org, Aqarmap |
+| The usual percentage in Egypt | **It depends on the place.** Ammar: about 1% in Madinaty, 2% to 2.5% in the New Capital, to be confirmed by the office. No public page we found gives a figure for either. In print: 1.5% to 2.5% by area, and 2.5% as the custom a court falls back on when nothing was written; letting is about one month's rent | arabmls.org, Aqarmap |
 | How an office divides it inside | No rule and no custom. Each office decides, so Darak's page asks the owner to set it | same |
 | New this year | A decree of 25 January 2026 changed the rules under Law 120 of 1982 (as amended by Law 21 of 2022): an official register for brokers, **electronic records of contracts and commissions**, training. The time to comply ended in July 2026. The press reports fines of 50,000 to 1,000,000 EGP and up to two years in prison | hapijournal.com, banker.news |
 | Recording a call | Article 309 bis of the Penal Code punishes recording a private conversation without consent. It does not name video calls, so we ask everybody, out loud, before the first second is recorded | parlmany.com |

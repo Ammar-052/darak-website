@@ -851,7 +851,7 @@ window.DARAK_CRM = (function () {
   function writeDeal(r) {
     const unit = r.property_code || '';
     closeDrawer();
-    DARAK_DEALS.form({ client: r.id, name: r.name || '', phone: r.phone || '', unit: unit, kind: r.purpose === 'rent' ? 'rent' : 'sale', source: r.source || '' });
+    DARAK_DEALS.form({ client: r.id, name: r.name || '', phone: r.phone || '', unit: unit, kind: r.purpose === 'rent' ? 'rent' : '', source: r.source || '' });
   }
 
   const SAY = {

@@ -71,6 +71,15 @@ window.DARAK_DEALS = (function () {
   function srcName(s) { const x = SOURCE.filter(function (q) { return q[0] === s; })[0]; return x ? T(x[1], x[2]) : s || T('مش مكتوب', 'Not recorded'); }
   function options(list, v, blank) { return (blank === undefined ? '' : '<option value="">' + esc(blank) + '</option>') + list.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === v ? ' selected' : '') + '>' + esc(T(o[1], o[2])) + '</option>'; }).join(''); }
 
+  /* The usual percentage is not one number: Madinaty is not the New Capital.
+     The owner sets one per place; a place without its own uses "other". */
+  function places() {
+    return ((window.DARAK_DATA || {}).cities || []).map(function (c) { return [c.id, c.ar, c.en]; })
+      .concat([['capital', 'العاصمة الإدارية الجديدة', 'New Capital'], ['other', 'أي مكان تاني', 'Anywhere else']]);
+  }
+  function placeName(k) { const p = places().filter(function (x) { return x[0] === k; })[0]; return p ? T(p[1], p[2]) : ''; }
+  function rateOf(k) { const u = (S.d && S.d.usual) || {}; return u[k] || u.other || {}; }
+
   const S = { d: null, err: null, month: null, eye: false, busy: false };
   function host() { return $('#t-deals'); }
   function dlg() { return window.DARAK_CAL; }
@@ -211,7 +220,7 @@ window.DARAK_DEALS = (function () {
     if (!d) return;
     S.openId = d.id;
     const total = Number(d.com_buyer || 0) + Number(d.com_seller || 0), know = d.com_buyer !== undefined;
-    const facts = [[T('النوع', 'Kind'), d.kind === 'rent' ? T('إيجار', 'Let') : T('بيع', 'Sale')], [T('السعر', 'Price'), egp(d.price)], [T('التاريخ', 'Date'), day(d.day, { year: 'numeric', month: 'long' })],
+    const facts = [[T('النوع', 'Kind'), d.kind === 'rent' ? T('إيجار', 'Let') : T('بيع', 'Sale')], [T('المكان', 'Place'), d.place && d.place !== 'other' ? placeName(d.place) : ''], [T('السعر', 'Price'), egp(d.price)], [T('التاريخ', 'Date'), day(d.day, { year: 'numeric', month: 'long' })],
       [T('الوحدة', 'Unit'), d.unit], [d.kind === 'rent' ? T('المستأجر', 'Tenant') : T('المشتري', 'Buyer'), [d.buyer, d.buyer_phone].filter(Boolean).join(' · ')], [T('المالك', 'Owner'), [d.seller, d.seller_phone].filter(Boolean).join(' · ')],
       [T('نهاية العقد', 'Contract ends'), day(d.ends_on, { year: 'numeric', month: 'long' })], [T('عرفنا منين', 'Heard of us from'), d.source ? srcName(d.source) : ''], [T('سجّلها', 'Written by'), nm(d.by)], [T('ملاحظة', 'Note'), d.note]]
       .filter(function (x) { return x[1]; }).map(function (x) { return '<dt>' + esc(x[0]) + '</dt><dd>' + esc(x[1]) + '</dd>'; }).join('');
@@ -279,13 +288,13 @@ window.DARAK_DEALS = (function () {
   function form(p) {
     p = p || {};
     if (!S.d) { load().then(function (r) { if (r && r.ok) form(p); else DARAK.toast(r && r.why === 'notready' ? T('الصفقات لسه ما اتفعّلتش.', 'Deals are not switched on yet.') : why(r)); }); return; }
-    const d = p.deal, D = S.d, u = D.usual || {};
-    const v = d || { kind: p.kind || 'sale', unit: p.unit || '', title: '', client: p.client || '', buyer: p.name || '', buyer_phone: p.phone || '', price: p.price || '', com_buyer: 0, com_seller: 0, com_out: 0, day: D.today, source: p.source || '', parts: [] };
+    const d = p.deal, D = S.d;
+    const v = d || { kind: p.kind || 'sale', unit: p.unit || '', title: '', client: p.client || '', buyer: p.name || '', buyer_phone: p.phone || '', price: p.price || '', place: 'madinaty', com_buyer: 0, com_seller: 0, com_out: 0, day: D.today, source: p.source || '', parts: [] };
     people0 = v.parts.map(function (x) { return { person: x.person, part: x.part }; });
     hintKey = '';
     const pc = function (a) { return Number(v.price) && Number(a) ? n2(Math.round(a / v.price * 1e4) / 100) : ''; };
-    const side = function (k, l, usual) {
-      const a = Number(v['com_' + k]) || 0;
+    const side = function (k, l) {
+      const a = Number(v['com_' + k]) || 0, usual = d ? null : rateOf(v.place)[k];
       return '<fieldset class="dl__side"><legend>' + esc(l) + '</legend><label><input class="input" name="p_' + k + '" inputmode="decimal" value="' + esc(d ? pc(a) : usual == null ? '' : n2(usual)) + '" placeholder="' + (usual == null ? '' : n2(usual)) + '" aria-label="' + esc(l) + ' %"><i>%</i></label><label class="dl__side2"><input class="input" name="com_' + k + '" inputmode="numeric" value="' + esc(a ? n2(a) : '') + '" aria-label="' + esc(l + T('، المبلغ', ', amount')) + '"><i>' + esc(T('ج', 'EGP')) + '</i></label></fieldset>';
     };
     dlg().dialog('<form data-dlform novalidate>' + dlg().head(d ? T('عدّل الصفقة', 'Change the deal') : T('سجّل صفقة', 'Write a deal')) + '<div class="tdlg__b">' +
@@ -295,7 +304,7 @@ window.DARAK_DEALS = (function () {
       '<div class="tdlg__g tdlg__g--2"><label class="field evname"><span data-dlbuyer></span><input class="input" name="buyer" maxlength="120" autocomplete="off" value="' + esc(v.buyer || '') + '"><ul class="evsug" hidden></ul></label>' +
         F(T('الموبايل', 'Mobile'), '<input class="input" name="buyer_phone" type="tel" inputmode="tel" dir="ltr" autocomplete="off" value="' + esc(v.buyer_phone || '') + '">') + '</div><input type="hidden" name="client" value="' + esc(v.client || '') + '">' +
       '<div class="tdlg__g tdlg__g--2">' + F('', '<input class="input" name="price" inputmode="numeric" autocomplete="off" value="' + esc(v.price ? n2(v.price) : '') + '">', '', 'dl__price') + F(T('يوم الاتفاق', 'Day it was agreed'), '<input class="input" type="date" name="day" max="' + D.today + '" value="' + esc(v.day) + '">') + '</div>' +
-      '<h3 class="dl__h">' + esc(T('العمولة', 'Commission')) + '</h3><p class="u-small u-muted" data-dlhelp></p><div class="tdlg__g tdlg__g--2">' + side('buyer', T('من المشتري', 'From the buyer'), u.buyer) + side('seller', T('من المالك', 'From the owner'), u.seller) + '</div>' +
+      '<h3 class="dl__h">' + esc(T('العمولة', 'Commission')) + '</h3>' + F(T('المكان', 'Place'), '<select class="input" name="place">' + options(places(), v.place || 'other') + '</select>', T('النسبة بتتغيّر حسب المكان', 'The percentage depends on the place')) + '<p class="u-small u-muted" data-dlhelp></p><div class="tdlg__g tdlg__g--2">' + side('buyer', T('من المشتري', 'From the buyer')) + side('seller', T('من المالك', 'From the owner')) + '</div>' +
       '<h3 class="dl__h">' + esc(T('مين اشتغل عليها؟', 'Who worked on it?')) + '</h3><p class="u-small u-muted" data-dlhint>' + esc(T('كل اللي تعبوا، مش آخر واحد بس. سيب اللي محدش عمله فاضي.', 'Everybody who did something, not only the last person. Leave a part empty if nobody did it.')) + '</p><div data-dlpeople></div>' +
       '<details class="dsec"' + (v.ends_on || Number(v.com_out) || v.seller || v.note ? ' open' : '') + '><summary>' + icon('plus') + esc(T('تفاصيل زيادة (مش لازم)', 'More details (optional)')) + '</summary><div class="dl__more"><div class="tdlg__g tdlg__g--2">' +
         F(T('اسم المالك', 'Owner\u2019s name'), '<input class="input" name="seller" maxlength="120" autocomplete="off" value="' + esc(v.seller || '') + '">') + F(T('موبايل المالك', 'Owner\u2019s mobile'), '<input class="input" name="seller_phone" type="tel" dir="ltr" autocomplete="off" value="' + esc(v.seller_phone || '') + '">') +
@@ -305,6 +314,8 @@ window.DARAK_DEALS = (function () {
       '</div><footer class="tdlg__f"><p class="err" data-derr hidden role="alert"></p><button type="submit" class="btn btn--gold">' + esc(d ? T('احفظ', 'Save') : T('سجّل الصفقة', 'Save the deal')) + '</button><button type="button" class="btn btn--ghost" data-tclose>' + esc(T('إلغاء', 'Cancel')) + '</button></footer></form>', T('سجّل صفقة', 'Write a deal'));
     const f = $('[data-dlform]');
     f.dataset.id = d ? d.id : '';
+    if (d || p.kind) f.dataset.kindset = '1';
+    if (d) f.dataset.placeset = f.dataset.setbuyer = f.dataset.setseller = '1';
     kindWords(f); drawPeople(f); if (!d) amounts(f);
     if (!d && (p.unit || p.client)) unitOf(f);
   }
@@ -313,8 +324,21 @@ window.DARAK_DEALS = (function () {
     $('[data-dlbuyer]', f).textContent = r ? T('اسم المستأجر', 'Tenant\u2019s name') : T('اسم المشتري', 'Buyer\u2019s name');
     $('.dl__price > span', f).textContent = r ? T('الإيجار في الشهر (ج)', 'Rent per month (EGP)') : T('سعر البيع (ج)', 'Sale price (EGP)');
     $('[data-dlends]', f).hidden = !r;
-    $('[data-dlhelp]', f).textContent = r ? T('اكتب المبلغ بالجنيه. المتعارف عليه إيجار شهر.', 'Write the amount. One month\u2019s rent is common.') : T('اكتب النسبة أو المبلغ، والتاني بيتحسب لوحده.', 'Write the percentage or the amount; the other is worked out.');
+    const R = rateOf(f.elements.place.value), set = R.buyer != null || R.seller != null;
+    f.elements.place.closest('.field').hidden = r;
+    $('[data-dlhelp]', f).textContent = r ? T('اكتب المبلغ بالجنيه. المتعارف عليه إيجار شهر.', 'Write the amount. One month\u2019s rent is common.')
+      : set ? T('المعتاد في ', 'Usual in ') + placeName(f.elements.place.value) + ': ' + [R.buyer != null ? n2(R.buyer) + T('% من المشتري', '% from the buyer') : '', R.seller != null ? n2(R.seller) + T('% من المالك', '% from the owner') : ''].filter(Boolean).join(T(' و', ' and ')) + T('. غيّرها لو الاتفاق مختلف، والمبلغ بيتحسب لوحده.', '. Change it if the agreement is different; the amount is worked out.')
+      : T('مفيش نسبة محددة للمكان ده لسه. اكتب المتفق عليه: النسبة أو المبلغ، والتاني بيتحسب لوحده.', 'No percentage is set for this place yet. Write what was agreed: the percentage or the amount, and the other is worked out.');
     $$('.dl__side legend', f)[0].textContent = r ? T('من المستأجر', 'From the tenant') : T('من المشتري', 'From the buyer');
+  }
+  /* The place gives the percentage, unless somebody has typed their own. */
+  function placeOf(f) {
+    const R = rateOf(f.elements.place.value);
+    if (!f.dataset.id && f.elements.kind.value !== 'rent') {
+      ['buyer', 'seller'].forEach(function (k) { if (f.dataset['set' + k]) return; f.elements['p_' + k].value = R[k] == null ? '' : n2(R[k]); f.elements['com_' + k].value = ''; });
+      amounts(f);
+    }
+    kindWords(f);
   }
   function amounts(f, from) {
     const price = num(f.elements.price.value);
@@ -322,7 +346,7 @@ window.DARAK_DEALS = (function () {
       const p = f.elements['p_' + k], a = f.elements['com_' + k];
       if (from === a) { p.value = price && num(a.value) ? n2(Math.round(num(a.value) / price * 1e4) / 100) : ''; return; }
       if (from && from !== p && from !== f.elements.price && from.name !== 'kind') return;
-      if (!price) return;
+      if (!price) { if (p.value && f.elements.kind.value !== 'rent') a.value = ''; return; }
       /* a let is a month's rent, not a percentage of one */
       if (f.elements.kind.value === 'rent' && from !== p) { if (from && from.name === 'kind') { p.value = ''; a.value = ''; } return; }
       a.value = num(p.value) ? n2(Math.round(price * num(p.value) / 100)) : '';
@@ -341,24 +365,38 @@ window.DARAK_DEALS = (function () {
     DARAK.hydrateIcons(box);
   }
   /* The code tells us the flat, its price and its owner; the log tells us who
-     worked on it. Nothing already typed is replaced. */
+     worked on it. What somebody typed is never replaced. What we filled in
+     ourselves is: correct the code and the first unit's price must not stay. */
+  function fill(f, name, v) {
+    const i = f.elements[name];
+    if (i.value && i.value !== i.dataset.auto) return false;
+    i.value = i.dataset.auto = v == null ? '' : String(v);
+    return true;
+  }
   function unitOf(f) {
     const code = latin(f.elements.unit.value).replace(/\D/g, ''), client = Number(f.elements.client.value) || null, key = code + '/' + client;
-    if (key === hintKey || (!code && !client)) return;
+    const none = function () { ['title', 'price', 'seller', 'seller_phone'].forEach(function (k) { fill(f, k, ''); }); amounts(f); };
+    if (!code) none();
+    if (key === hintKey || (!code && !client)) { hintKey = key; return; }
     hintKey = key;
     if (code) C.deskUnit(code).then(function (u) {
-      if (!u || !u.ok || !f.isConnected) return;
+      if (!f.isConnected) return;
+      if (!u || !u.ok) { none(); return; }
       const x = u.data || u.d || {}, rent = x.rent && x.rent.monthly;
-      if (!f.elements.title.value) f.elements.title.value = T(DARAK.arabicOf(x.title_ar || x.title_en || ''), x.title_en || x.title_ar || '');
-      if (!f.dataset.kindset && rent) { f.elements.kind.value = 'rent'; kindWords(f); }
+      if (latin(f.elements.unit.value).replace(/\D/g, '') !== code) return;      // a slower answer about an earlier code
+      fill(f, 'title', T(DARAK.arabicOf(x.title_ar || x.title_en || ''), x.title_en || x.title_ar || ''));
+      if (!f.dataset.kindset) { const was = f.elements.kind.value; f.elements.kind.value = rent ? 'rent' : 'sale'; kindWords(f); if (was !== f.elements.kind.value) { ['p_buyer', 'p_seller', 'com_buyer', 'com_seller'].forEach(function (k) { f.elements[k].value = ''; }); delete f.dataset.setbuyer; delete f.dataset.setseller; placeOf(f); } }
+      if (!f.dataset.placeset && x.city && places().some(function (p) { return p[0] === x.city; })) { f.elements.place.value = x.city; placeOf(f); }
       const price = rent || x.price || (x.installment && x.installment.total);
-      if (!f.elements.price.value && price) { f.elements.price.value = n2(price); amounts(f); }
-      if (u.priv) { if (!f.elements.seller.value) f.elements.seller.value = u.priv.owner_name || ''; if (!f.elements.seller_phone.value) f.elements.seller_phone.value = u.priv.owner_phone || ''; }
+      if (fill(f, 'price', price ? n2(price) : '')) amounts(f);
+      fill(f, 'seller', (u.priv || {}).owner_name); fill(f, 'seller_phone', (u.priv || {}).owner_phone);
     });
     C.deskDealHint(code || null, client).then(function (r) {
       if (!r || !r.ok || !f.isConnected) return;
       if (r.source && !f.elements.source.value) f.elements.source.value = r.source;
-      let n = 0;
+      let n = people0.length;
+      people0 = people0.filter(function (y) { return !y.why; });      // proposed for an earlier code
+      n -= people0.length;
       r.rows.forEach(function (x) { if (!people0.some(function (y) { return y.person === x.person && y.part === x.part; })) { people0.push({ person: x.person, part: x.part, why: x.why }); n++; } });
       if (n) { drawPeople(f); $('[data-dlhint]', f).textContent = T('الأسامي دي من السجل: مين ضاف الوحدة، مين سجّل العميل، مين عاين. راجعها وغيّر اللي محتاج.', 'These names come from the record: who added the unit, who wrote the client down, who did the viewing. Check them and change what is needed.'); }
     });
@@ -368,7 +406,7 @@ window.DARAK_DEALS = (function () {
     const say = function (h) { err.innerHTML = h; err.hidden = false; err.scrollIntoView({ block: 'nearest' }); };
     const unit = latin(d.get('unit')).replace(/\D/g, '');
     go.disabled = true;
-    C.deskDealSave(id, { kind: d.get('kind'), unit: unit, title: String(d.get('title') || '').trim() || (unit ? T('وحدة ', 'Unit ') + unit : ''), client: d.get('client') || null, buyer: d.get('buyer'), buyer_phone: latin(d.get('buyer_phone')), seller: d.get('seller'), seller_phone: latin(d.get('seller_phone')),
+    C.deskDealSave(id, { kind: d.get('kind'), unit: unit, place: d.get('kind') === 'rent' ? '' : d.get('place'), title: String(d.get('title') || '').trim() || (unit ? T('وحدة ', 'Unit ') + unit : ''), client: d.get('client') || null, buyer: d.get('buyer'), buyer_phone: latin(d.get('buyer_phone')), seller: d.get('seller'), seller_phone: latin(d.get('seller_phone')),
       price: num(d.get('price')), com_buyer: num(d.get('com_buyer')), com_seller: num(d.get('com_seller')), com_out: num(d.get('com_out')), out_name: d.get('out_name'), day: d.get('day'), ends_on: d.get('kind') === 'rent' ? d.get('ends_on') : '', source: d.get('source'), note: d.get('note'),
       parts: people0.map(function (x) { return { person: x.person, part: x.part }; }), force: force ? 'true' : 'false' }).then(function (r) {
       go.disabled = false;
@@ -383,13 +421,26 @@ window.DARAK_DEALS = (function () {
   }
 
   /* ------------------------------------------------- the owner's settings */
+  function rates(keys, typed) {
+    const G = typed || S.d.rules.rates || {}, rest = places().filter(function (p) { return keys.indexOf(p[0]) < 0; });
+    const one = function (k, side, l) { const v = (G[k] || {})[side]; return '<label><input class="input" name="r_' + k + '_' + side + '" data-dlrate="' + k + ':' + side + '" inputmode="decimal" value="' + esc(v == null ? '' : typeof v === 'string' ? v : n2(v)) + '" aria-label="' + esc(placeName(k) + '، ' + l) + '"><i>%</i></label>'; };
+    return '<div class="dl__rates"><b></b><b>' + esc(T('من المشتري', 'From the buyer')) + '</b><b>' + esc(T('من المالك', 'From the owner')) + '</b>' +
+      keys.map(function (k) { return '<span>' + esc(placeName(k)) + '</span>' + one(k, 'buyer', T('من المشتري', 'from the buyer')) + one(k, 'seller', T('من المالك', 'from the owner')); }).join('') + '</div>' +
+      (rest.length ? '<select class="input input--sm dl__addp" data-dladdp aria-label="' + esc(T('ضيف مكان', 'Add a place')) + '"><option value="">' + esc(T('+ ضيف مكان ليه نسبة مختلفة', '+ Add a place with its own percentage')) + '</option>' + options(rest) + '</select>' : '');
+  }
+  function readRates(f) {
+    const o = {};
+    $$('[data-dlrate]', f).forEach(function (i) { const k = i.dataset.dlrate.split(':'); (o[k[0]] = o[k[0]] || {})[k[1]] = i.value.trim(); });
+    return o;
+  }
   function rules() {
-    const R = S.d.rules, W = R.weights || {};
+    const R = S.d.rules, W = R.weights || {}, G = R.rates || {};
+    const shown = places().map(function (p) { return p[0]; }).filter(function (k) { return k === 'madinaty' || k === 'capital' || k === 'other' || G[k]; });
     const pct = function (name, v, l, small) { return '<label class="dl__rule"><span>' + esc(l) + (small ? '<small>' + esc(small) + '</small>' : '') + '</span><input class="input" name="' + name + '" inputmode="decimal" value="' + esc(v == null ? '' : n2(v)) + '"><i>%</i></label>'; };
     dlg().dialog('<form data-dlrulesf novalidate>' + dlg().head(T('النسب', 'Percentages')) + '<div class="tdlg__b">' +
-      '<h3 class="dl__h">' + esc(T('1. عمولتكم المعتادة', '1. What you usually charge')) + '</h3><p class="u-small u-muted">' + esc(T('بتتكتب لوحدها في كل صفقة، وتتغيّر لو الاتفاق مختلف. من غير اتفاق مكتوب، العُرف في مصر حوالي 2.5%.', 'Filled in on every deal, and can be changed when the agreement is different. With no written agreement, custom in Egypt is about 2.5%.')) + '</p>' +
-      pct('buyer', R.buyer, T('من المشتري', 'From the buyer')) + pct('seller', R.seller, T('من المالك', 'From the owner')) +
-      '<h3 class="dl__h">' + esc(T('2. الفريق بياخد كام من العمولة', '2. How much of it goes to the team')) + '</h3><p class="u-small u-muted">' + esc(T('الباقي للمكتب. محدش بيشوف الرقم ده غيرك.', 'The rest is the office\u2019s. Nobody but you sees this number.')) + '</p>' + pct('pool', R.pool, T('نصيب الفريق', 'The team\u2019s part')) +
+      '<h3 class="dl__h">' + esc(T('1. عمولتكم المعتادة في كل مكان', '1. What you usually charge in each place')) + '</h3><p class="u-small u-muted">' + esc(T('النسبة بتختلف: مدينتي غير العاصمة. اكتب بتاخدوا كام من كل طرف. بتتكتب لوحدها في الصفقة، وتتغيّر لو الاتفاق مختلف.', 'It differs: Madinaty is not the New Capital. Write what you take from each side. It is filled in on the deal, and can be changed when the agreement is different.')) + '</p>' +
+      '<div data-dlrates>' + rates(shown) + '</div>' +
+      '<h3 class="dl__h">' + esc(T('2. الفريق بياخد كام من العمولة', '2. How much of it goes to the team')) + '</h3><p class="u-small u-muted">' + esc(T('الباقي للمكتب. محدش بيشوف الرقم ده غيرك. مش محدد لسه؟ سيبه فاضي وكمّله بعدين.', 'The rest is the office\u2019s. Nobody but you sees this number. Not decided yet? Leave it empty and come back.')) + '</p>' + pct('pool', R.pool, T('نصيب الفريق', 'The team\u2019s part')) +
       '<h3 class="dl__h">' + esc(T('3. نصيب الفريق بيتقسم إزاي', '3. How the team\u2019s part is shared')) + '</h3><p class="u-small u-muted">' + esc(T('كل شغلانة ليها وزن. اتنين عملوا نفس الحاجة بيقسموها، واللي محدش عملها بتتوزع على الباقي. المجموع 100.', 'Each part has a weight. Two people on one part share it; a part nobody did is spread over the others. They add up to 100.')) + '</p>' +
       PARTS.map(function (k) { return pct('w_' + k, W[k], T(PART[k][0], PART[k][1])); }).join('') + '<p class="dl__sum" data-dlwsum></p>' +
       '</div><footer class="tdlg__f"><p class="err" data-derr hidden role="alert"></p><button type="submit" class="btn btn--gold">' + esc(T('احفظ', 'Save')) + '</button><button type="button" class="btn btn--ghost" data-tclose>' + esc(T('إلغاء', 'Cancel')) + '</button></footer></form>', T('النسب', 'Percentages'));
@@ -478,6 +529,7 @@ window.DARAK_DEALS = (function () {
       if (t.matches('[data-dlshare], [data-dlpool]')) { sums(); return; }
       if (t.closest('[data-dlrulesf]')) { wsum(); return; }
       const f = t.closest('[data-dlform]'); if (!f) return;
+      if (/^(p|com)_(buyer|seller)$/.test(t.name)) f.dataset['set' + t.name.split('_')[1]] = '1';
       if (/^(price|p_buyer|p_seller|com_buyer|com_seller)$/.test(t.name)) amounts(f, t);
       if (t.name === 'buyer') {
         f.elements.client.value = '';
@@ -489,10 +541,16 @@ window.DARAK_DEALS = (function () {
     });
     document.addEventListener('change', function (e) {
       const t = e.target;
+      if (t.matches('[data-dladdp]')) {
+        if (!t.value) return;
+        const b = t.closest('[data-dlrates]'), G = readRates(b), keys = places().map(function (p) { return p[0]; }).filter(function (k) { return G[k] || k === t.value; }), k = t.value;
+        b.innerHTML = rates(keys, G); $('[data-dlrate="' + k + ':buyer"]', b).focus(); return;
+      }
       if (t.matches('[data-dlpaper]')) { const id = S.openId; t.disabled = true; C.deskDealPaper(id, t.dataset.dlpaper, t.checked).then(function (r) { t.disabled = false; if (!r || !r.ok) { t.checked = !t.checked; DARAK.toast(why(r)); return; } load(); }); return; }
       const f = t.closest('[data-dlform]'); if (!f) return;
       if (t.matches('[data-dladd]')) { if (t.value) { people0.push({ person: t.value, part: t.dataset.dladd }); drawPeople(f); } return; }
-      if (t.name === 'kind') { f.dataset.kindset = '1'; kindWords(f); amounts(f, t); return; }
+      if (t.name === 'kind') { f.dataset.kindset = '1'; kindWords(f); amounts(f, t); if (t.value !== 'rent') placeOf(f); return; }
+      if (t.name === 'place') { f.dataset.placeset = '1'; placeOf(f); return; }
       if (t.name === 'unit') { unitOf(f); return; }
       if (/^(price|com_buyer|com_seller|com_out)$/.test(t.name) && num(t.value)) t.value = n2(num(t.value));
     });
@@ -502,8 +560,9 @@ window.DARAK_DEALS = (function () {
       if (f.matches('[data-dlask]')) { e.preventDefault(); const g = $('[type=submit]', f); g.disabled = true; f._run(f).then(function () { g.disabled = false; }); return; }
       if (f.matches('[data-dlrulesf]')) {
         e.preventDefault(); const w = {}; PARTS.forEach(function (k) { w[k] = num(f.elements['w_' + k].value); });
-        const p = f.elements.pool.value.trim();
-        after(p ? C.deskMoneySet('rules', { pool: num(p), buyer: f.elements.buyer.value.trim() ? num(f.elements.buyer.value) : null, seller: f.elements.seller.value.trim() ? num(f.elements.seller.value) : null, weights: w }) : Promise.resolve({ ok: false, why: 'nopool' }), T('اتحفظت', 'Saved')); return;
+        const p = f.elements.pool.value.trim(), R = readRates(f);
+        Object.keys(R).forEach(function (k) { ['buyer', 'seller'].forEach(function (s) { R[k][s] = R[k][s] ? num(R[k][s]) : null; }); });
+        after(C.deskMoneySet('rules', { pool: p ? num(p) : null, rates: R, weights: w }), T('اتحفظت', 'Saved')); return;
       }
       if (f.matches('[data-dlcost]')) { e.preventDefault(); C.deskMoneySet('cost', { what: f.elements.what.value, amount: num(f.elements.amount.value), day: S.d.month.slice(0, 7) === S.d.today.slice(0, 7) ? S.d.today : S.d.month }).then(function (r) { if (!r || !r.ok) { const x = $('[data-derr]', f); x.textContent = r && r.why === 'title' ? T('اكتب المصروف على إيه.', 'Write what it was for.') : why(r); x.hidden = false; return; } load(); }); return; }
       if (f.matches('[data-dlin]')) { e.preventDefault(); const id = f.dataset.dlin; after(C.deskDealCash(Number(id), { way: 'in', amount: num(f.elements.amount.value), how: f.elements.how.value, day: f.elements.day.value }), T('اتسجّل', 'Saved'), id); }

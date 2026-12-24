@@ -461,7 +461,9 @@ change it.
 who worked on it. Each confirms, the owner approves the split, and money is
 marked as it arrives and as it is handed over. A person sees their own share;
 totals and other people's numbers leave the database only for the owner. The
-percentages start empty: he sets them once, under *Percentages*.
+percentages start empty: he sets them once, under *Percentages*, one line per
+place (Madinaty is not the New Capital). A deal takes its place's rate from the
+unit, and the person writing it can change it.
 
 **Recording part of a call** (`call-rec.js`). Nothing is recorded until every
 person in the call agrees, and it stops for everybody the moment one withdraws

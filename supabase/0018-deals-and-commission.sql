@@ -34,8 +34,9 @@ begin;
 -- 1. THE TABLES
 -- -----------------------------------------------------------------------------
 alter table public.desk_rules  add column if not exists deal_pool    numeric check (deal_pool between 0 and 100);   -- the team's part of the commission, %
-alter table public.desk_rules  add column if not exists deal_buyer   numeric check (deal_buyer between 0 and 10);   -- the usual commission from each side, %
-alter table public.desk_rules  add column if not exists deal_seller  numeric check (deal_seller between 0 and 10);
+-- The usual commission from each side, place by place: Madinaty is not the New
+-- Capital. {"madinaty": {"buyer": 1, "seller": 1}, "other": {...}}, in %.
+alter table public.desk_rules  add column if not exists deal_rates   jsonb not null default '{}'::jsonb;
 alter table public.desk_rules  add column if not exists deal_weights jsonb not null
   default '{"unit":25,"client":25,"show":20,"close":15,"ads":10,"papers":5}'::jsonb;
 alter table public.desk_people add column if not exists goal   numeric check (goal >= 0);    -- sales this person aims for in a month
@@ -47,6 +48,7 @@ create table if not exists public.desk_deals (
   id           bigserial   primary key,
   kind         text        not null default 'sale' check (kind in ('sale', 'rent')),
   unit         text,
+  place        text,                                                      -- which place's rate applies
   title        text        not null check (length(btrim(title)) between 2 and 200),
   client       bigint      references public.enquiries(id) on delete set null,
   buyer        text,
@@ -176,7 +178,7 @@ create or replace function public.desk_deal_json(me public.desk_people, d public
 returns jsonb
 language sql stable security definer set search_path = public as $$
   select jsonb_build_object(
-      'id', d.id, 'kind', d.kind, 'unit', d.unit, 'title', d.title, 'client', d.client, 'buyer', d.buyer,
+      'id', d.id, 'kind', d.kind, 'unit', d.unit, 'place', d.place, 'title', d.title, 'client', d.client, 'buyer', d.buyer,
       'price', d.price, 'day', d.day, 'ends_on', d.ends_on, 'source', d.source, 'note', d.note, 'papers', d.papers,
       'state', d.state, 'why', d.why, 'by', public.desk_name(d.created_by), 'at', d.created_at,
       'may_edit', d.state = 'open' and (d.created_by = me.id or me.role = 'owner'),
@@ -216,7 +218,7 @@ begin
   select * into r from public.desk_rules limit 1;
 
   return jsonb_build_object('ok', true, 'me', me.id, 'owner', own, 'month', a, 'today', public.cairo_day(),
-    'usual', jsonb_build_object('buyer', r.deal_buyer, 'seller', r.deal_seller),
+    'usual', coalesce(r.deal_rates, '{}'::jsonb),
     'mates', (select jsonb_agg(public.desk_name(id) order by name_ar) from public.desk_people where active),
     -- this month, and anything older that still waits for somebody
     'rows', coalesce((select jsonb_agg(public.desk_deal_json(me, d) order by (d.state = 'open') desc, d.day desc, d.id desc)
@@ -239,7 +241,7 @@ begin
       from public.desk_deals d where d.kind = 'rent' and d.state = 'ok' and d.ends_on between public.cairo_day() - 30 and public.cairo_day() + 75
        and (own or d.created_by = me.id or exists (select 1 from public.desk_deal_parts p where p.deal = d.id and p.person = me.id))), '[]'::jsonb))
   || case when not own then '{}'::jsonb else jsonb_build_object(
-    'rules', jsonb_build_object('pool', r.deal_pool, 'buyer', r.deal_buyer, 'seller', r.deal_seller, 'weights', r.deal_weights),
+    'rules', jsonb_build_object('pool', r.deal_pool, 'rates', coalesce(r.deal_rates, '{}'::jsonb), 'weights', r.deal_weights),
     'sum', (select jsonb_build_object('n', count(*), 'value', coalesce(sum(d.price), 0), 'net', coalesce(sum(d.com_buyer + d.com_seller - d.com_out), 0),
               'team', coalesce(sum((select sum(p.amount) from public.desk_deal_parts p where p.deal = d.id)), 0))
               from public.desk_deals d where d.state = 'ok' and d.day >= a and d.day < z)
@@ -363,7 +365,8 @@ begin
   if v_new then
     insert into public.desk_deals (kind, unit, title, price, day, created_by) values (v_kind, v_unit, v_title, v_price, v_day, me.id) returning * into d;
   end if;
-  update public.desk_deals set kind = v_kind, unit = v_unit, title = v_title, client = v_client, price = v_price,
+  update public.desk_deals set kind = v_kind, unit = v_unit, title = v_title,
+    place = nullif(left(regexp_replace(lower(coalesce(p->>'place', '')), '[^a-z_]', '', 'g'), 20), ''), client = v_client, price = v_price,
     buyer = nullif(left(btrim(coalesce(p->>'buyer', q.name, '')), 120), ''), buyer_phone = nullif(left(btrim(coalesce(p->>'buyer_phone', q.phone, '')), 30), ''),
     seller = nullif(left(btrim(coalesce(p->>'seller', '')), 120), ''), seller_phone = nullif(left(btrim(coalesce(p->>'seller_phone', '')), 30), ''),
     com_buyer = v_b, com_seller = v_s, com_out = v_o, out_name = nullif(left(btrim(coalesce(p->>'out_name', '')), 120), ''),
@@ -553,19 +556,26 @@ $$;
 create or replace function public.desk_money_set(p_token uuid, p_what text, p jsonb)
 returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare me public.desk_people; w jsonb; v_sum numeric; v numeric; v_day date;
+declare me public.desk_people; w jsonb; g jsonb := '{}'::jsonb; z record; v_b numeric; v_s numeric; v_sum numeric; v numeric; v_day date;
 begin
   me := public.desk_who(p_token);
   if me.id is null then return jsonb_build_object('ok', false, 'why', 'gone'); end if;
   if me.role <> 'owner' then return jsonb_build_object('ok', false, 'why', 'norules'); end if;
   if p_what = 'rules' then
     v := public.unit_num(p->>'pool');
-    if v is null or v < 0 or v > 100 then return jsonb_build_object('ok', false, 'why', 'badpool'); end if;
-    if coalesce(public.unit_num(p->>'buyer'), 0) not between 0 and 10 or coalesce(public.unit_num(p->>'seller'), 0) not between 0 and 10 then return jsonb_build_object('ok', false, 'why', 'badpct'); end if;
+    -- may be left for later: a deal is still not approved without it
+    if v < 0 or v > 100 or (v is null and coalesce(btrim(p->>'pool'), '') <> '') then return jsonb_build_object('ok', false, 'why', 'badpool'); end if;
+    if jsonb_typeof(p->'rates') = 'object' then
+      for z in select key, value from jsonb_each(p->'rates') limit 30 loop
+        v_b := public.unit_num(z.value->>'buyer'); v_s := public.unit_num(z.value->>'seller');
+        if z.key !~ '^[a-z_]{2,20}$' or coalesce(v_b, 0) not between 0 and 10 or coalesce(v_s, 0) not between 0 and 10 then return jsonb_build_object('ok', false, 'why', 'badpct'); end if;
+        if v_b is not null or v_s is not null then g := g || jsonb_build_object(z.key, jsonb_build_object('buyer', v_b, 'seller', v_s)); end if;
+      end loop;
+    end if;
     select jsonb_object_agg(k, greatest(0, coalesce(public.unit_num(p->'weights'->>k), 0))) into w from unnest(array['unit', 'client', 'show', 'close', 'ads', 'papers']) k;
     select sum(value::numeric) into v_sum from jsonb_each_text(w);
     if v_sum <> 100 then return jsonb_build_object('ok', false, 'why', 'not100', 'sum', v_sum); end if;
-    update public.desk_rules set deal_pool = v, deal_buyer = public.unit_num(p->>'buyer'), deal_seller = public.unit_num(p->>'seller'), deal_weights = w, updated_by = me.id, updated_at = now();
+    update public.desk_rules set deal_pool = v, deal_rates = g, deal_weights = w, updated_by = me.id, updated_at = now();
     perform public.desk_note(p_token, 'money-rules', 'office', null, null);
   elsif p_what = 'goal' then
     update public.desk_people set goal = nullif(public.unit_num(p->>'goal'), 0) where id = p->>'person' and active;
