@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-24.1">
+<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-24.2">
 <title data-en="Team version | Darak">نسخة الفريق | دارك</title>
 <meta name="description" content="أدوات فريق دارك: إضافة الإعلانات، مراجعة الكتالوج، وتشغيل الاختبارات.">
 <link rel="canonical" href="https://darakmadinaty.com/staff.html">
@@ -89,8 +89,8 @@
       </div>
 
       <div id="staff-page" hidden>
-        <!-- team.js: one line saying what this page is for. -->
-        <p id="t-help" class="lede" hidden></p>
+        <!-- team.js: one line saying what this page is for, and how. -->
+        <div id="t-help" class="thelp" hidden></div>
 
         <div class="dtabpane" data-dtabpane="jobs" hidden>
           <!-- jobs.js: one job, one person (supabase/0013). -->
@@ -193,6 +193,8 @@
 
         <!-- team.js: the week, the board, the tools. day.js: my record. -->
         <div class="dtabpane" data-dtabpane="calendar" hidden><div id="t-cal"></div></div>
+        <!-- deals.js: who sold what, who worked on it, and whose share is ready. -->
+        <div class="dtabpane" data-dtabpane="deals" hidden><div id="t-deals" class="tstack"></div></div>
         <div class="dtabpane" data-dtabpane="notices" hidden><div id="t-notices" class="tstack"></div></div>
         <div class="dtabpane" data-dtabpane="tools" hidden><div id="t-tools" class="tools"></div></div>
         <div class="dtabpane" data-dtabpane="me" hidden><div id="t-me" class="tstack"></div>        </div>
@@ -204,25 +206,28 @@
 
 </main>
 
-<script src="assets/js/config.js?v=2026-12-24.1"></script>
-<script src="assets/js/i18n.js?v=2026-12-24.1"></script>
-<script src="assets/js/content.js?v=2026-12-24.1"></script>
-<script src="assets/js/data.js?v=2026-12-24.1"></script>
-<script src="assets/js/extras.js?v=2026-12-24.1"></script>
-<script src="assets/js/cloud.js?v=2026-12-24.1"></script>
-  <script src="assets/js/thread.js?v=2026-12-24.1"></script>
-<script src="assets/js/people.js?v=2026-12-24.1"></script>
-<script src="assets/js/account.js?v=2026-12-24.1"></script>
-<script src="assets/js/ui.js?v=2026-12-24.1"></script>
-<script src="assets/js/team.js?v=2026-12-24.1"></script>
-<script src="assets/js/calendar.js?v=2026-12-24.1"></script>
-<script src="assets/js/crew.js?v=2026-12-24.1"></script>
-<script src="assets/js/day.js?v=2026-12-24.1"></script>
-<script src="assets/js/leads.js?v=2026-12-24.1"></script>
-<script src="assets/js/desk.js?v=2026-12-24.1"></script>
-<script src="assets/js/desk-ui.js?v=2026-12-24.1"></script>
-<script src="assets/js/jobs.js?v=2026-12-24.1"></script>
-<script src="assets/js/crm.js?v=2026-12-24.1"></script>
-<script src="assets/js/staff.js?v=2026-12-24.1"></script>
+<script src="assets/js/config.js?v=2026-12-24.2"></script>
+<script src="assets/js/i18n.js?v=2026-12-24.2"></script>
+<script src="assets/js/content.js?v=2026-12-24.2"></script>
+<script src="assets/js/data.js?v=2026-12-24.2"></script>
+<script src="assets/js/extras.js?v=2026-12-24.2"></script>
+<script src="assets/js/cloud.js?v=2026-12-24.2"></script>
+  <script src="assets/js/thread.js?v=2026-12-24.2"></script>
+<script src="assets/js/people.js?v=2026-12-24.2"></script>
+<script src="assets/js/account.js?v=2026-12-24.2"></script>
+<script src="assets/js/arabic.js?v=2026-12-24.2"></script>
+<script src="assets/js/ui.js?v=2026-12-24.2"></script>
+<script src="assets/js/team.js?v=2026-12-24.2"></script>
+<script src="assets/js/calendar.js?v=2026-12-24.2"></script>
+<script src="assets/js/crew.js?v=2026-12-24.2"></script>
+<script src="assets/js/deals.js?v=2026-12-24.2"></script>
+<script src="assets/js/day.js?v=2026-12-24.2"></script>
+<script src="assets/js/leads.js?v=2026-12-24.2"></script>
+<script src="assets/js/desk.js?v=2026-12-24.2"></script>
+<script src="assets/js/desk-ui.js?v=2026-12-24.2"></script>
+<script src="assets/js/jobs.js?v=2026-12-24.2"></script>
+<script src="assets/js/match.js?v=2026-12-24.2"></script>
+<script src="assets/js/crm.js?v=2026-12-24.2"></script>
+<script src="assets/js/staff.js?v=2026-12-24.2"></script>
 </body>
 </html>

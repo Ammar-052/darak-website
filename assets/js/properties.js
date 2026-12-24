@@ -544,10 +544,10 @@
     const out = [];
     const add = (field, text) => out.push(
       '<span class="activechip">' + DARAK.esc(text) +
-      '<button type="button" data-drop="' + field + '" aria-label="remove">✕</button></span>');
+      '<button type="button" data-drop="' + field + '" aria-label="' + (I18N.lang === 'ar' ? 'إزالة' : 'Remove') + '">✕</button></span>');
     const addItem = (field, value, text) => out.push(
       '<span class="activechip">' + DARAK.esc(text) +
-      '<button type="button" data-drop-item="' + field + '" data-value="' + DARAK.esc(value) + '" aria-label="remove">✕</button></span>');
+      '<button type="button" data-drop-item="' + field + '" data-value="' + DARAK.esc(value) + '" aria-label="' + (I18N.lang === 'ar' ? 'إزالة' : 'Remove') + '">✕</button></span>');
 
     const money = v => I18N.money(v, { short: true });
     const unit  = I18N.lang === 'ar' ? 'م²' : 'm²';
@@ -571,7 +571,7 @@
       kids.forEach(id => { inAFamily[id] = true; });
       out.push('<span class="activechip">' + DARAK.esc(I18N.pick(fam)) +
         '<button type="button" data-drop-family="' + DARAK.esc(fam.id) +
-        '" aria-label="remove">✕</button></span>');
+        '" aria-label="' + (I18N.lang === 'ar' ? 'إزالة' : 'Remove') + '">✕</button></span>');
     });
     chosenTypes.forEach(t => {
       if (!inAFamily[t]) addItem('type', t, DARAK.typeLabel(t));
@@ -588,7 +588,7 @@
       else if (state.price_max)               txt = what + ' ≤ ' + money(state.price_max);
       else                                    txt = what + ' ≥ ' + money(state.price_min);
       out.push('<span class="activechip">' + DARAK.esc(txt) +
-        '<button type="button" data-drop="price" aria-label="remove">✕</button></span>');
+        '<button type="button" data-drop="price" aria-label="' + (I18N.lang === 'ar' ? 'إزالة' : 'Remove') + '">✕</button></span>');
     }
     if (state.area_min || state.area_max) {
       const what = I18N.lang === 'ar' ? 'المساحة' : 'Area';
@@ -597,7 +597,7 @@
       else if (state.area_max)              txt = what + ' ≤ ' + I18N.num(state.area_max) + ' ' + unit;
       else                                  txt = what + ' ≥ ' + I18N.num(state.area_min) + ' ' + unit;
       out.push('<span class="activechip">' + DARAK.esc(txt) +
-        '<button type="button" data-drop="area" aria-label="remove">✕</button></span>');
+        '<button type="button" data-drop="area" aria-label="' + (I18N.lang === 'ar' ? 'إزالة' : 'Remove') + '">✕</button></span>');
     }
 
     if (state.model)     add('model', I18N.t('model') + ' ' + state.model);

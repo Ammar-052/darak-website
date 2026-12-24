@@ -267,7 +267,7 @@ window.DARAK_JOBS = (function () {
   function twin(t) {
     if (!t) return;
     showNo(T('الإعلان ده عندنا قبل كده', 'We already have this advertisement'),
-      '<b>' + esc(T(t.ar || t.en, t.en || t.ar)) + '</b> #' + esc(t.code) + ' ' + esc(T('مع ', 'is with ') + (t.agent || T('المكتب', 'the office')) +
+      '<b>' + esc(T(t.ar || t.en, t.en || t.ar)) + '</b> #' + esc(t.code) + ' ' + esc(T('مع ', 'is with ') + (DARAK_PEOPLE.agent(t.agent) || T('المكتب', 'the office')) +
         (t.by === 'owner' ? T('، بنفس رقم المالك ونفس المساحة', ', same owner\u2019s number and same area') : T('، بنفس المبنى والمساحة والسعر', ', same building, area and price')) +
         T('. مينفعش نفس الإعلان يتعمل مرتين.', '. The same advertisement is never made twice.')),
       '<a class="ibtn ibtn--go" href="inventory.html#unit=' + esc(t.code) + '" onclick="setTimeout(function(){location.reload()},0)">' + esc(T('افتح الإعلان الموجود', 'Open the one we have')) + '</a>', null, true);
@@ -385,11 +385,11 @@ window.DARAK_JOBS = (function () {
         return '<button type="button" class="chip2" data-jkind="' + w.kind + '" aria-pressed="' + (on === w) + '"' + (w.ads.length ? '' : ' disabled') + '>' + esc(kindName(w.kind)) + ' <b>' + (w.ads.length ? w.ads[0].left : 0) + '</b></button>';
       }).join('') + '</div>' : '') +
       (on ? '<ul class="jads">' + show.map(function (a) {
-        const t = T(a.ar || a.en, a.en || a.ar);
+        const t = DARAK.arabicOf(T(a.ar || a.en, a.en || a.ar));
         const note = a.kind === 'confirm' ? T('إعلانها اتشال من المواقع. اسأل المالك.', 'Its advert came down on the portals. Ask the owner.')
           : a.kind === 'photos' ? T('عليها ', 'It has ') + a.nimg + T(' صور بس', ' photos only')
           : a.kind === 'price' ? T('معروضة من ', 'Listed since ') + a.since : '#' + a.code;
-        return '<li class="jad"><img src="' + esc(DARAK.photoUrl({ pref: a.pref, imgs: a.img ? [a.img] : [] }, 0)) + '" alt="" loading="lazy" width="96" height="72"><div><a href="inventory.html#unit=' + esc(a.code) + '">' + esc(t) + '</a><small>' + esc(note) + (a.agent ? ' · ' + esc(a.agent) : '') + '</small></div>' +
+        return '<li class="jad"><img src="' + esc(DARAK.photoUrl({ pref: a.pref, imgs: a.img ? [a.img] : [] }, 0)) + '" alt="" loading="lazy" width="96" height="72"><div><a href="inventory.html#unit=' + esc(a.code) + '">' + esc(t) + '</a><small>' + esc(note) + (a.agent ? ' · ' + esc(DARAK_PEOPLE.agent(a.agent)) : '') + '</small></div>' +
           '<button type="button" class="ibtn ibtn--go" data-jclaim="' + esc(a.kind) + '" data-code="' + esc(a.code) + '">' + esc(doName(a.kind)) + '</button></li>';
       }).join('') + '</ul>' + (on.ads.length > 4 ? '<button type="button" class="ibtn" data-jmore>' + esc(T('إعلانات تانية', 'Other adverts')) + '</button>' : '')
         : W.length ? '<p class="wsempty">' + icon('checkcircle') + esc(T('مفيش إعلان محتاج منك حاجة دلوقتي.', 'No advertisement needs you right now.')) + '</p>' : '') + '</section>';

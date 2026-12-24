@@ -73,11 +73,11 @@
         '<img alt="">' +
         '<figcaption class="lightbox__cap"></figcaption>' +
       '</figure>' +
-      '<button class="lightbox__x" type="button" data-lb-close aria-label="Close">' +
+      '<button class="lightbox__x" type="button" data-lb-close aria-label="' + (I18N.lang === 'ar' ? 'إغلاق' : 'Close') + '">' +
         DARAK.icon('close') + '</button>' +
-      '<button class="lightbox__nav lightbox__nav--prev" type="button" data-lb-step="-1" aria-label="Previous">' +
+      '<button class="lightbox__nav lightbox__nav--prev" type="button" data-lb-step="-1" aria-label="' + (I18N.lang === 'ar' ? 'السابقة' : 'Previous') + '">' +
         DARAK.icon('chevron') + '</button>' +
-      '<button class="lightbox__nav lightbox__nav--next" type="button" data-lb-step="1" aria-label="Next">' +
+      '<button class="lightbox__nav lightbox__nav--next" type="button" data-lb-step="1" aria-label="' + (I18N.lang === 'ar' ? 'التالية' : 'Next') + '">' +
         DARAK.icon('chevron') + '</button>';
     document.body.appendChild(lbEl);
 
@@ -399,6 +399,7 @@
       '<div class="sharerow">' +
         '<button type="button" data-share>' + DARAK.icon('share') + I18N.t('share') + '</button>' +
         '<button type="button" data-copy>' + DARAK.icon('copy') + I18N.t('copy_link') + '</button>' +
+        '<button type="button" data-print>' + DARAK.icon('file') + (I18N.lang === 'ar' ? 'اطبع أو احفظ PDF' : 'Print or save as PDF') + '</button>' +
       '</div>' +
     '</div>';
   }
@@ -430,6 +431,13 @@
               visitTimes().map(o => '<option value="' + o[0] + '">' + esc(o[1]) + '</option>').join('') +
             '</select></div>' +
         '</div>' +
+        /* Many buyers of Madinaty live in the Gulf. A viewing by video call,
+           from inside the flat, is one Darak can already do (call.html). */
+        '<div class="field"><label for="e-how">' + (I18N.lang === 'ar' ? 'طريقة المعاينة' : 'How would you like to see it?') + '</label>' +
+          '<select class="select" id="e-how" name="visit_how">' +
+            '<option value="">' + (I18N.lang === 'ar' ? 'زيارة الوحدة' : 'Visit in person') + '</option>' +
+            '<option value="video">' + (I18N.lang === 'ar' ? 'مكالمة فيديو من داخل الوحدة' : 'A video call from inside the unit') + '</option>' +
+          '</select></div>' +
         '<div class="field"><label for="e-msg">' + (I18N.lang === 'ar' ? 'رسالتك' : 'Your message') + '</label>' +
           '<textarea class="textarea" id="e-msg" name="message" rows="3">' +
           esc((I18N.lang === 'ar' ? 'مهتم بالوحدة كود ' : 'Interested in unit ref ') + p.code) + '</textarea></div>' +
@@ -818,7 +826,7 @@
   function renderUnit(p) {
     const D = DARAK.data();
     const title = DARAK.unitTitle(p);
-    const desc  = I18N.pick(p, 'desc');
+    const desc  = DARAK.arabicOf(I18N.pick(p, 'desc'));
 
     document.title = title + ' | ' + (I18N.lang === 'ar' ? 'دارك' : 'Darak');
     const metaDesc = document.querySelector('meta[name="description"]');
@@ -962,6 +970,9 @@
       }
     });
 
+    const printBtn = document.querySelector('[data-print]');
+    if (printBtn) printBtn.addEventListener('click', () => DARAK_SHEET.open(p));
+
     const shareBtn = document.querySelector('[data-share]');
     if (shareBtn) shareBtn.addEventListener('click', async () => {
       const t = DARAK.unitTitle(p);
@@ -1054,7 +1065,8 @@
 
     const draw = () => (unit ? renderUnit(unit) : notFound());
     draw();
-    if (unit) { loadDetail(unit, draw); countView(unit); }
+    const printIt = DARAK.params().get('print') === '1';
+    if (unit) { loadDetail(unit, () => { draw(); if (printIt) DARAK_SHEET.open(unit); }); countView(unit); }
     document.addEventListener('darak:lang', draw);
   });
 })();

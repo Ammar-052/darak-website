@@ -364,6 +364,31 @@
     return out;
   });
 
+  /* The other direction, and the one the office asked for by name: "some people
+     don't know English... fully Arabic". Codes, brands on a sign and an address
+     are allowed; an English WORD in an Arabic page is not. Adverts are written
+     by hand, so a word nobody has met yet may appear: add it to arabic.js. */
+  const LATIN_OK = /^(darak|darakmadinaty|openstreetmap|whatsapp|jpg|png|heic|pdf|std|twin|quad|pn|ch|th|vg|mz|hdf|tmg|ii|iii|ctrl|en|com|html|www|https?|extras|js|sql|assets|img|uploads|staff-passcode|local)$/i;
+  CHECKS.push(function englishInArabic(win) {
+    if (!win.I18N || win.I18N.lang !== 'ar') return [];
+    const d = win.document, out = [], seen = {};
+    const look = function (s, el, how) {
+      const w = (String(s).replace(/https?:\/\/\S+|\S+@\S+/g, '').match(/[A-Za-z][A-Za-z'’\-]*[A-Za-z]/g) || []).filter(function (x) { return !LATIN_OK.test(x) && !/^x+$/i.test(x); });
+      if (w.length && !seen[w.join(' ')]) { seen[w.join(' ')] = 1; out.push({ what: 'English in the Arabic site' + how + ': "' + w.slice(0, 5).join(' ') + '"', where: describe(el) }); }
+    };
+    const tw = d.createTreeWalker(d.body, win.NodeFilter.SHOW_TEXT);
+    let n;
+    while ((n = tw.nextNode())) {
+      const p = n.parentElement;
+      if (!p || /^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE|KBD)$/.test(p.tagName) || !p.getClientRects().length) continue;
+      look(n.nodeValue, p, '');
+    }
+    d.querySelectorAll('[aria-label],[placeholder],[title]').forEach(function (el) {
+      if (el.getClientRects().length) ['aria-label', 'placeholder', 'title'].forEach(function (a) { if (el.getAttribute(a) && !el.matches('[data-f$="_en"], [name$="_en"]')) look(el.getAttribute(a), el, ' (' + a + ')'); });
+    });
+    return out.slice(0, 8);
+  });
+
   /* A thumb is about 9 mm across. The target that actually goes wrong is the
      icon-only one -- an arrow or a close button drawn at the size of its
      glyph, with nothing around it to catch a near miss. A text link is a

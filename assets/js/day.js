@@ -34,7 +34,8 @@ window.DARAK_DAY = (function () {
     'lead-log': ['تواصل مع عميل', 'client contacts'], 'lead-new': ['عميل جديد اتسجّل', 'new clients recorded'], 'lead-add': ['عميل جديد اتسجّل', 'new clients recorded'],
     'lead-visit': ['معاينة اترتبت', 'viewings arranged'], 'job-done': ['مهمة خلصت', 'tasks finished'], 'job-ok': ['مهمة اتراجعت', 'tasks checked'], 'event-done': ['معاد تم', 'appointments kept'],
     'unit-new': ['وحدة جديدة', 'new units'], 'unit-edit': ['وحدة اتعدّلت', 'units updated'], 'unit-status': ['حالة وحدة اتغيّرت', 'unit statuses changed'],
-    'unit-channels': ['نشر على المواقع', 'portal listings'], 'request-decide': ['رد على مالك', 'owner requests decided'], 'request-reply': ['رسالة لمالك', 'messages to owners']
+    'unit-channels': ['نشر على المواقع', 'portal listings'], 'request-decide': ['رد على مالك', 'owner requests decided'], 'request-reply': ['رسالة لمالك', 'messages to owners'],
+    'deal-new': ['صفقة اتسجّلت', 'deals written']
   };
   const HOW = {
     code: ['بالكود', 'with the code'], self: ['من غير كود (إدارة)', 'no code (management)'], outside: ['بره المكتب', 'outside the office'],
@@ -103,7 +104,27 @@ window.DARAK_DAY = (function () {
     'day-out':        ['سجّل انصراف',           'signed out for the day'],
     'day-verdict':    ['رد على يوم حد',         'answered somebody\'s day'],
     'notice-add':     ['كتب تنبيه للفريق',      'wrote to the team'],
-    'notice-drop':    ['شال تنبيه',             'took a notice down']
+    'notice-drop':    ['شال تنبيه',             'took a notice down'],
+    'deal-new':       ['سجّل صفقة',             'wrote a deal'],
+    'deal-edit':      ['عدّل صفقة',             'changed a deal'],
+    'deal-say':       ['رد على دوره في صفقة',   'answered about their part in a deal'],
+    'deal-claim':     ['قال إنه اشتغل على صفقة', 'said they worked on a deal'],
+    'deal-ok':        ['وافق على صفقة',         'approved a deal'],
+    'deal-no':        ['لغى صفقة',              'cancelled a deal'],
+    'deal-again':     ['فتح صفقة تاني',         'reopened a deal'],
+    'deal-in':        ['سجّل عمولة وصلت',       'recorded commission received'],
+    'deal-out':       ['سجّل تسليم نصيب',       'recorded a share handed over'],
+    'deal-undo':      ['شال سطر فلوس',          'removed a money line'],
+    'deal-paper':     ['علّم على ورق صفقة',     'ticked a deal paper'],
+    'money-rules':    ['غيّر نسب العمولة',      'changed the commission percentages'],
+    'goal-set':       ['حدد هدف شهر لحد',       'set somebody\'s monthly goal'],
+    'cost-add':       ['سجّل مصروف',            'recorded a cost'],
+    'deals-export':   ['نزّل ملف الصفقات',      'saved the deals file'],
+    'lead-edit':      ['عدّل بيانات عميل',      'changed a client\'s details'],
+    'key-take':       ['خد مفتاح وحدة',         'took a unit\'s key'],
+    'key-back':       ['رجّع مفتاح وحدة',       'returned a unit\'s key'],
+    'unit-agree':     ['حدّث اتفاق مع مالك',    'updated an owner\'s agreement'],
+    'call-rec':       ['سجّل جزء من مكالمة',    'recorded part of a call']
   };
 
   function said(a) { const w = window.DARAK_SAYS[a.what]; return w ? T(w[0], w[1]) : a.what; }

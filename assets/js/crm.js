@@ -738,7 +738,7 @@ window.DARAK_CRM = (function () {
         (r.budget ? '<dt>' + esc(T('الميزانية', 'Budget')) + '</dt><dd>' + esc(money(r.budget, r.purpose === 'rent')) + '</dd>' : '') +
         (r.beds ? '<dt>' + esc(T('الغرف', 'Bedrooms')) + '</dt><dd>' + esc(r.beds) + '</dd>' : '') +
         (r.purpose ? '<dt>' + esc(T('عايز', 'Wants')) + '</dt><dd>' + esc(r.purpose === 'rent' ? T('إيجار', 'To rent') : T('شراء', 'To buy')) + '</dd>' : '') +
-        '<dt>' + esc(T('جه منين', 'Came from')) + '</dt><dd>' + esc(pick(FORM, r.form || 'site')) + '</dd>' +
+        '<dt>' + esc(T('جه منين', 'Came from')) + '</dt><dd>' + esc(r.source && window.DARAK_DEALS ? DARAK_DEALS.source(r.source) : pick(FORM, r.form || 'site')) + '</dd>' +
         '<dt>' + esc(T('وصل', 'Arrived')) + '</dt><dd>' + esc(new Date(r.created_at).toLocaleString(loc(), { timeZone: TZ, day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })) + '</dd>' +
         (r.first_reply_at && r.form !== 'desk' ? '<dt>' + esc(T('أول رد بعد', 'First reply after')) + '</dt><dd>' + esc(span(new Date(r.first_reply_at) - new Date(r.created_at))) + '</dd>' : '') +
         (r.touches ? '<dt>' + esc(T('اتكلمنا معاه', 'Contacts')) + '</dt><dd>' + esc(r.touches) + T(' مرة', '') + '</dd>' : '') +
@@ -811,9 +811,11 @@ window.DARAK_CRM = (function () {
         '<span class="dr__who">' + esc(T('مسؤول عنه: ', 'With: ')) + whoCtl + '</span>' +
       '</div>' +
       nextBox +
+      (r.status === 'won' && mayEdit && fresh() ? '<button type="button" class="btn btn--sm btn--gold crm__deal" data-crmdeal>' + icon('handshake') + esc(T('سجّل الصفقة ومين اشتغل عليها', 'Write the deal and who worked on it')) + '</button>' : '') +
       form +
       visit +
-      '<details class="dsec" open><summary>' + icon('file') + esc(T('طلب إيه', 'What they asked for')) + '</summary>' + asked + '</details>' +
+      (OPEN[r.status] && window.DARAK_MATCH ? DARAK_MATCH.block(r, S.me) : '') +
+      '<details class="dsec" open><summary>' + icon('file') + esc(T('طلب إيه', 'What they asked for')) + '</summary>' + asked + (mayEdit && fresh() ? editForm(r) : '') + '</details>' +
       '<section class="dsec dsec--story"><h3>' + icon('list') + esc(T('اللي حصل لحد دلوقتي', 'Everything so far')) + '</h3><div data-story>' +
         '<div class="skel"><span></span><span></span></div></div></section>';
     if (S.story) drawStory();
@@ -821,7 +823,40 @@ window.DARAK_CRM = (function () {
     if (o.focusLog) { const t = $('textarea[name=note]', host); if (t) t.focus(); }
   }
 
+  function fresh() { return !!(window.DARAK_TEAM && DARAK_TEAM.fresh && DARAK_TEAM.fresh()); }
+
+  /* A client's details, to correct or complete. Folded away: most days
+     nobody needs it, and the card is long enough. */
+  function editForm(r) {
+    const f = function (l, inner) { return '<label class="logf__row"><span class="logf__l">' + esc(l) + '</span>' + inner + '</label>'; };
+    const i = function (n, v, x) { return '<input class="input input--sm" name="' + n + '" value="' + esc(v == null ? '' : v) + '" autocomplete="off"' + (x || '') + '>'; };
+    return '<details class="crm__ed"><summary class="linkish">' + esc(T('عدّل أو كمّل البيانات', 'Correct or complete the details')) + '</summary><form data-crmedit novalidate><div class="logf__grid">' +
+      f(T('الاسم', 'Name'), i('name', r.name)) + f(T('التليفون', 'Phone'), i('phone', r.phone, ' type="tel" dir="ltr"')) +
+      f(T('شراء ولا إيجار', 'Buy or rent'), '<select class="input input--sm" name="purpose">' + [['', 'مقالش', 'Did not say'], ['sale', 'شراء', 'Buy'], ['rent', 'إيجار', 'Rent']].map(function (o) { return '<option value="' + o[0] + '"' + ((r.purpose === 'rent' ? 'rent' : r.purpose ? 'sale' : '') === o[0] ? ' selected' : '') + '>' + esc(T(o[1], o[2])) + '</option>'; }).join('') + '</select>') +
+      f(T('الميزانية (ج)', 'Budget (EGP)'), i('budget', r.budget ? Number(r.budget).toLocaleString('en-US') : '', ' inputmode="numeric"')) + f(T('غرف', 'Bedrooms'), i('beds', r.beds, ' inputmode="numeric"')) + f(T('كود وحدة', 'Unit code'), i('code', r.property_code, ' inputmode="numeric" dir="ltr"')) +
+      f(T('عرفنا منين', 'How they heard of us'), '<select class="input input--sm" name="source">' + DARAK_DEALS.options(DARAK_DEALS.SOURCE, r.source, T('مش عارف', 'Not sure')) + '</select>') + '</div>' +
+      f(T('عايز إيه', 'What they want'), '<textarea class="input" name="message" rows="2">' + esc(r.message || '') + '</textarea>') +
+      '<div class="logf__acts"><button class="btn btn--sm" type="submit">' + esc(T('احفظ البيانات', 'Save the details')) + '</button><small class="err" data-ederr hidden></small></div></form></details>';
+  }
+  function submitEdit(form) {
+    const f = new FormData(form), id = S.open, n = function (v) { return String(v || '').replace(/[٠-٩]/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(c); }).replace(/[^\d.]/g, ''); }, go = $('[type=submit]', form);
+    go.disabled = true;
+    C.deskLeadEdit(id, { name: f.get('name'), phone: f.get('phone'), purpose: f.get('purpose'), budget: n(f.get('budget')), beds: n(f.get('beds')), code: n(f.get('code')), source: f.get('source'), message: f.get('message') }).then(function (r) {
+      go.disabled = false;
+      if (!r || !r.ok) { const e = $('[data-ederr]', form); e.textContent = r && r.why === 'empty' ? T('لازم اسم أو تليفون.', 'A name or a phone is needed.') : why(r); e.hidden = false; return; }
+      DARAK.toast(T('اتحفظت', 'Saved'));
+      load(true).then(function () { if (S.open === id) { drawDrawer(); refreshStory(); } });
+    });
+  }
+  function writeDeal(r) {
+    const unit = r.property_code || '';
+    closeDrawer();
+    DARAK_DEALS.form({ client: r.id, name: r.name || '', phone: r.phone || '', unit: unit, kind: r.purpose === 'rent' ? 'rent' : 'sale', source: r.source || '' });
+  }
+
   const SAY = {
+    'lead-edit':   ['عدّل بيانات العميل', 'changed the client\u2019s details', 'file'],
+    'deal-new':    ['سجّل صفقة', 'wrote a deal', 'handshake'],
     'lead-new':    ['سجّل العميل', 'wrote the client down', 'plus'],
     'lead-add':    ['سجّل العميل', 'wrote the client down', 'plus'],
     'lead-take':   ['خد العميل', 'took the client', 'user'],
@@ -902,7 +937,7 @@ window.DARAK_CRM = (function () {
     layer.className = 'ws-layer';
     layer.innerHTML =
       '<div class="scrim" hidden data-scrim></div>' +
-      '<aside class="drawer2" hidden role="dialog" aria-modal="true" aria-label="Client"><div class="drawer2__body"></div></aside>' +
+      '<aside class="drawer2" hidden role="dialog" aria-modal="true"><div class="drawer2__body"></div></aside>' +
       '<div class="modal2" hidden role="dialog" aria-modal="true">' +
         '<form class="modal2__card" novalidate>' +
           '<header class="dr__h"><h2 class="dr__name" data-t="new-h"></h2><button type="button" class="dr__x" data-closenew aria-label="' + esc(T('اقفل', 'Close')) + '">' + icon('close') + '</button></header>' +
@@ -918,7 +953,8 @@ window.DARAK_CRM = (function () {
             '<label class="logf__row"><span class="logf__l" data-t="beds"></span><input class="input input--sm" name="beds" type="number" inputmode="numeric" min="0" max="10"></label>' +
             '<label class="logf__row"><span class="logf__l" data-t="purpose"></span><select class="input input--sm" name="purpose"><option value=""></option><option value="sale"></option><option value="rent"></option></select></label>' +
           '</div>' +
-          '<div class="logf__row"><span class="logf__l" data-t="temp"></span><div data-tempseg></div></div>' +
+          '<div class="logf__grid"><div class="logf__row"><span class="logf__l" data-t="temp"></span><div data-tempseg></div></div>' +
+            '<label class="logf__row" data-srcbox hidden><span class="logf__l" data-t="source"></span><select class="input input--sm" name="source"></select></label></div>' +
           '<fieldset class="logf__next"><legend data-t="next"></legend>' +
             '<div class="chips2 chips2--tight" data-quicks></div>' +
             '<div class="logf__grid"><input class="input input--sm" type="datetime-local" name="next_at"><input class="input input--sm" name="next_step"></div>' +
@@ -947,6 +983,7 @@ window.DARAK_CRM = (function () {
       name: T('الاسم', 'Name'), phone: T('التليفون', 'Phone'),
       asked: T('عايز إيه؟ اكتب كل اللي قاله', 'What do they want? Write everything they said'), code: T('كود وحدة', 'Unit code'),
       budget: T('الميزانية', 'Budget'), beds: T('غرف', 'Bedrooms'), purpose: T('شراء ولا إيجار', 'Buy or rent'),
+      source: T('عرفنا منين؟', 'How did they hear of us?'),
       temp: T('جدّي قد إيه؟', 'How serious?'), next: T('هتكلّمه تاني إمتى؟', 'When will you contact them next?'), save: T('احفظ', 'Save')
     };
     $$('[data-t]', box).forEach(function (el) { el.textContent = W[el.dataset.t] || ''; });
@@ -955,6 +992,8 @@ window.DARAK_CRM = (function () {
     $('[name=message]', box).placeholder = T('3 غرف، B6، جاهزة للسكن', 'Three bedrooms, B6, ready to move in');
     $('[name=next_step]', box).placeholder = T('هتعمل إيه؟ مثلاً: يبعتله 3 شقق', 'What will you do? e.g. send 3 flats');
     $('[data-tempseg]', box).innerHTML = seg('temp', TEMP, ['hot', 'warm', 'cold'], '');
+    $('[data-srcbox]', box).hidden = !fresh() || !window.DARAK_DEALS;
+    if (window.DARAK_DEALS) $('[name=source]', box).innerHTML = DARAK_DEALS.options(DARAK_DEALS.SOURCE, '', T('مش عارف', 'Not sure'));
     $('[data-quicks]', box).innerHTML = QUICK.map(function (q) {
       return '<button type="button" class="chip2" data-quick="' + q[0] + '">' + esc(T(q[1], q[2])) + '</button>';
     }).join('');
@@ -1019,6 +1058,8 @@ window.DARAK_CRM = (function () {
       DARAK.toast(T('اتسجّل', 'Saved'));
       S.openOpts = {};
       S.dirty = false;
+      /* Agreed: the next thing is who worked on it, while they are all here. */
+      if (body.status === 'won' && fresh()) { load(true); writeDeal(r); return; }
       load(true).then(function () {
         C.deskLeadStory(r.id).then(function (s) { if (s && s.ok) { S.story = s; drawStory(); } });
       });
@@ -1062,6 +1103,7 @@ window.DARAK_CRM = (function () {
         return;
       }
       closeNew();
+      if (f.get('source') && fresh()) C.deskLeadEdit(res.id, { source: f.get('source'), quiet: true });
       DARAK.toast(T('اتسجّل باسمك', 'Saved under your name'));
       load(true).then(function () { openDrawer(res.id); });
     });
@@ -1075,6 +1117,7 @@ window.DARAK_CRM = (function () {
       if (t.closest('[data-scrim]')) { closeNew(); closeDrawer(); return; }
       if (t.closest('[data-close]')) { closeDrawer(); return; }
       if (t.closest('[data-closenew]')) { closeNew(); return; }
+      if (t.closest('[data-crmdeal]')) { const w = byId(S.open); if (w) writeDeal(w); return; }
       const ce = t.closest('[data-cevent]');
       if (ce) { const r = byId(ce.dataset.cevent); if (r && window.DARAK_CAL) DARAK_CAL.form({ client: r.id, name: r.name || '', phone: r.phone || '', unit: r.property_code || '', kind: r.property_code ? 'visit' : 'meet' }); return; }
       const segB = t.closest('.seg__b[data-how], .seg__b[data-temp]');
@@ -1136,6 +1179,7 @@ window.DARAK_CRM = (function () {
       ev.preventDefault();
       const f = ev.target;
       if (f.matches('[data-logf]')) submitLog(f);
+      else if (f.matches('[data-crmedit]')) submitEdit(f);
       else if (f.closest('.modal2')) submitNew(f, false);
     });
   }

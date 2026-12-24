@@ -663,13 +663,15 @@ const DARAK = (function () {
     return bits.join(ar ? ' — ' : ' — ');
   }
 
+  /* "East Hub" in an Arabic page is إيست هب (assets/js/arabic.js). */
+  function arabicOf(s) { return I18N.lang === 'ar' && window.DARAK_ARABIC ? DARAK_ARABIC.say(s) : s; }
   function unitTitle(p) {
     if (!p) return '';
     const want = I18N.lang;
     const mine = I18N.pick(p, 'title');
-    if (mine && scriptOf(mine) === want) return mine;
+    if (mine && scriptOf(mine) === want) return arabicOf(mine);
     const other = want === 'ar' ? p.title_en : p.title_ar;
-    if (other && scriptOf(other) === want) return other;
+    if (other && scriptOf(other) === want) return arabicOf(other);
     return builtTitle(p);
   }
 
@@ -1206,7 +1208,7 @@ const DARAK = (function () {
     const words = asList(f.words).map(function (w) { return String(w).trim().toLowerCase(); })
                                  .filter(Boolean);
     if (words.length) {
-      const text = [p.code, p.title_ar, p.title_en, p.model]
+      const text = [p.code, p.title_ar, arabicOf(p.title_ar), p.title_en, p.model]
         .filter(Boolean).join(' ').toLowerCase();
       for (let i = 0; i < words.length; i++) {
         if (text.indexOf(words[i]) === -1) return false;
@@ -1215,7 +1217,7 @@ const DARAK = (function () {
 
     if (given(f.q)) {
       const needle = String(f.q).toLowerCase();
-      const hay = [p.code, p.title_ar, p.title_en, p.desc_ar, p.desc_en, p.model,
+      const hay = [p.code, p.title_ar, arabicOf(p.title_ar), p.title_en, p.desc_ar, p.desc_en, p.model,
         label(DATA().cities, p.city), label(DATA().phases, p.phase), typeLabel(p.type)]
         .filter(Boolean).join(' ').toLowerCase();
       if (hay.indexOf(needle) === -1) return false;
@@ -1518,7 +1520,7 @@ const DARAK = (function () {
     document.querySelectorAll('[data-cfg-socials]').forEach(box => {
       const items = Object.entries(c.social).filter(([, url]) => url);
       box.innerHTML = items.map(([k, url]) =>
-        '<a href="' + esc(url) + '" target="_blank" rel="noopener" aria-label="' + k + '">' + icon(k) + '</a>').join('');
+        '<a href="' + esc(url) + '" target="_blank" rel="noopener" aria-label="' + (I18N.lang === 'ar' ? ({ facebook: 'فيسبوك', instagram: 'إنستجرام', youtube: 'يوتيوب', tiktok: 'تيك توك', linkedin: 'لينكد إن' })[k] || k : k) + '">' + icon(k) + '</a>').join('');
       box.hidden = !items.length;
     });
 
@@ -1693,7 +1695,7 @@ const DARAK = (function () {
     statusOf, isOpen, tierBadge, statusBadge, today,
     renderPhotos,
     stageLabel, stageNote, stageTone,
-    unitTitle, builtTitle, fairPrice, isDeal, isFresh, listedText, arDays, forgetLive,
+    unitTitle, arabicOf, builtTitle, fairPrice, isDeal, isFresh, listedText, arDays, forgetLive,
     PHOTO_SIZE, PLACEHOLDER,
     countIf, priceBounds, areaBounds, BEDS_PLUS, fillSelect, toast,
     params, setParams, boot, initChrome, fillChrome

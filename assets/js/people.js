@@ -78,6 +78,7 @@ window.DARAK_PEOPLE = (function () {
   /* The owner adds and removes people from the team page (supabase/0017), so
      the list above is only what the page starts with. The real one comes from
      the database, and the last answer is kept so the next visit starts right. */
+  const BASE = LIST;            // somebody who left still has adverts
   const KEEP = 'darak.people';
   function use(rows) {
     if (!Array.isArray(rows) || !rows.length) return false;
@@ -113,6 +114,16 @@ window.DARAK_PEOPLE = (function () {
     return (ar ? person.ar : person.en) || person.en || person.ar || person.id;
   }
 
+  /** The name behind a listing's `agent` field, which the import wrote in
+      English letters whatever the language of the page. */
+  function agent(label) {
+    const key = function (s) { return String(s || '').trim().replace(/\s+/g, ' ').toLowerCase(); }, want = key(label);
+    if (!want) return '';
+    if (want === 'darak for real estate') return window.I18N && I18N.lang === 'ar' ? 'المكتب' : 'The office';
+    const p = LIST.concat(BASE).filter(function (x) { return key(x.agent) === want || key(x.en) === want; })[0];
+    return p ? name(p) : String(label);
+  }
+
   /** Sorted for a dropdown: alphabetical in whichever script is showing,
       so the list does not reshuffle meaninglessly between languages but
       is always findable by eye in the one on screen. */
@@ -145,5 +156,5 @@ window.DARAK_PEOPLE = (function () {
     if (keep && byId(keep)) sel.value = keep;
   }
 
-  return { all: all, refresh: refresh, byId: byId, name: name, sorted: sorted, fillSelect: fillSelect };
+  return { all: all, refresh: refresh, byId: byId, name: name, agent: agent, sorted: sorted, fillSelect: fillSelect };
 })();

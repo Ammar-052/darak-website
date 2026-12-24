@@ -109,7 +109,7 @@ window.DARAK_CAL = (function () {
       if (out.some(function (x) { return x.kind === 'event' && x.client && Number(x.client) === Number(a.r.id) && Math.abs(x.at - a.at) < 6e4; })) return;
       const v = a.kind === 'visit';
       out.push({ key: a.key, at: a.at, kind: a.kind, id: a.r.id, a: a.r.name || T('عميل', 'Client'), b: v ? T('معاينة', 'Viewing') + (a.r.property_code ? ' #' + a.r.property_code : '') : (a.r.next_step || T('متابعة', 'Follow up')),
-        time: (v && crm.cal.part(a.r.visit_time)) || hm(a.at), who: a.r.assigned_to || '', free: !a.r.assigned_to, unit: v ? a.r.property_code : '', yes: v && a.r.visit_state === 'confirmed' });
+        time: (v && crm.cal.part(a.r.visit_time)) || hm(a.at), who: DARAK_PEOPLE.agent(a.r.assigned_to), free: !a.r.assigned_to, unit: v ? a.r.property_code : '', yes: v && a.r.visit_state === 'confirmed' });
     });
     const J = window.DARAK_JOBS && DARAK_JOBS.data && DARAK_JOBS.data();
     if (J) J.jobs.forEach(function (j) {
@@ -152,7 +152,6 @@ window.DARAK_CAL = (function () {
     const inside = all.filter(function (i) { return i.key >= days[0] && i.key <= days[days.length - 1]; });
     const head = S.view === 'month' ? word(R.month + '-15', { month: 'long', year: 'numeric' }) : word(days[0], { day: 'numeric', month: 'long' }) + ' – ' + word(days[6], { day: 'numeric', month: 'long' });
     host.innerHTML =
-      '<p class="lede">' + esc(T('دوس على أي يوم واكتب المعاد. لو كتبت رقم العميل، هتقدر تبعتله المعاد على واتساب وتعرف لو فتحه وأكّد.', 'Press any day and write the appointment. With the client\u2019s number you can send it on WhatsApp and see when they open it and confirm.')) + '</p>' +
       (S.err ? '<p class="note note--bad">' + esc(why(S.err)) + '</p>' : '') +
       '<div class="ws-bar tcal__bar">' +
         '<button type="button" class="btn btn--sm btn--gold" data-cnew="">' + icon('plus') + '<span>' + esc(T('معاد جديد', 'New appointment')) + '</span></button>' +
@@ -192,6 +191,8 @@ window.DARAK_CAL = (function () {
     box.className = 'tdlg'; box.innerHTML = '<div class="tdlg__in ' + (cls || '') + '" role="dialog" aria-modal="true" aria-label="' + esc(label) + '">' + html + '</div>';
     document.body.appendChild(box); document.body.classList.add('ws-locked');
     DARAK.hydrateIcons(box);
+    /* typed something: a stray press outside must not throw it away */
+    box.addEventListener('input', function (e) { if (e.target.form) e.target.form.dataset.dirty = '1'; });
     return box;
   }
   function close() { if (!box) return; box.remove(); box = null; if (!$('.drawer2:not([hidden]), .modal2:not([hidden])')) document.body.classList.remove('ws-locked'); if (back && back.isConnected) back.focus(); }
@@ -233,8 +234,6 @@ window.DARAK_CAL = (function () {
     f.dataset.id = e ? e.id : '';
     kindChanged(f);
     if (!matchMedia('(max-width: 720px)').matches || e) f.elements.title.focus();
-    /* Pressed outside or Escape after typing: do not throw the words away. */
-    f.addEventListener('input', function () { f.dataset.dirty = '1'; });
   }
   function kindChanged(f) {
     const k = f.elements.kind.value;
@@ -366,7 +365,7 @@ window.DARAK_CAL = (function () {
     document.addEventListener('click', function (ev) {
       const t = ev.target; let b;
       if (!t.closest) return;
-      if (t === box) { const f = $('[data-evform]', box); if (!f || !f.dataset.dirty) close(); return; }
+      if (t === box) { const f = $('form', box); if (!f || !f.dataset.dirty) close(); return; }
       if (t.closest('[data-tclose]')) { close(); return; }
       if (t.closest('[data-cbell]')) { Notification.requestPermission().then(function (x) { DARAK.toast(x === 'granted' ? T('التنبيه اشتغل', 'Reminders are on') : T('المتصفح منع التنبيه. تقدر تسمح بيه من القفل جنب العنوان.', 'The browser blocked it. Allow it from the lock beside the address.')); draw(); }); return; }
       if ((b = t.closest('[data-cnew]'))) { form({ day: b.dataset.cnew }); return; }
@@ -416,7 +415,7 @@ window.DARAK_CAL = (function () {
     });
     document.addEventListener('keydown', function (ev) {
       if (!box) return;
-      if (ev.key === 'Escape') { ev.stopPropagation(); const f = $('[data-evform]', box); if (!f || !f.dataset.dirty) close(); return; }
+      if (ev.key === 'Escape') { ev.stopPropagation(); const f = $('form', box); if (!f || !f.dataset.dirty) close(); return; }
       if (ev.key !== 'Tab') return;
       const f = $$('a[href], button, input:not([type=hidden]), select, textarea', box).filter(function (x) { return !x.disabled && x.offsetParent; }), a = f[0], z = f[f.length - 1];
       if (ev.shiftKey && document.activeElement === a) { ev.preventDefault(); z.focus(); } else if (!ev.shiftKey && document.activeElement === z) { ev.preventDefault(); a.focus(); }

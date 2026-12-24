@@ -565,7 +565,10 @@ window.DARAK_CLOUD = (function () {
         try { localStorage.removeItem('darak.desk.token'); } catch (e) { }
       }
       return out;
-    }).catch(function () { return { ok: false, why: 'offline' }; });
+    }).catch(function (e) {
+      /* 404: the page is newer than the database. Say that, not "offline". */
+      return { ok: false, why: /supabase 404/.test(String(e && e.message)) ? 'notready' : 'offline' };
+    });
   }
 
   function deskLive()         { return deskAsk('desk_live'); }
@@ -790,6 +793,22 @@ window.DARAK_CLOUD = (function () {
   function eventOpen(key)            { return on() ? rpc('event_open', { p_key: key }).catch(function () { return { ok: false, why: 'offline' }; }) : Promise.resolve({ ok: false, why: 'offline' }); }
   function eventAnswer(key, what, note) { return rpc('event_answer', { p_key: key, p_what: what, p_note: note || null }).catch(function () { return { ok: false, why: 'offline' }; }); }
 
+  /* 0018: deals and commission, a client's details, a unit's key and owner */
+  function deskDeals(month)          { return deskAsk('desk_deals', { p_month: month || null }); }
+  function deskDealHint(unit, client) { return deskAsk('desk_deal_hint', { p_unit: unit || null, p_client: client || null }); }
+  function deskDealSave(id, p)       { return deskAsk('desk_deal_save', { p_id: id || null, p: p }); }
+  function deskDealSay(id, yes, note) { return deskAsk('desk_deal_say', { p_id: id, p_yes: !!yes, p_note: note || null }); }
+  function deskDealClaim(unit, part, note) { return deskAsk('desk_deal_claim', { p_unit: unit || null, p_part: part || null, p_note: note || null }); }
+  function deskDealDecide(id, what, p) { return deskAsk('desk_deal_decide', { p_id: id, p_what: what, p: p || {} }); }
+  function deskDealCash(id, p)       { return deskAsk('desk_deal_cash', { p_id: id, p: p }); }
+  function deskDealPaper(id, key, on_) { return deskAsk('desk_deal_paper', { p_id: id, p_key: key, p_on: !!on_ }); }
+  function deskMoneySet(what, p)     { return deskAsk('desk_money_set', { p_what: what, p: p || {} }); }
+  function deskLeadEdit(id, p)       { return deskAsk('desk_lead_edit', { p_id: id, p: p }); }
+  function deskUnitMore(code, days)  { return deskAsk('desk_unit_more', { p_code: Number(code), p_days: days || 30 }); }
+  function deskUnitKey(code, what, note) { return deskAsk('desk_unit_key', { p_code: Number(code), p_what: what, p_note: note || null }); }
+  function deskUnitAgree(code, until, only) { return deskAsk('desk_unit_agree', { p_code: Number(code), p_until: until || null, p_only: !!only }); }
+  function deskUnitWatch()           { return deskAsk('desk_unit_watch'); }
+
   function deskWhoseJob(kind, ref) { return deskAsk('desk_whose_job', { p_kind: kind, p_ref: String(ref) }); }
 
   /* The public side: what changed since data.js was built, and the long
@@ -837,6 +856,8 @@ window.DARAK_CLOUD = (function () {
     deskNames: deskNames, deskTeam: deskTeam, deskPersonSave: deskPersonSave, deskPersonRemove: deskPersonRemove, deskPersonBack: deskPersonBack,
     deskEvents: deskEvents, deskEventSave: deskEventSave, deskEventDo: deskEventDo, deskPulse: deskPulse,
     deskCallOpen: deskCallOpen, deskCallHere: deskCallHere, callGuest: callGuest, eventOpen: eventOpen, eventAnswer: eventAnswer,
+    deskDeals: deskDeals, deskDealHint: deskDealHint, deskDealSave: deskDealSave, deskDealSay: deskDealSay, deskDealClaim: deskDealClaim, deskDealDecide: deskDealDecide, deskDealCash: deskDealCash, deskDealPaper: deskDealPaper,
+    deskMoneySet: deskMoneySet, deskLeadEdit: deskLeadEdit, deskUnitMore: deskUnitMore, deskUnitKey: deskUnitKey, deskUnitAgree: deskUnitAgree, deskUnitWatch: deskUnitWatch,
     unitsChanged: unitsChanged, publicUnit: publicUnit
   };
 })();

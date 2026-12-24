@@ -330,6 +330,66 @@ https://huspy.com/ae/content/list-property ·
 https://dealapp.sa/ar/create_request_intro · https://www.propertyfinder.qa/en/find-agent ·
 https://boshamlan.com/agents
 
+## K. The money of a deal, and what brokers' own systems do (read 24 December 2026)
+
+Asked for by name: how much did each person sell this month, what is our
+percentage, who approves it, and how is it divided "so the credit don't go to
+the last one... it goes to each and everyone who worked on selling".
+
+### What is charged, and what the law says
+
+| Question | What we found | Where |
+|---|---|---|
+| The usual percentage in Egypt | With nothing in writing, custom is **2.5%**, which the Court of Cassation has upheld; offices charge 1.5% to 2.5% by area; letting is about one month's rent | arabmls.org, Aqarmap |
+| How an office divides it inside | No rule and no custom. Each office decides, so Darak's page asks the owner to set it | same |
+| New this year | A decree of 25 January 2026 changed the rules under Law 120 of 1982 (as amended by Law 21 of 2022): an official register for brokers, **electronic records of contracts and commissions**, training. The time to comply ended in July 2026. The press reports fines of 50,000 to 1,000,000 EGP and up to two years in prison | hapijournal.com, banker.news |
+| Recording a call | Article 309 bis of the Penal Code punishes recording a private conversation without consent. It does not name video calls, so we ask everybody, out loud, before the first second is recorded | parlmany.com |
+
+This is what the press and those sites say. A lawyer and the accountant should
+confirm the first three for Darak.
+
+### What the systems brokers use do, and what we took
+
+| Seen at | What it does | In Darak |
+|---|---|---|
+| PropSpace (UAE) | Commission sits on the deal itself, split between people and an outside office; monthly targets; what was received | The deals page: percentage or amount, outside office, goals, payments received |
+| Salesforce | A split must always add up to exactly 100% | The approve button stays off until it does |
+| Reapit (UK) | Shares are set by rule, then changed by hand for one deal | Weights the owner sets once; any deal can be changed before approval |
+| Redfin, StreetEasy (US) | Firms keep the split private between the office and each person | Each person sees their own share only. Totals are the owner's alone, checked in the database |
+| Loft47 | One list of what is still owed to whom | "Handed over" beside every name |
+| Street, Rex (UK, Australia) | The owner gets a report: views, enquiries, viewings | One press on a unit writes it, ready for WhatsApp |
+| Pixxi, PropSpace (UAE) | A client is matched to units by themselves, both ways round | "Units that fit" on a client; "Who might want it?" on a unit |
+| Goyzer, PropSpace (UAE) | Reminders before a contract ends | Owners' agreements and rents that end soon |
+| UK letting offices | A book saying who has which key | The key line on every unit |
+
+**One thing we left out on purpose:** the leaderboard. Goyzer and others show
+everybody who sold most. The owner asked for the opposite, because it breeds
+envy, so nobody but him sees another person's numbers.
+
+### How the credit is divided
+
+Six kinds of work are named on a deal: who brought the unit, who brought the
+client, who did the viewings, who closed, who did the photos and the advert,
+who did the papers. The page proposes the names from what was already recorded.
+Each person confirms or objects, anybody left out can say so, and the owner
+approves. The starting weights (25, 25, 20, 15, 10, 5) are ours, not a custom
+of the market, and are his to change.
+
+Sources: https://arabmls.org/ar/real-estate-broker-commission-in-egypt/ ·
+https://banker.news/134888 · https://hapijournal.com/2026/04/26/وزارة-الاستثمار-استحداث-ضوابط-جديدة-ل/ ·
+https://www.propspace.com/blog/commission-tracking-dubai-brokerages ·
+https://www.propspace.com/blog/real-estate-crm-dubai-complete-guide ·
+https://streeteasy.com/industry-hub/nyc-real-estate-agent-splits-commissions ·
+https://www.redfin.com/guides/how-much-is-real-estate-agent-commission-buyer-seller ·
+https://reapit.atlassian.net/wiki/spaces/RW/pages/2009464889/ ·
+https://www.street.co.uk/blog/listing-performance-reports-the-smart-estate-agents-hack-for-better-client-relationships ·
+https://www.rexsoftware.com/solutions/real-estate-customer-service ·
+https://www.parlmany.com/News/2/488256/ · Loft47, Goyzer and Pixxi: their own
+store and review pages · Salesforce: its help page on opportunity splits.
+
+Would not open, and not retried: gate.ahram.org.eg, dostor.org, akhbarelyom,
+getapp, dubizzle's blog.
+
 ## What people complain about, and what it means for us
 
 Read from public reviews of the apps our own clients use.

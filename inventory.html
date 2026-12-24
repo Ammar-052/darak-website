@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-24.1">
+<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-24.2">
 <title data-en="The inventory | Darak">المخزون | دارك</title>
 <meta name="description" content="مخزون وحدات دارك لفريق العمل: بحث، فلترة، تعديل، ونشر.">
 <link rel="canonical" href="https://darakmadinaty.com/inventory.html">
@@ -122,22 +122,23 @@
         <div id="inv-note" hidden></div>
 
         <div id="inv-work">
+          <div id="inv-watch"></div>
           <form class="inv-filters" id="inv-filters" action="#" onsubmit="return false">
-            <select class="input input--sm" name="purpose" aria-label="Purpose"></select>
-            <select class="input input--sm" name="type" aria-label="Type"></select>
-            <select class="input input--sm" name="city" aria-label="City"></select>
-            <select class="input input--sm" name="phase" aria-label="Group"></select>
-            <select class="input input--sm" name="beds" aria-label="Bedrooms"></select>
+            <select class="input input--sm" name="purpose" aria-label="الغرض" data-en-aria-label="Purpose"></select>
+            <select class="input input--sm" name="type" aria-label="النوع" data-en-aria-label="Type"></select>
+            <select class="input input--sm" name="city" aria-label="المدينة" data-en-aria-label="City"></select>
+            <select class="input input--sm" name="phase" aria-label="المجموعة" data-en-aria-label="Group"></select>
+            <select class="input input--sm" name="beds" aria-label="عدد الغرف" data-en-aria-label="Bedrooms"></select>
             <input class="input input--sm" name="pmin" inputmode="numeric" dir="ltr" autocomplete="off"
-                   placeholder="من سعر" data-en-placeholder="Min price" aria-label="Min price">
+                   placeholder="من سعر" data-en-placeholder="Min price" aria-label="أقل سعر" data-en-aria-label="Min price">
             <input class="input input--sm" name="pmax" inputmode="numeric" dir="ltr" autocomplete="off"
-                   placeholder="لحد سعر" data-en-placeholder="Max price" aria-label="Max price">
-            <select class="input input--sm" name="who" aria-label="Consultant"></select>
+                   placeholder="لحد سعر" data-en-placeholder="Max price" aria-label="أعلى سعر" data-en-aria-label="Max price">
+            <select class="input input--sm" name="who" aria-label="المسؤول" data-en-aria-label="Consultant"></select>
             <label class="inv-missing"><input type="checkbox" name="missing"> <span data-en="Missing something">ناقصها حاجة</span></label>
             <label class="inv-missing"><input type="checkbox" name="check"> <span data-en="To be confirmed">محتاجة تأكيد</span></label>
-            <select class="input input--sm" name="sort" aria-label="Sort"></select>
+            <select class="input input--sm" name="sort" aria-label="الترتيب" data-en-aria-label="Sort"></select>
           </form>
-          <div class="inv-tabs" id="inv-tabs" role="group" aria-label="Status"></div>
+          <div class="inv-tabs" id="inv-tabs" role="group" aria-label="الحالة" data-en-aria-label="Status"></div>
           <p class="inv-count u-small u-muted" id="inv-count"></p>
           <div id="inv-list"></div>
         </div>
@@ -148,17 +149,19 @@
 
 </main>
 
-<script src="assets/js/config.js?v=2026-12-24.1"></script>
-<script src="assets/js/i18n.js?v=2026-12-24.1"></script>
-<script src="assets/js/content.js?v=2026-12-24.1"></script>
-<script src="assets/js/data.js?v=2026-12-24.1"></script>
-<script src="assets/js/extras.js?v=2026-12-24.1"></script>
-<script src="assets/js/cloud.js?v=2026-12-24.1"></script>
-<script src="assets/js/people.js?v=2026-12-24.1"></script>
-<script src="assets/js/account.js?v=2026-12-24.1"></script>
-<script src="assets/js/ui.js?v=2026-12-24.1"></script>
-<script src="assets/js/team.js?v=2026-12-24.1"></script>
-<script src="assets/js/jobs.js?v=2026-12-24.1"></script>
-<script src="assets/js/inventory.js?v=2026-12-24.1"></script>
+<script src="assets/js/config.js?v=2026-12-24.2"></script>
+<script src="assets/js/i18n.js?v=2026-12-24.2"></script>
+<script src="assets/js/content.js?v=2026-12-24.2"></script>
+<script src="assets/js/data.js?v=2026-12-24.2"></script>
+<script src="assets/js/extras.js?v=2026-12-24.2"></script>
+<script src="assets/js/cloud.js?v=2026-12-24.2"></script>
+<script src="assets/js/people.js?v=2026-12-24.2"></script>
+<script src="assets/js/account.js?v=2026-12-24.2"></script>
+<script src="assets/js/arabic.js?v=2026-12-24.2"></script>
+<script src="assets/js/ui.js?v=2026-12-24.2"></script>
+<script src="assets/js/team.js?v=2026-12-24.2"></script>
+<script src="assets/js/jobs.js?v=2026-12-24.2"></script>
+<script src="assets/js/match.js?v=2026-12-24.2"></script>
+<script src="assets/js/inventory.js?v=2026-12-24.2"></script>
 </body>
 </html>

@@ -58,8 +58,7 @@ window.DARAK_CREW = (function () {
   }
 
   function team(D, head) {
-    return '<p class="lede">' + esc(T('مين مسؤول عن إيه، ومين موجود. الصفحة دي للمعرفة بس، وأي تغيير من عند صاحب المكتب.', 'Who is responsible for what, and who is here. This page is for information only; changes come from the owner.')) + '</p>' +
-      '<p class="crw__sum">' + head + '</p><ul class="crw">' + D.rows.map(function (p) {
+    return '<p class="crw__sum">' + head + '</p><ul class="crw">' + D.rows.map(function (p) {
         return '<li class="crw__p' + (p.person === D.me ? ' is-me' : '') + '"><div class="crw__top">' + face(p) + '<b>' + esc(nm(p)) + (p.person === D.me ? ' <small>' + esc(T('(إنت)', '(you)')) + '</small>' : '') + '</b>' + here(p) + '</div>' +
           '<p class="crw__job">' + (p.main ? icon(J().mainIcon(p.main)) + '<span>' + esc(does(p.main)) + '</span>' : '<span class="u-muted">' + esc(p.role === 'owner' ? T('صاحب المكتب', 'Owner') : T('لسه مش محدد', 'Not set yet')) + '</span>') + '</p>' + also(p) + '</li>';
       }).join('') + '</ul><p class="u-small u-muted">' + esc(T('«موجود دلوقتي» معناها إن نسخة الفريق مفتوحة قدامه في آخر ربع ساعة.', '"Here now" means they had the team version open in the last quarter of an hour.')) + '</p>';
@@ -72,8 +71,7 @@ window.DARAK_CREW = (function () {
   }
   function owner(D, head) {
     const asks = D.rows.filter(function (p) { return p.ask; });
-    return '<p class="lede">' + esc(T('نسختك إنت: مين حاضر من الساعة كام لكام، ومين مسؤول عن إيه، وتغيّر وتضيف وتشيل. الفريق شايف الأسامي والمسؤوليات بس.', 'Your version: who is here from when to when, who is responsible for what, and the buttons to change, add and remove. The team sees only names and responsibilities.')) + '</p>' +
-      '<div class="ws-bar"><button type="button" class="btn btn--sm btn--gold" data-cwadd>' + icon('plus') + '<span>' + esc(T('ضيف حد للفريق', 'Add a person')) + '</span></button><p class="crw__sum">' + head + '</p></div>' +
+    return '<div class="ws-bar"><button type="button" class="btn btn--sm btn--gold" data-cwadd>' + icon('plus') + '<span>' + esc(T('ضيف حد للفريق', 'Add a person')) + '</span></button><p class="crw__sum">' + head + '</p></div>' +
       (asks.length ? '<section class="panel crw__asks"><header class="panel__h"><h2>' + esc(T('مستنيين تأكيدك', 'Waiting for your yes')) + '</h2><b class="cnt">' + asks.length + '</b></header><p class="panel__note">' + esc(T('كل واحد كتب شغله إيه. مش هيبدأ غير لما تأكّد.', 'Each wrote what they do. They do not start until you confirm.')) + '</p><ul>' + asks.map(function (p) {
         return '<li>' + face(p) + '<div><b>' + esc(nm(p)) + '</b><span>' + esc(does(p.ask) + ((p.ask_also || []).length ? T('، وكمان ', ', and also ') + p.ask_also.map(does).join(T('، ', ', ')) : '')) + '</span></div><button type="button" class="ibtn ibtn--go" data-cwyes="' + esc(p.person) + '">' + esc(T('أكّد', 'Confirm')) + '</button><button type="button" class="ibtn" data-cwedit="' + esc(p.person) + '">' + esc(T('اختار حاجة تانية', 'Choose something else')) + '</button></li>';
       }).join('') + '</ul></section>' : '') +

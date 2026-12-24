@@ -39,7 +39,7 @@
         '<b>' + esc(DARAK.unitTitle(p)) + '</b>' +
         '<span class="dchip__meta u-small u-muted">' +
           I18N.t('code') + ' ' + p.code +
-          (p.agent ? ' · ' + esc(p.agent) : '') +
+          (p.agent ? ' · ' + esc(DARAK_PEOPLE.agent(p.agent)) : '') +
           (extra ? ' · ' + extra : '') +
         '</span>' +
       '</a>' +
@@ -282,12 +282,12 @@
       if (r.soldMonth) tags.push('<span class="dtag dtag--sold">' + n(r.soldMonth) + ' ' + esc(t('اتباعوا الشهر ده', 'closed this month')) + '</span>');
       if (!tags.length) tags.push('<span class="dtag dtag--none">' + esc(t('مفيش مدفوع ولا اتباع', 'nothing paid, nothing closed')) + '</span>');
 
-      const face = String(r.name || '?').trim().charAt(0) || '?';
+      const face = String(DARAK_PEOPLE.agent(r.name) || '?').trim().charAt(0) || '?';
       return '<li class="droll__row' + (i < 3 ? ' droll__row--top' : '') + '">' +
         '<span class="droll__rank">' + n(i + 1) + '</span>' +
         '<span class="droll__face" aria-hidden="true">' + esc(face) + '</span>' +
         '<span class="droll__who">' +
-          '<b>' + esc(r.name) + '</b>' +
+          '<b>' + esc(DARAK_PEOPLE.agent(r.name)) + '</b>' +
           '<span class="droll__when u-small u-muted">' + when(r) + '</span>' +
         '</span>' +
         '<span class="droll__tags">' + tags.join('') + '</span>' +
@@ -335,7 +335,7 @@
     const body = rows.map(function (r) {
       const g = DESK().grade(r.quality);
       const cells = [
-        '<th scope="row">' + esc(r.name) + '</th>',
+        '<th scope="row">' + esc(DARAK_PEOPLE.agent(r.name)) + '</th>',
         '<td>' + n(r.today) + '</td>',
         '<td>' + n(r.week) + '</td>',
         '<td>' + n(r.month) + '</td>',
@@ -517,7 +517,7 @@
       return '<div class="dfix__row">' +
         '<a class="dfix__t" href="' + DARAK.propertyUrl(r.p) + '" target="_blank" rel="noopener">' + esc(DARAK.unitTitle(r.p)) + '</a>' +
         '<span class="qpip qpip--' + g.key + '">' + n(r.q.score) + '</span>' +
-        '<span class="u-small u-muted dfix__who">' + esc(r.p.agent || '') + '</span>' +
+        '<span class="u-small u-muted dfix__who">' + esc(DARAK_PEOPLE.agent(r.p.agent)) + '</span>' +
         '<p class="dfix__parts">' + SUM.map(x => '<span class="' + (r.q.parts[x[0]] >= x[1] ? 'ok' : r.q.parts[x[0]] <= x[1] / 2 ? 'bad' : '') + '">' + esc(t(x[2], x[3])) + ' <b>' + n(r.q.parts[x[0]]) + '/' + x[1] + '</b></span>').join('') + '</p>' +
         '<ul class="dfix__list u-small">' + r.q.faults.map(f => '<li>' + esc(f) + '</li>').join('') + '</ul>' +
         '<a class="ibtn ibtn--go dfix__go" href="inventory.html#unit=' + esc(r.p.code) + '">' + esc(t('افتحه وصلّحه', 'Open it and fix it')) + '</a></div>';

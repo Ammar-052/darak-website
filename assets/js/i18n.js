@@ -195,7 +195,10 @@ const I18N = (function () {
     shots_saved:       { ar: 'تم حفظ الصور في مجلد التنزيلات.', en: 'Photos saved to your downloads.' },
     required:          { ar: 'هذا الحقل مطلوب',         en: 'This field is required' },
     bad_phone:         { ar: 'أدخل رقم موبايل صحيح (11 رقم)', en: 'Enter a valid mobile number (11 digits)' },
-    saved_offline:     { ar: 'تم حفظ الطلب على هذا الجهاز (لم يتم ربط السيرفر بعد).', en: 'Saved on this device (no server connected yet).' },
+    /* The connection dropped between the press and the database. It must not
+       say "received", because nobody received it. */
+    lead_wait_title:   { ar: 'لم يصلنا الطلب بعد', en: 'It has not reached us yet' },
+    lead_wait_body:    { ar: 'انقطع الاتصال أثناء الإرسال. اضغط زر واتساب وسيصلنا طلبك كاملاً، أو اتصل بنا.', en: 'The connection dropped while sending. Press WhatsApp and the whole request reaches us, or call.' },
 
     // --- enquiry about a specific unit
     enquire_about:     { ar: 'استفسار عن الوحدة',       en: 'Enquire about unit' },

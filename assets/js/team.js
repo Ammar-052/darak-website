@@ -40,7 +40,8 @@ window.DARAK_TEAM = (function () {
       ['today', 'home', 'الرئيسية', 'Home'],
       ['jobs', 'checkcircle', 'المهام', 'Tasks'],
       ['clients', 'users', 'العملاء', 'Clients'],
-      ['calendar', 'calendar', 'المواعيد', 'Appointments']]],
+      ['calendar', 'calendar', 'المواعيد', 'Appointments'],
+      ['deals', 'handshake', 'الصفقات', 'Deals']]],
     ['الوحدات', 'Units', [
       ['inventory', 'building', 'المخزون', 'Inventory'],
       ['requests', 'key', 'وحدات الملاك', "Owners' units"],
@@ -64,15 +65,59 @@ window.DARAK_TEAM = (function () {
   const BOSSY = {};
   MENU[3][2].forEach(function (i) { BOSSY[i[0]] = 1; });
 
-  /* One line on top of every page: what it is for, in plain words. */
+  /* One line on top of every page: what it is for, in plain words. Then
+     "How?", which opens three short steps. The owner and the team see
+     different steps where they do different things. */
   const HELP = {
-    jobs: ['المهمة حاجة محتاجة تتعمل: تصوير شقة، نشر إعلان، مكالمة مالك. كل مهمة ليها اسم واحد، فمفيش اتنين بيعملوا نفس الشغل.', 'A task is something that needs doing: photograph a flat, publish an advert, call an owner. Each task has one name on it, so two people never do the same work.'],
-    clients: ['كل حد اتصل أو كتب من الموقع ليه كارت هنا. العمود هو وصل لفين: امسك الكارت واسحبه للعمود اللي بعده لما يتقدّم.', 'Everybody who called or wrote has a card here. The column is how far they have got: hold a card and drag it to the next column as they move on.'],
-    requests: ['ملاك ملوا بيانات وحداتهم على الموقع وعايزين دارك تعرضها. كلّم المالك الأول، وبعدين اقبل أو ارفض.', 'Owners who filled in their unit on the site and want Darak to list it. Talk to the owner first, then accept or decline.'],
-    notices: ['هنا الإدارة بتكتب الحاجة اللي لازم الفريق كله يعرفها: اجتماع، إجازة، سعر اتغيّر. بتفضل ظاهرة لكل واحد على الرئيسية لحد ما يدوس «قريتها»، والإدارة بتشوف مين لسه مقراش.', 'Where management writes what the whole team must know: a meeting, a holiday, a price change. It stays on each person\'s Home until they press "I have read it", and management sees who has not.'],
-    tools: ['حاجات تستخدمها وإنت بتكلّم العميل. مفيش حاجة بتتسجل هنا: احسب أو انسخ وخلاص.', 'Things to use while you talk to a client. Nothing is recorded here: work it out, or copy it, and go.'],
-    me: ['اللي إنت خلّصته يوم بيوم. بيتكتب لوحده، ومش محتاج تملا حاجة.', 'What you finished, day by day. It writes itself; there is nothing to fill in.'],
-    numbers: ['أرقام الإعلانات والموقع. الصفحة دي ظاهرة ليك إنت بس.', 'Advert and site numbers. Only you see this page.']
+    today: ['صفحتك كل يوم: إيه اللي عليك دلوقتي، ومين مستني ردك.', 'Your page every day: what you should do now, and who is waiting for you.',
+      ['ابدأ بأول كارت: ده أهم حاجة دلوقتي.', 'كلّم اللي مستنيين رد، وبعد كل مكالمة دوس «سجّل» واكتب قال إيه.', 'حاجة جديدة حصلت؟ دوس على زرارها من فوق.'],
+      ['Start with the first card: it matters most right now.', 'Contact whoever is waiting, and after each call press "Log" and write what they said.', 'Something new happened? Press its button at the top.']],
+    jobs: ['المهمة حاجة محتاجة تتعمل: تصوير شقة، نشر إعلان، مكالمة مالك. كل مهمة ليها اسم واحد، فمفيش اتنين بيعملوا نفس الشغل.', 'A task is something that needs doing: photograph a flat, publish an advert, call an owner. Each task has one name on it, so two people never do the same work.',
+      ['خد مهمة من اللي تناسب شغلك. اسمك بيتكتب عليها ومحدش غيرك ياخدها.', 'خلّصها، وبعدين دوس «خلصت» واكتب عملت إيه.', 'مش هتلحق؟ رجّعها، عشان حد تاني ياخدها.'],
+      ['Take a task that fits your work. Your name goes on it and nobody else can take it.', 'Do it, press "Done", and write what you did.', 'No time for it? Put it back so somebody else can take it.']],
+    clients: ['كل حد اتصل أو كتب من الموقع ليه كارت هنا. العمود هو وصل لفين.', 'Everybody who called or wrote has a card here. The column is how far they have got.',
+      ['دوس على الكارت تفتح العميل: كلّمه، واكتب قال إيه، وحدد هتكلمه تاني إمتى.', 'لما يتقدّم، امسك الكارت واسحبه للعمود اللي بعده.', 'جوه الكارت هتلاقي «وحدات تناسبه»: ابعتهاله على واتساب بضغطة.'],
+      ['Press a card to open the client: contact them, write what they said, and say when you will contact them next.', 'When they move on, hold the card and drag it to the next column.', 'Inside the card, "Units that fit" lists what to offer: send it on WhatsApp in one press.']],
+    calendar: ['كل المواعيد في مكان واحد: مقابلات، معاينات، ومكالمات.', 'Every appointment in one place: meetings, viewings and calls.',
+      ['دوس على أي يوم واكتب المعاد.', 'اكتب رقم العميل، وابعتله المعاد على واتساب من نفس الصفحة.', 'هتشوف هنا لو فتحه وأكّد، أو عايز معاد تاني.'],
+      ['Press any day and write the appointment.', 'Add the client\'s number and send it to them on WhatsApp from the same page.', 'You will see here if they opened it, confirmed, or want another time.']],
+    deals: ['كل بيعة أو إيجار بتتكتب هنا، وبتتقسم على كل اللي اشتغلوا عليها، مش على آخر واحد.', 'Every sale or let is written here and shared between everybody who worked on it, not only the last person.',
+      ['قفلت صفقة؟ دوس «سجّل صفقة». الأسامي بتتقترح لوحدها من اللي اتسجّل قبل كده.', 'كل واحد اسمه مكتوب يأكد شغله، أو يقول فيه حاجة غلط.', 'المالك يوافق على التقسيم، ونصيبك يظهر ليك إنت بس.'],
+      ['Closed a deal? Press "Write a deal". The names are proposed from what was recorded along the way.', 'Each person named confirms their part, or says something is wrong.', 'The owner approves the split, and your share shows to you alone.'],
+      ['مرة واحدة: دوس «النسب» وحدد عمولتكم ونصيب الفريق.', 'افتح أي صفقة مستنية، راجع مين عمل إيه، غيّر لو محتاج، ووافق.', 'لما العمولة توصل سجّلها، وبعدها دوس «سلّمته» قدام كل اسم.'],
+      ['Once: press "Percentages" and set what you charge and the team\'s part.', 'Open a waiting deal, check who did what, change it if needed, and approve.', 'Record the commission as it arrives, then press "Handed over" next to each name.']],
+    inventory: ['كل وحدات الشركة في مكان واحد، ببيانات المالك.', 'Every unit the company has, with the owner\'s details.',
+      ['دوّر بالكود أو بالفلاتر، ودوس على الوحدة تفتحها.', 'من جوه الوحدة: عدّلها، شوف مين معاه المفتاح، وابعت تقرير للمالك.', '«وحدة جديدة» بتتحفظ مسودة. العملاء مش بيشوفوها غير لما تتنشر.'],
+      ['Search by code or with the filters, and press a unit to open it.', 'Inside it: change it, see who has the key, and send its owner a report.', 'A new unit is saved as a draft. Customers see it only once it is published.']],
+    requests: ['ملاك ملوا بيانات وحداتهم على الموقع وعايزين دارك تعرضها.', 'Owners who filled in their unit on the site and want Darak to list it.',
+      ['كلّم المالك الأول واتأكد من البيانات.', 'اقبل أو ارفض. المالك بيشوف ردك في صفحته.', 'لو قبلت، ضيف الوحدة من «المخزون».'],
+      ['Call the owner first and check the details.', 'Accept or decline. The owner sees your answer on their page.', 'If you accept, add the unit from "Inventory".']],
+    units: ['كل إعلان عليه درجة من 100. الدرجة القليلة يعني مشترين أقل بيشوفوه.', 'Every advert has a mark out of 100. A low mark means fewer buyers see it.',
+      ['ابدأ من فوق: ده أضعف إعلان.', 'اقرا ناقصه إيه: صور، وصف، أو سعر.', 'افتحه في المخزون وصلّحه، والدرجة بتزيد لوحدها.'],
+      ['Start at the top: that is the weakest advert.', 'Read what it lacks: photos, words or a price.', 'Open it in the inventory and fix it; the mark goes up by itself.']],
+    team: ['مين في الفريق، ومين مسؤول عن إيه، ومين موجود دلوقتي.', 'Who is in the team, who is responsible for what, and who is here now.',
+      ['دوّر على اللي شغله يخص سؤالك.', 'النقطة الخضرا يعني فاتح نسخة الفريق دلوقتي.'],
+      ['Find the person whose job covers your question.', 'A green dot means they have the team version open now.'],
+      ['دوس على أي حد تعدّل بياناته أو شغله.', '«ضيف حد» للموظف الجديد. «شيله من الفريق» لما حد يمشي، وشغله يتنقل لغيره.', 'اللي حد طلب يغيّر شغله بيظهر فوق ومستني موافقتك.'],
+      ['Press anybody to change their details or their job.', '"Add somebody" for a new employee. "Remove from the team" when one leaves, and their work moves to someone else.', 'Anyone asking to change their job shows at the top, waiting for your yes.']],
+    call: ['اتكلم صوت وصورة مع الفريق أو مع عميل، من غير ما حد ينزّل برنامج.', 'Talk face to face with the team or a client, with nothing to install.',
+      ['اختار: مع الفريق، ولا مع عميل. العميل بيجيله لينك على واتساب.', '«سجّل» بتطلب موافقة كل اللي في المكالمة الأول، وبعدين تبدأ.', 'التسجيل بيتحفظ على جهازك إنت، ومش بيترفع على أي حتة.'],
+      ['Choose: with the team, or with a client. A client gets a link on WhatsApp.', '"Record" asks everybody in the call first, then starts.', 'The recording is kept on your own device and is not uploaded anywhere.']],
+    notices: ['هنا الإدارة بتكتب الحاجة اللي لازم الفريق كله يعرفها: اجتماع، إجازة، سعر اتغيّر.', 'Where management writes what the whole team must know: a meeting, a holiday, a price change.',
+      ['اقرا التنبيه ودوس «قريتها».', 'بيفضل ظاهر على الرئيسية لحد ما تدوس، والإدارة بتشوف مين لسه مقراش.'],
+      ['Read the notice and press "I have read it".', 'It stays on your Home until you do, and management sees who has not.']],
+    tools: ['حاجات تستخدمها وإنت بتكلّم العميل. مفيش حاجة بتتسجل هنا.', 'Things to use while you talk to a client. Nothing is recorded here.',
+      ['احسب القسط أو قارن السعر قدام العميل.', 'انسخ رسالة جاهزة، وكمّل الفراغات __ قبل ما تبعت.'],
+      ['Work out an instalment or compare a price while the client waits.', 'Copy a ready message and fill in the blanks __ before you send it.']],
+    me: ['اللي إنت خلّصته يوم بيوم. بيتكتب لوحده.', 'What you finished, day by day. It writes itself.',
+      ['مش محتاج تملا حاجة: كل شغل بتسجّله في الموقع بينزل هنا.', 'فيه حاجة ناقصة؟ يبقى متسجّلتش في مكانها. سجّلها هناك وهتظهر.'],
+      ['There is nothing to fill in: whatever you record on the site shows here.', 'Something missing? Then it was not recorded in its place. Record it there and it appears.']],
+    owner: ['الصفحة دي ليك إنت بس: المكتب ماشي إزاي، ومين عمل إيه.', 'Only you see this page: how the office is doing, and who did what.',
+      ['ابدأ بـ«محتاج منك»: دي الحاجات الواقفة.', 'من «الأيام» و«السجل» تشوف كل واحد عمل إيه وإمتى.', 'من «الناس» تدّي أو تشيل صلاحية.'],
+      ['Start with what needs you: those are the things standing still.', '"Days" and "Log" show what each person did and when.', '"People" is where you give or take back a permission.']],
+    numbers: ['أرقام الإعلانات والموقع. الصفحة دي ظاهرة ليك إنت بس.', 'Advert and site numbers. Only you see this page.',
+      ['ابدأ بـ«فلوس بتضيع»: كل سطر هناك يتظبط النهارده.', 'بعدها شوف الأسبوع ماشي إزاي مقارنة باللي قبله.'],
+      ['Start with "Money going out for nothing": every line there can be fixed today.', 'Then see how the week compares with the one before.']]
   };
 
   /* Static Arabic with data-en, exactly like the HTML pages, so i18n.js
@@ -94,7 +139,7 @@ window.DARAK_TEAM = (function () {
       ? '<button class="btn btn--sm ttop__call" type="button" id="ws-new"><i data-icon="plus"></i>' + span('عميل جديد', 'New client') + '</button>'
       : '<a class="btn btn--sm ttop__call" href="staff.html#newclient"><i data-icon="plus"></i>' + span('عميل جديد', 'New client') + '</a>';
     host.innerHTML =
-      '<aside class="tside" aria-label="قائمة الفريق">' +
+      '<aside class="tside" aria-label="قائمة الفريق" data-en-aria-label="Team menu">' +
         '<a class="tbrand" href="staff.html#today"><img src="assets/img/logo-mark.webp" alt="دارك" width="44" height="47"><span><b data-en="Darak">دارك</b><small data-en="Team version">نسخة الفريق</small></span></a>' +
         '<nav class="tnav">' + groups + '</nav>' +
         '<div class="tside__foot">' +
@@ -109,7 +154,7 @@ window.DARAK_TEAM = (function () {
         '<button class="tfind" type="button" data-palette><i data-icon="search"></i>' + span('عميل، وحدة، أو صفحة', 'A client, a unit or a page') + '<kbd>Ctrl K</kbd></button>' +
         call +
         '<a class="tbell" href="staff.html#notices"><i data-icon="bell"></i><b class="tn" data-dcount="notices" hidden></b><span class="sr-only" data-en="Team notices">تنبيهات الفريق</span></a>' +
-        '<div class="langswitch" role="group" aria-label="Language"><button type="button" data-lang-btn="ar" aria-pressed="true">عربي</button><button type="button" data-lang-btn="en" aria-pressed="false">EN</button></div>' +
+        '<div class="langswitch" role="group" aria-label="' + (ar() ? 'اللغة' : 'Language') + '"><button type="button" data-lang-btn="ar" aria-pressed="true">عربي</button><button type="button" data-lang-btn="en" aria-pressed="false">EN</button></div>' +
         '<a class="ttop__cust" href="index.html"><i data-icon="eye"></i>' + span('نسخة العميل', 'Customer version') + '</a>' +
       '</header>' +
       '<div class="tlive" id="tlive" role="status" hidden></div>' +
@@ -135,7 +180,7 @@ window.DARAK_TEAM = (function () {
       const skip = { today: 1, calendar: 1, clients: 1 };
       box.innerHTML = '<div class="tsheet__in" role="dialog" aria-modal="true" aria-label="' + esc(T('المزيد', 'More')) + '">' +
         MENU.map(function (g, n) {
-          const list = g[2].filter(function (i) { return !skip[i[0]]; });
+          const list = g[2].filter(function (i) { return !skip[i[0]] && (i[0] !== 'deals' || dealsOn() || boss()); });
           if (!list.length || (n === 3 && !boss())) return '';
           return '<h2>' + esc(T(g[0], g[1])) + '</h2><div class="tsheet__g">' + list.map(function (i) {
             const c = $('.tnav [data-dcount="' + i[0] + '"]');
@@ -165,10 +210,11 @@ window.DARAK_TEAM = (function () {
       ['client', 'user', 'عميل جديد', 'New client', 'حد اتصل أو جه المكتب', 'Someone called or walked in'],
       ['event', 'calendar', 'معاد جديد', 'New appointment', 'مقابلة، معاينة، أو مكالمة', 'A meeting, a viewing or a call'],
       ['unit', 'building', 'وحدة جديدة', 'New unit', 'مالك عايز يبيع أو يأجر', 'An owner wants to sell or rent'],
+      ['deal', 'handshake', 'صفقة اتقفلت', 'A closed deal', 'بيع أو إيجار تم', 'A sale or a let is agreed'],
       ['job', 'checkcircle', 'مهمة جديدة', 'New task', 'حاجة محتاجة تتعمل', 'Something that needs doing'],
       ['video', 'video', 'مكالمة فيديو', 'Video call', 'مع الفريق أو مع عميل', 'With the team or a client'],
       ['notice', 'bell', 'تنبيه للفريق', 'Tell the team', 'وتشوف مين قراه', 'And see who has read it']
-    ].filter(function (q) { return q[0] !== 'notice' || (S.notices && S.notices.may); }).map(function (q) {
+    ].filter(function (q) { return q[0] === 'notice' ? S.notices && S.notices.may : q[0] === 'deal' ? dealsOn() : true; }).map(function (q) {
       return '<button type="button" data-tq="' + q[0] + '">' + icon(q[1]) + '<b>' + esc(T(q[2], q[3])) + '</b><small>' + esc(T(q[4], q[5])) + '</small></button>';
     }).join('') + '</div>';
   }
@@ -179,6 +225,7 @@ window.DARAK_TEAM = (function () {
     if (PAGE !== 'desk') { location.href = 'staff.html#new' + k; return; }
     if (k === 'client') { const b = $('#ws-new'); if (b) b.click(); return; }
     if (k === 'event') { DARAK_CAL.form({}); return; }
+    if (k === 'deal') { DARAK_DEALS.form({}); return; }
     if (k === 'job') {
       go('jobs');
       /* Coming from another page the list is still loading: wait for its button. */
@@ -215,10 +262,22 @@ window.DARAK_TEAM = (function () {
     DARAK.hydrateIcons();
   }
   function help(k) {
-    const p = $('#t-help'), h = HELP[k];
-    if (!p) return;
-    p.hidden = !h;
-    p.textContent = h ? T(h[0], h[1]) : '';
+    let p = $('#t-help');
+    const h = HELP[k];
+    if (!p) {                                   // inventory, owner and call: their own files
+      const main = $('main .container') || $('main');
+      if (!main) return;
+      p = document.createElement('div'); p.id = 't-help'; p.className = 'thelp'; main.insertBefore(p, main.firstChild);
+    }
+    p.hidden = !h || !signedIn() || (k === 'owner' && !boss());
+    if (!h) return;
+    const key = k + I18N.lang + boss() + dealsOn();
+    if (p.dataset.key === key) return;
+    p.dataset.key = key;
+    let steps = boss() && h[4] ? T(h[4], h[5]) : T(h[2], h[3]);
+    /* The key log and the owner's report arrive with supabase/0018. */
+    if (k === 'inventory' && !dealsOn()) steps = [steps[0], T('من جوه الوحدة: عدّلها، شوف مين ممكن ياخدها، واطبع ورقتها.', 'Inside it: change it, see who might want it, and print its sheet.'), steps[2]];
+    p.innerHTML = '<p>' + esc(T(h[0], h[1])) + '</p><details><summary>' + esc(T('إزاي؟', 'How?')) + '</summary><ol>' + steps.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ol></details>';
   }
   /** Open a section from code. On another page this is a real navigation. */
   function go(k) {
@@ -237,6 +296,14 @@ window.DARAK_TEAM = (function () {
       show('calendar');
       history.replaceState(null, '', location.pathname + location.search + '#calendar');
       setTimeout(function () { if (window.DARAK_CAL) DARAK_CAL.show(h.slice(6)); }, 60);
+      return;
+    }
+    /* a deal, straight from the unit or the client it is about */
+    const nd = /^newdeal(?:=(\d*)(?:\/(\d+))?)?$/.exec(h);
+    if (nd) {
+      show('deals');
+      history.replaceState(null, '', location.pathname + location.search + '#deals');
+      setTimeout(function () { DARAK_DEALS.form({ unit: nd[1] || '', client: nd[2] || '' }); }, 60);
       return;
     }
     const mk = /^new(client|event|job|notice)$/.exec(h);
@@ -275,6 +342,7 @@ window.DARAK_TEAM = (function () {
     $$('[data-tface]').forEach(function (e) { e.textContent = name.trim().charAt(0) || '؟'; });
     $$('[data-trole]').forEach(function (e) { const r = w && ROLE[w.role]; e.textContent = r ? T(r[0], r[1]) : ''; });
     $$('[data-boss]').forEach(function (e) { e.hidden = !boss(); });
+    dealsMenu();
   }
   function signedIn() { return !!(A && A.role && A.role() === A.STAFF); }
   function state() {
@@ -286,7 +354,7 @@ window.DARAK_TEAM = (function () {
       return;
     }
     drawMe();
-    if (PAGE === 'desk') fromHash(); else title(PAGE);
+    if (PAGE === 'desk') fromHash(); else { title(PAGE); help(PAGE); }
     try { const all = JSON.parse(sessionStorage.getItem('darak.counts') || '{}'); Object.keys(all).forEach(function (k) { count(k, all[k]); }); } catch (e) { }
     if (S.asked || !(C && C.atDesk && C.atDesk())) return;
     S.asked = true;
@@ -305,12 +373,22 @@ window.DARAK_TEAM = (function () {
     S.pulsed = Date.now();
     return C.deskPulse().then(function (r) {
       if (!r || !r.ok) return;
+      const had = dealsOn();
       S.pulse = r;
+      if ('deals' in r) { try { localStorage.setItem('darak.deals.on', '1'); } catch (e) { } count('deals', r.deals); }
+      if (had !== dealsOn()) dealsMenu();
       count('team', r.asks);
       count('calendar', r.events.filter(function (e) { return new Date(e.at) > Date.now() - 36e5 && new Date(e.at) < Date.now() + 12 * 36e5; }).length);
       if (window.DARAK_CAL) DARAK_CAL.home(r.events);
       live();
     });
+  }
+  /* The deals page needs supabase/0018. Until the database has it nobody is
+     sent to a page that cannot work; the owner alone sees it, and why. */
+  function dealsOn() { try { return !!(S.pulse && 'deals' in S.pulse) || localStorage.getItem('darak.deals.on') === '1'; } catch (e) { return !!(S.pulse && 'deals' in S.pulse); } }
+  function dealsMenu() {
+    $$('[data-tgo="deals"]').forEach(function (a) { a.hidden = !dealsOn() && !boss(); });
+    const q = $('#t-quick'); if (q) q.innerHTML = quick('tq');
   }
   function shut() { try { return JSON.parse(localStorage.getItem('darak.live.shut') || '[]'); } catch (e) { return []; } }
   function clock(t) { return new Date(t).toLocaleTimeString(ar() ? 'ar-EG-u-nu-latn' : 'en-GB', { timeZone: 'Africa/Cairo', hour: 'numeric', minute: '2-digit' }); }
@@ -323,6 +401,7 @@ window.DARAK_TEAM = (function () {
       if (!inside.length || (PAGE === 'call' && inside.some(function (p) { return p.person === mine; }))) return;
       L.push(['c' + c.id, 'video', T('مكالمة فيديو شغالة دلوقتي', 'A video call is on now') + (c.title ? ': ' + c.title : ''), T('جواها ', 'In it: ') + inside.map(nm).join(T('، ', ', ')), 'call.html#c=' + c.id, T('ادخل', 'Join')]);
     });
+    if (P.deals && !boss()) L.push(['d' + P.deals + new Date().toDateString(), 'handshake', T('صفقة مكتوب فيها اسمك', 'A deal has your name on it'), T('راجع اللي مكتوب إنك عملته وأكّده', 'Check what it says you did, and confirm'), 'staff.html#deals', T('افتحها', 'Open')]);
     P.events.forEach(function (e) {
       const at = new Date(e.at).getTime(), min = Math.round((at - now) / 6e4);
       if (!e.seen_at && e.by && e.by.person !== mine) L.push(['n' + e.id, 'calendar', T('معاد جديد ليك من ', 'A new appointment for you from ') + nm(e.by) + ': ' + e.title, when(e.at), 'staff.html#event=' + e.id, T('افتحه', 'Open')]);
@@ -412,9 +491,9 @@ window.DARAK_TEAM = (function () {
     const un = units.filter(function (p) {
       if (dig && String(p.code).indexOf(dig) === 0) return true;
       if (dig && !/[^\d\s]/.test(q)) return false;
-      const hay = ((p.title_ar || '') + ' ' + (p.title_en || '') + ' ' + (p.agent || '')).toLowerCase();
+      const hay = ((p.title_ar || '') + ' ' + (p.title_en || '') + ' ' + (p.agent || '') + ' ' + DARAK_PEOPLE.agent(p.agent) + ' ' + DARAK.arabicOf(p.title_ar || '')).toLowerCase();
       return words.every(function (w) { return hay.indexOf(w) >= 0; });
-    }).slice(0, 7).map(function (p) { return { t: 'unit', k: p.code, ic: 'building', a: DARAK.unitTitle(p), b: '#' + p.code + (p.agent ? ' · ' + p.agent : '') }; });
+    }).slice(0, 7).map(function (p) { return { t: 'unit', k: p.code, ic: 'building', a: DARAK.unitTitle(p), b: '#' + p.code + (p.agent ? ' · ' + DARAK_PEOPLE.agent(p.agent) : '') }; });
     return cl.concat(un, out);
   }
   function drawPal(v) {
@@ -616,6 +695,6 @@ window.DARAK_TEAM = (function () {
     const q = $('#t-quick'); if (q) q.innerHTML = quick('tq');
   });
 
-  return { on: true, page: PAGE, go: go, count: count, onShow: onShow, state: state, tab: function () { return S.tab; }, me: function () { return S.me; }, boss: boss, sees: sees, pulse: pulse,
+  return { on: true, page: PAGE, go: go, count: count, onShow: onShow, state: state, tab: function () { return S.tab; }, me: function () { return S.me; }, boss: boss, sees: sees, pulse: pulse, fresh: dealsOn,
            cal: function () { if (window.DARAK_CAL) DARAK_CAL.draw(); } };
 })();

@@ -116,6 +116,10 @@ const DARAK_LEADS = (function () {
   function collect(form, extra) {
     const data = {};
     new FormData(form).forEach((v, k) => { data[k] = typeof v === 'string' ? v.trim() : v; });
+    /* "By video call" travels inside the message, so it reaches the client's
+       card, the WhatsApp text and the email alike. */
+    if (data.visit_how === 'video') data.message = (I18N.lang === 'ar' ? '(يفضّل المعاينة بمكالمة فيديو) ' : '(would like the viewing by video call) ') + (data.message || '');
+    delete data.visit_how;
     return Object.assign({
       received_at: new Date().toISOString(),
       form: form.getAttribute('data-lead-form') || 'generic',
@@ -359,10 +363,8 @@ const DARAK_LEADS = (function () {
 
     if (box) {
       box.innerHTML =
-        '<b>' + I18N.t('lead_ok_title') + '</b>' +
-        '<p>' + I18N.t('lead_ok_body') +
-          (state === 'local' ? ' <span class="u-small u-muted">(' + I18N.t('saved_offline') + ')</span>' : '') +
-        '</p>' +
+        '<b>' + I18N.t(state === 'local' && !cloud ? 'lead_wait_title' : 'lead_ok_title') + '</b>' +
+        '<p>' + I18N.t(state === 'local' && !cloud ? 'lead_wait_body' : 'lead_ok_body') + '</p>' +
         (isUnit ? notAListing() : '') +
         /* The reference is what lets an owner ask about this unit later
            without describing it all over again. */

@@ -115,7 +115,7 @@
         '<div class="askrow__m">' +
           '<span>' + I18N.t('code') + ' ' + p.code + '</span>' +
           '<span>' + DARAK.esc(DARAK.label(DARAK.data().purposes, p.purpose)) + '</span>' +
-          (p.agent ? '<span>' + DARAK.esc(p.agent) + '</span>' : '') +
+          (p.agent ? '<span>' + DARAK.esc(DARAK_PEOPLE.agent(p.agent)) + '</span>' : '') +
         '</div>' +
         '<p class="askrow__w">' + (ar()
           ? 'السعر المكتوب مش منطقي للمساحة والنوع، فالموقع بيقول «السعر عند التواصل». اتأكد من المسؤول وصحّحه من المخزون.'
@@ -528,7 +528,7 @@
       '</div>' +
       '<div class="qrow__acts u-mt1">' +
         '<button class="btn btn--sm btn--ghost" type="button" id="staff-csv">' +
-          (ar() ? 'نزّلها كملف Excel' : 'Download them as a spreadsheet') + '</button>' +
+          (ar() ? 'نزّلها في جدول' : 'Download them as a spreadsheet') + '</button>' +
       '</div>';
   }
 
@@ -698,7 +698,7 @@
           ? I18N.money(price)
           : '<span class="u-muted">' + (ar() ? 'السعر عند الطلب' : 'price on request') + '</span>') + '</p>' +
         '<p class="hit__agent u-small u-muted">' + DARAK.icon('user') +
-          DARAK.esc(p.agent || (ar() ? 'غير محدّد' : 'unassigned')) +
+          DARAK.esc(DARAK_PEOPLE.agent(p.agent) || (ar() ? 'غير محدّد' : 'unassigned')) +
           (p.ref ? ' \u00b7 ' + DARAK.esc(p.ref) : '') + '</p>' +
       '</article>';
   }
@@ -714,7 +714,7 @@
     return props.filter(function (p) {
       return String(p.code).indexOf(term) >= 0 ||
              String(p.ref || '').toLowerCase().indexOf(term) >= 0 ||
-             String(p.agent || '').toLowerCase().indexOf(term) >= 0;
+             (String(p.agent || '') + ' ' + DARAK_PEOPLE.agent(p.agent)).toLowerCase().indexOf(term) >= 0;
     }).slice(0, 24);
   }
 

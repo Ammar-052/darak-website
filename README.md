@@ -457,6 +457,25 @@ closed only when the system sees it. A job it cannot check is marked "said",
 not "checked". The main job is answered once; after that only the owner can
 change it.
 
+**Deals and commission** (`deals.js`, `supabase/0018`). A deal names everybody
+who worked on it. Each confirms, the owner approves the split, and money is
+marked as it arrives and as it is handed over. A person sees their own share;
+totals and other people's numbers leave the database only for the owner. The
+percentages start empty: he sets them once, under *Percentages*.
+
+**Recording part of a call** (`call-rec.js`). Nothing is recorded until every
+person in the call agrees, and it stops for everybody the moment one withdraws
+or somebody new joins. The file stays on the device that recorded it.
+
+**Units that fit** (`match.js`) reads what a client asked for, even in a
+sentence, and finds units; from a unit it finds the clients. `sheet.js` prints
+one unit on one page.
+
+**Fully Arabic** (`arabic.js`). Adverts are typed with English words in them
+("East Hub", "Wide Garden"). In Arabic they are shown in Arabic; the advert
+itself is not changed. A new English word nobody has met: add it to the list
+at the top of that file. `tests/site-check.html` reports any it finds.
+
 **Attendance by code is built and switched off.** The owner turns it on from
 *Everybody's day → Rules* when it is decided who does what.
 
@@ -896,7 +915,9 @@ importantly, the rules about who may read them. Read the comments in that file
 once; they are the security model, and they are written to be read.
 
 Then run the numbered files in `supabase/` the same way, **in order**, from
-`0002` to `0017`. Each says at the top what it adds. The last four are the
+`0002` to `0018`. Each says at the top what it adds. `0018` is deals and
+commission, keys, owners' agreements and where a client came from; until it is
+run, the pages hide those parts and everything else works. Before it come the
 two versions: `0013` one job one person, `0014` the main-job question, `0015`
 the record nobody can edit, `0016` My space, `0017` the owner's control of
 the team, appointments and video calls.

@@ -126,3 +126,50 @@
   window.addEventListener('hashchange', mark);
   if (window.DARAK && DARAK.boot) DARAK.boot(draw); else document.addEventListener('DOMContentLoaded', draw);
 })();
+
+/* =============================================================================
+   WHAT YOU PAY IN THE END, WHAT YOU RECEIVE IN THE END
+
+   The six cards above say which costs exist. This adds them up. Nothing is
+   assumed: the commission and the developer's fee are whatever the reader was
+   told, because both are agreed in writing and neither is ours to announce.
+   The one figure filled in is the 2.5% tax on the sale, which is law.
+   ========================================================================== */
+(function () {
+  'use strict';
+  const S = { side: 'buy', v: { price: '', com: '', fee: '', left: '', dep: '', tax: true } };
+  const T = function (ar, en) { return I18N.lang === 'ar' ? ar : en; };
+  const esc = function (s) { return DARAK.esc(s); };
+  const num = function (v) { return Number(String(v || '').replace(/[٠-٩]/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(c); }).replace(/٫/g, '.').replace(/[^\d.]/g, '')) || 0; };
+  const egp = function (n) { return I18N.money(Math.round(n)); };
+
+  function sum() {
+    const v = S.v, price = num(v.price), com = price * Math.min(num(v.com), 100) / 100, tax = v.tax ? price * 0.025 : 0;
+    return S.side === 'buy'
+      ? { total: price + com + num(v.fee) + num(v.left) + num(v.dep), rows: [[T('سعر الوحدة', 'The unit'), price], [T('العمولة', 'Commission'), com], [T('مصاريف نقل الملكية', 'Transfer fee'), num(v.fee)], [T('الأقساط المتبقية', 'Instalments left'), num(v.left)], [T('وديعة الصيانة', 'Maintenance deposit'), num(v.dep)]] }
+      : { total: price - com - tax, rows: [[T('سعر البيع', 'Sale price'), price], [T('العمولة', 'Commission'), -com], [T('ضريبة التصرفات 2.5%', 'Tax on the sale, 2.5%'), -tax]] };
+  }
+  function result() {
+    const r = sum(), box = document.querySelector('#paycalc [data-out]');
+    if (!box) return;
+    box.innerHTML = num(S.v.price)
+      ? '<p><span>' + esc(S.side === 'buy' ? T('المجموع الذي ستدفعه', 'What you pay in total') : T('المبلغ الذي يصلك', 'What reaches you')) + '</span><b>' + esc(egp(r.total)) + '</b></p><dl>' +
+        r.rows.filter(function (x) { return x[1]; }).map(function (x) { return '<div><dt>' + esc(x[0]) + '</dt><dd>' + (x[1] < 0 ? '− ' : '') + esc(egp(Math.abs(x[1]))) + '</dd></div>'; }).join('') + '</dl>'
+      : '<p class="u-muted">' + esc(T('اكتب السعر، وسيظهر المجموع هنا.', 'Type the price and the total appears here.')) + '</p>';
+  }
+  function draw() {
+    const host = document.getElementById('paycalc'); if (!host) return;
+    const f = function (k, l, hint) { return '<label class="field"><span>' + esc(l) + '</span><input class="input" data-pay="' + k + '" inputmode="decimal" autocomplete="off" value="' + esc(S.v[k]) + '"' + (hint ? ' placeholder="' + esc(hint) + '"' : '') + '></label>'; };
+    host.innerHTML = '<div class="paycalc__in"><h3>' + esc(T('احسب المجموع الفعلي', 'Work out the real total')) + '</h3>' +
+      '<div class="segmented" role="group" aria-label="' + esc(T('مشترٍ أم بائع', 'Buying or selling')) + '">' + [['buy', T('أشتري', 'I am buying')], ['sell', T('أبيع', 'I am selling')]].map(function (o) { return '<button type="button" class="segmented__btn" data-side="' + o[0] + '" aria-pressed="' + (S.side === o[0]) + '">' + esc(o[1]) + '</button>'; }).join('') + '</div>' +
+      f('price', T('سعر الوحدة (ج.م)', 'Price (EGP)'), '7,500,000') + f('com', T('نسبة العمولة المتفق عليها %', 'Agreed commission %'), T('كما في العقد', 'as in the contract')) +
+      (S.side === 'buy' ? f('fee', T('مصاريف نقل الملكية (ج.م)', 'Transfer fee (EGP)'), T('كما أبلغتك الشركة', 'as the developer told you')) + f('left', T('أقساط متبقية (ج.م)', 'Instalments left (EGP)'), '0') + f('dep', T('وديعة صيانة لم تُدفع (ج.م)', 'Unpaid maintenance deposit (EGP)'), '0')
+        : '<label class="paycalc__c"><input type="checkbox" data-pay="tax"' + (S.v.tax ? ' checked' : '') + '> <span>' + esc(T('الضريبة عليّ (الأصل في القانون)', 'I pay the tax (the rule in law)')) + '</span></label>') +
+      '</div><div class="paycalc__out" data-out aria-live="polite"></div>';
+    result();
+  }
+  document.addEventListener('input', function (e) { const k = e.target.dataset && e.target.dataset.pay; if (!k) return; S.v[k] = k === 'tax' ? e.target.checked : e.target.value; result(); });
+  document.addEventListener('focusout', function (e) { const k = e.target.dataset && e.target.dataset.pay; if (!k || k === 'tax' || k === 'com') return; const n = num(e.target.value); e.target.value = S.v[k] = n ? n.toLocaleString('en-US') : ''; });
+  document.addEventListener('click', function (e) { const b = e.target.closest('#paycalc [data-side]'); if (b) { S.side = b.dataset.side; draw(); } });
+  DARAK.boot(function () { draw(); document.addEventListener('darak:lang', draw); });
+})();
