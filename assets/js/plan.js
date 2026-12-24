@@ -295,7 +295,7 @@ window.DARAK_PLAN = (function () {
       (D.owner ? '<button type="button" class="btn btn--sm btn--ghost" data-mpwho>' + icon('shield') + '<span>' + esc(T('مين يكتب الخطة', 'Who writes the plan')) + '</span></button>' : '') + '</div>';
     let body;
     if (!P) {
-      const from = D.may ? D.months.filter(function (m) { return m.month !== D.month; }).pop() : null;
+      const from = D.may ? D.months.filter(function (m) { return m.month < D.month; }).pop() : null;
       body = '<section class="panel mp__empty">' + icon('flag') + '<h2>' + esc(T('مفيش خطة لشهر ', 'No plan for ') + monthOnly(D.month) + T(D.may ? ' لسه' : ' منشورة لسه', D.may ? ' yet' : ' has been published yet')) + '</h2>' +
         (D.may && !D.over ? '<p>' + esc(T('هتكتب: عايزين نبيع كام، مين يعمل إيه وإمتى، وإيه اللي يتعمل كل يوم. محدش هيشوفها غير لما تنشرها.', 'You write what to sell, who does what and when, and what is done every day. Nobody sees it until you publish it.')) + '</p><div class="mp__acts"><button type="button" class="btn btn--gold" data-mpstart>' + icon('plus') + '<span>' + esc(T('ابدأ خطة جديدة', 'Start a new plan')) + '</span></button>' +
           (from ? '<button type="button" class="btn btn--ghost" data-mpcopy="' + from.month + '">' + icon('copy') + '<span>' + esc(T('ابدأ من خطة ', 'Start from ') + monthOnly(from.month)) + '</span></button>' : '') + '</div>' : '<p>' + esc(D.over ? T('الشهر ده خلص من غير خطة مكتوبة.', 'That month ended without a written plan.') : T('أول ما الإدارة تنشرها هتلاقي هنا اللي عليك.', 'As soon as management publishes it, your part shows here.')) + '</p>') + '</section>';
