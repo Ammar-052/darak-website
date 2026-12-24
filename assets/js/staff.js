@@ -171,8 +171,13 @@
                 ? '<button class="btn btn--sm btn--ghost" type="button" data-stage="checking">' +
                     (ar() ? 'بدأت المراجعة' : 'Start checking') + '</button>'
                 : '') +
-              '<button class="btn btn--sm" type="button" data-stage="listed">' +
-                (ar() ? 'وافقت — معروضة' : 'Approve — it is live') + '</button>' +
+              /* A shared request becomes a unit in the inventory, already
+                 filled in. Publishing it there is what tells the owner. */
+              (u.cloud
+                ? '<a class="btn btn--sm" href="inventory.html#' + (u.code ? 'unit=' + DARAK.esc(u.code) : 'from=' + Number(u.id)) + '">' +
+                    (u.code ? (ar() ? 'افتح الوحدة وانشرها' : 'Open the unit and publish it') : (ar() ? 'موافق، ضيفها للمخزون' : 'Approve and add it to the inventory')) + '</a>'
+                : '<button class="btn btn--sm" type="button" data-stage="listed">' +
+                    (ar() ? 'وافقت — معروضة' : 'Approve — it is live') + '</button>') +
               '<button class="btn btn--sm btn--bad" type="button" data-stage="declined">' +
                 (ar() ? 'ارفض' : 'Decline') + '</button>' +
             '</div>' +
@@ -335,6 +340,7 @@
       decided_at: r.decided_at,
       decided_by: r.decided_by,
       assigned_to: r.assigned_to,
+      code: r.listing_code || '',
       cloud: true
     };
   }
@@ -403,19 +409,19 @@
     /* THE SHARED QUEUE, when there is one. */
     if (cloudOn()) {
       const head = '<p class="u-muted u-small qnote qnote--cloud">' + (ar()
-        ? 'هذه القائمة تقرأ قاعدة البيانات المشتركة — يراها كل الفريق، وأي قرار هنا يظهر لصاحب الوحدة في صفحته.'
-        : 'This list reads the shared database — the whole team sees it, and a decision here shows up on the owner\'s own page.') + '</p>';
+        ? 'الفريق كله شايف القائمة دي، وأي قرار هنا بيظهر لصاحب الوحدة في صفحته.'
+        : 'The whole team sees this list, and a decision here shows up on the owner\'s own page.') + '</p>';
 
       if (cloudErr === 'out') {
         return head + '<p class="u-muted">' + (ar()
-          ? 'القائمة دي بتتقرى من قاعدة البيانات المشتركة، ودي محتاجة تسجيل دخول بالاسم والباسورد. القائمة الفاضية مكانتش هتعني إن مفيش حد مستني.'
-          : 'This list is read from the shared database, which needs a sign-in with your name and the password. An empty list would not have meant nobody is waiting.') +
+          ? 'لازم تدخل باسمك والباسورد عشان القائمة تظهر.'
+          : 'Sign in with your name and the password to see this list.') +
           '</p>';
       }
       if (cloudErr) {
         return head + '<p class="u-muted">' + (ar()
-          ? 'تعذّر قراءة القائمة. سجّل الخروج والدخول مرة أخرى، أو تحقّق من الاتصال. قائمة فارغة لم تكن ستعني أن لا أحد ينتظر.'
-          : 'The list could not be read. Sign out and in again, or check the connection. An empty list would not have meant nobody is waiting.') +
+          ? 'مقدرناش نجيب القائمة. راجع النت، أو اخرج وادخل تاني.'
+          : 'The list could not be read. Check the connection, or sign out and in again.') +
           '</p><p><button class="btn btn--sm btn--ghost" type="button" data-requeue>' +
           (ar() ? 'أعد المحاولة' : 'Try again') + '</button></p>';
       }
@@ -424,8 +430,8 @@
       }
       if (!cloudRows.length) {
         return head + '<p class="u-muted">' + (ar()
-          ? 'لا توجد طلبات في الانتظار. هذه المرة تعني ذلك فعلاً.'
-          : 'No requests are waiting. This time that genuinely means nobody is.') + '</p>';
+          ? 'مفيش طلبات مستنية دلوقتي.'
+          : 'No requests are waiting.') + '</p>';
       }
       const order = { sent: 0, checking: 1, draft: 2, listed: 3, declined: 4 };
       const sorted = cloudRows.slice().sort(function (a, b) {
@@ -502,7 +508,7 @@
           (l.name ? '<b>' + DARAK.esc(l.name) + '</b>' : '') +
           (phone ? '<span>' + phone + '</span>' : '') +
           (l.property_code
-            ? '<a href="' + DARAK.propertyUrl(l.property_code) + '">' +
+            ? '<a href="' + DARAK.teamUnitUrl(l.property_code) + '">' +
                 I18N.t('code') + ' ' + DARAK.esc(l.property_code) + '</a>'
             : '') +
         '</div>' +
@@ -615,7 +621,7 @@
         '</div>' +
         '<div class="appt__what">' +
           (l.property_code
-            ? '<a href="' + DARAK.propertyUrl(l.property_code) + '">' +
+            ? '<a href="' + DARAK.teamUnitUrl(l.property_code) + '">' +
                 I18N.t('code') + ' ' + DARAK.esc(l.property_code) + '</a>'
             : '<span class="u-muted">' + (ar() ? 'لم يحدّد وحدة' : 'no unit named') + '</span>') +
           (what ? '<span class="u-small u-muted">' + DARAK.esc(what) + '</span>' : '') +

@@ -325,8 +325,7 @@
       const unit = r.subject === 'listing' || r.subject === 'unit' || !r.subject;
       const on   = !r.target_ref ? ''
         : unit
-          ? ' <a class="olog__t" href="property.html?code=' +
-            encodeURIComponent(r.target_ref) + '">#' + DARAK.esc(r.target_ref) + '</a>'
+          ? ' <a class="olog__t" href="' + DARAK.teamUnitUrl(r.target_ref) + '">#' + DARAK.esc(r.target_ref) + '</a>'
           : ' <span class="olog__t">#' + DARAK.esc(r.target_ref) + '</span>';
       const quiet = r.action === 'sign-in' || r.action === 'sign-out';
       return '<li class="olog__row' + (quiet ? ' olog__row--quiet' : '') + '">' +

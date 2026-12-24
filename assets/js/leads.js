@@ -372,12 +372,12 @@ const DARAK_LEADS = (function () {
             ? ('كود وحدتك: <b>' + DARAK.esc(mine.ref) + '</b> — اذكره عند التواصل، أو تابعها في ')
             : ('Your reference: <b>' + DARAK.esc(mine.ref) + '</b> — quote it when you contact us, or follow it in ')) +
           '<a href="owners.html">' + (I18N.lang === 'ar' ? 'منطقة المُلّاك' : 'the owner area') + '</a>.</p>' : '') +
-        (cloud && cloud.track ? '<a class="btn btn--sm" href="my.html">' + DARAK.icon('user') +
+        '<div class="form-ok__go">' + (cloud && cloud.track ? '<a class="btn btn--sm" href="my.html">' + DARAK.icon('user') +
           (I18N.lang === 'ar' ? 'تابع طلبك في مساحتي' : 'Follow it in My space') + '</a> ' : '') +
         (window.DARAK_CONFIG.leads.also_whatsapp
           ? '<a class="btn btn--wa btn--sm" href="' + waHref + '" target="_blank" rel="noopener">' +
             DARAK.icon('whatsapp') + I18N.t('lead_wa') + '</a>'
-          : '') +
+          : '') + '</div>' +
         photoButtons(form, lead);
       box.setAttribute('data-show', 'true');
       wirePhotoButton(box, form, lead);
@@ -444,8 +444,21 @@ const DARAK_LEADS = (function () {
     return true;
   }
 
+  /* A warning goes the moment its box is put right, not at the next press:
+     a corrected number with "enter a valid number" still under it reads as
+     still wrong. */
+  function clears(e) {
+    const el = e.target;
+    if (!el.classList || !el.classList.contains('is-bad') || !el.closest('form[data-lead-form]')) return;
+    if (!String(el.value || '').trim() || (el.name === 'phone' && !validPhone(el.value))) return;
+    el.classList.remove('is-bad');
+    (el.closest('.field') || el.parentNode).querySelectorAll('.err').forEach(x => x.remove());
+  }
+
   /* Wire every <form data-lead-form="..."> on the page automatically. */
   function init() {
+    document.addEventListener('input', clears);
+    document.addEventListener('change', clears);
     // turn every <div data-photo-picker> on the page into a working picker
     if (window.DARAK_PHOTOS) DARAK_PHOTOS.mountAll(document);
 

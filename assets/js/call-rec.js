@@ -112,7 +112,7 @@ window.DARAK_REC = (function () {
   function begin() {
     const type = kind(), wh = size();
     cv = document.createElement('canvas'); cv.width = wh[0]; cv.height = wh[1]; cx = cv.getContext('2d', { alpha: false });
-    ac = new (window.AudioContext || window.webkitAudioContext)(); mix = ac.createMediaStreamDestination(); ac.resume();
+    ac = new (window.AudioContext || window.webkitAudioContext)(); mix = ac.createMediaStreamDestination(); ac.resume().catch(function () { });   // stopped before the sound had started
     paint(); hearAll();
     const st = cv.captureStream(24); mix.stream.getAudioTracks().forEach(function (t) { st.addTrack(t); });
     try { rec = new MediaRecorder(st, { mimeType: type || undefined, videoBitsPerSecond: 2200000, audioBitsPerSecond: 96000 }); }

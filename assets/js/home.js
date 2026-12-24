@@ -531,7 +531,7 @@
         .replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 0x0660))
         .replace(/[\u06F0-\u06F9]/g, d => String(d.charCodeAt(0) - 0x06F0))
         .replace(/\D/g, '');
-      if (!code) { $('#hs-code').focus(); return; }
+      if (!code) { $('#hs-code').focus(); DARAK.toast(I18N.lang === 'ar' ? 'اكتب كود الوحدة أولاً، أرقام فقط' : 'Write the unit reference first, digits only'); return; }
       const hit = DARAK.data().properties.find(p => String(p.code) === code);
       if (hit) location.href = DARAK.propertyUrl(code);
       else DARAK.toast(I18N.lang === 'ar' ? 'لا توجد وحدة بهذا الكود' : 'No unit with that reference');

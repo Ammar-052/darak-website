@@ -27,6 +27,9 @@
   const t = (a, e) => (ar() ? a : e);
   const esc = s => DARAK.esc(s);
   const n = v => I18N.num(v);
+  /* "Nothing is wrong" is an answer too. This went missing in a cleanup while
+     three panels still used it, so the reward for good adverts was a crash. */
+  const allWell = s => '<p class="wsempty">' + DARAK.icon('checkcircle') + esc(s) + '</p>';
 
   /* A listing, small, with the one number this panel is about -- and the
      way to act on it. Every row in an alert panel needs the same next
@@ -43,7 +46,7 @@
           (extra ? ' · ' + extra : '') +
         '</span>' +
       '</a>' +
-      '<a class="btn btn--sm btn--ghost dchip__fix" href="admin.html?edit=' +
+      '<a class="btn btn--sm btn--ghost dchip__fix" href="inventory.html#unit=' +
         encodeURIComponent(p.code) + '">' + esc(t('عدّلها', 'Fix')) + '</a>' +
     '</div>';
   }
@@ -515,12 +518,13 @@
     return how + head + '<h2 class="section__title u-mt3">' + esc(t('ابدأ بدول: أقل درجة الأول', 'Start with these: lowest first')) + '</h2><div class="dfix">' + low.slice(0, qShow).map(function (r) {
       const g = DESK().grade(r.q.score);
       return '<div class="dfix__row">' +
-        '<a class="dfix__t" href="' + DARAK.propertyUrl(r.p) + '" target="_blank" rel="noopener">' + esc(DARAK.unitTitle(r.p)) + '</a>' +
+        '<a class="dfix__t" href="inventory.html#unit=' + esc(r.p.code) + '">' + esc(DARAK.unitTitle(r.p)) + '</a>' +
         '<span class="qpip qpip--' + g.key + '">' + n(r.q.score) + '</span>' +
         '<span class="u-small u-muted dfix__who">' + esc(DARAK_PEOPLE.agent(r.p.agent)) + '</span>' +
         '<p class="dfix__parts">' + SUM.map(x => '<span class="' + (r.q.parts[x[0]] >= x[1] ? 'ok' : r.q.parts[x[0]] <= x[1] / 2 ? 'bad' : '') + '">' + esc(t(x[2], x[3])) + ' <b>' + n(r.q.parts[x[0]]) + '/' + x[1] + '</b></span>').join('') + '</p>' +
         '<ul class="dfix__list u-small">' + r.q.faults.map(f => '<li>' + esc(f) + '</li>').join('') + '</ul>' +
-        '<a class="ibtn ibtn--go dfix__go" href="inventory.html#unit=' + esc(r.p.code) + '">' + esc(t('افتحه وصلّحه', 'Open it and fix it')) + '</a></div>';
+        '<div class="dfix__go"><a class="ibtn ibtn--go" href="inventory.html#unit=' + esc(r.p.code) + '">' + esc(t('افتحه وصلّحه', 'Open it and fix it')) + '</a>' +
+        '<a class="ibtn" href="' + DARAK.propertyUrl(r.p) + '" target="_blank" rel="noopener">' + DARAK.icon('eye') + esc(t('شوفه زي العميل', 'See it as a customer')) + '</a></div></div>';
     }).join('') + '</div>' +
     (low.length > qShow ? '<button type="button" class="btn btn--sm btn--ghost" data-qmore>' + esc(t('وريني ', 'Show ') + Math.min(12, low.length - qShow) + t(' كمان (باقي ', ' more (') + (low.length - qShow) + t(')', ' left)')) + '</button>' : '');
   }
@@ -543,6 +547,7 @@
     paint();                               // everything that needs no network
     DESK().VIEWS.load(paint);              // then again, with the counts
     document.addEventListener('darak:lang', paint);
+    document.addEventListener('darak:units', paint);    // the inventory answered late
 
     /* Delegated from the panel, not bound to the buttons, because paint()
        throws the buttons away and builds new ones every time the view

@@ -184,7 +184,7 @@
     const latin = title.replace(/[^A-Za-z]/g, '');
     if (latin.length > 8 && latin === latin.toUpperCase()) {
       score = Math.max(0, score - 5);
-      faults.push(t('العنوان كله حروف كابيتال.', 'The title is in block capitals.'));
+      faults.push(t('العنوان الإنجليزي مكتوب كله بحروف كبيرة.', 'The English title is in block capitals.'));
     }
 
     parts.title = score - parts.facts - parts.photos;

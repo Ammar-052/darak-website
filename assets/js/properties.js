@@ -532,8 +532,8 @@
     const sub = $('#page-sub');
     if (sub) {
       sub.textContent = I18N.lang === 'ar'
-        ? (I18N.num(results.length) + ' وحدة مطابقة من إجمالي ' + I18N.num(D.properties.length) + ' وحدة معروضة.')
-        : (results.length + ' matching of ' + D.properties.length + ' listed units.');
+        ? (I18N.num(results.length) + ' وحدة مطابقة من إجمالي ' + I18N.num(D.properties.length) + ' وحدة مسجّلة لدينا.')
+        : (results.length + ' matching of ' + D.properties.length + ' units on our books.');
     }
     document.title = (h ? h.textContent : 'Properties') + ' | ' + (I18N.lang === 'ar' ? 'دارك' : 'Darak');
   }
@@ -619,6 +619,8 @@
     box.innerHTML = out.join('');
     box.hidden = !n;
 
+    // nothing chosen: nothing to clear
+    ['#f-clear', '#f-clear2'].forEach(id => { const b = $(id); if (b) b.hidden = !n; });
     const badge = $('#f-n');
     if (badge) { badge.hidden = !n; badge.textContent = n ? I18N.num(n) : ''; }
   }
@@ -873,8 +875,9 @@
 
   function openCode() {
     const el = $('[name="code"]');
-    const code = String(el.value || '').trim();
-    if (!code) { el.focus(); return; }
+    /* an Arabic keyboard, or "#130286990" pasted from WhatsApp */
+    const code = String(el.value || '').replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 0x0660)).replace(/[\u06F0-\u06F9]/g, d => String(d.charCodeAt(0) - 0x06F0)).replace(/\D/g, '');
+    if (!code) { el.focus(); DARAK.toast(I18N.lang === 'ar' ? 'اكتب كود الوحدة أولاً، أرقام فقط' : 'Write the unit reference first, digits only'); return; }
     const hit = DARAK.data().properties.find(p => String(p.code) === code);
     if (hit) location.href = DARAK.propertyUrl(code);
     else DARAK.toast(I18N.lang === 'ar' ? 'لا توجد وحدة بهذا الكود' : 'No unit with that reference');

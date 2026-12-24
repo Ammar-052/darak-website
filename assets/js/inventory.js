@@ -460,9 +460,30 @@
     document.body.appendChild(layer);
   }
 
-  function openUnit(code) {
+  /* An owner sent their unit from the site. The form opens with what they
+     wrote, theirs to be checked: nothing is saved until somebody saves it. */
+  function openRequest(id) {
+    C.deskRequests('open', 500).then(o => {
+      const r = ((o && o.rows) || []).filter(x => String(x.id) === String(id))[0];
+      if (!r) { DARAK.toast(T('الطلب ده مش في القائمة. ممكن يكون اتقفل.', 'That request is not in the list. It may be closed.')); return; }
+      if (r.listing_code) { openUnit(r.listing_code); return; }
+      openUnit(null, r);
+    });
+  }
+  function fromRequest(r) {
+    const d = { city: r.city || 'madinaty', availability: 'now', amenities: [] }, m = Number(r.budget) || 0;
+    ['purpose', 'type', 'phase', 'floor', 'finishing', 'view', 'aspect', 'furnished'].forEach(k => { if (r[k]) d[k] = r[k]; });
+    ['area', 'beds', 'baths'].forEach(k => { if (Number(r[k])) d[k] = Number(r[k]); });
+    if (m && /^rent/.test(r.purpose || '')) d.rent = { monthly: m };
+    else if (m && r.purpose === 'sale_installment') d.installment = { total: m };
+    else if (m) d.price = m;
+    return { data: d, priv: { owner_name: r.name || '', owner_phone: r.phone || '', owner_price: m || '',
+      notes: [T('من طلب المالك على الموقع ', 'From the owner\u2019s request on the site ') + r.ref, r.model ? T('النموذج ', 'Model ') + r.model : '', r.message || ''].filter(Boolean).join('\n') } };
+  }
+
+  function openUnit(code, req) {
     buildLayer();
-    S.dirty = false; S.fileDesc = null;
+    S.dirty = false; S.fileDesc = null; S.req = req ? req.id : null;
     const body = $('#inv-dr');
     $('.inv-dr').hidden = false;
     $('[data-scrim]', layer).hidden = false;
@@ -470,6 +491,7 @@
     if (code === null) {
       S.open = { code: null, status: 'draft', data: { city: 'madinaty', availability: 'now', amenities: [] },
                  agent: S.me ? S.me.label : '', mine: true, may_private: true, priv: {}, ch: {}, history: [], missing: [] };
+      if (req) { Object.assign(S.open, fromRequest(req)); S.dirty = true; }
       if (location.hash !== '#new') history.replaceState(null, '', '#new');
       drawDrawer();
       return;
@@ -478,8 +500,9 @@
     history.replaceState(null, '', '#unit=' + code);
     C.deskUnit(code).then(u => {
       if (!u || u.ok === false) {
-        body.innerHTML = '<p class="wsempty">' + esc(u && u.why === 'nosuch'
-          ? T('الوحدة دي مش موجودة.', 'No such unit.') : T('مقدرناش نفتح الوحدة.', 'Could not open the unit.')) + '</p>';
+        body.innerHTML = '<div class="inv-none"><p>' + esc(u && u.why === 'nosuch'
+          ? T('مفيش وحدة بالكود ' + code + ' في المخزون. راجع الرقم، أو دوّر عليها باسمها أو مكانها.', 'There is no unit ' + code + ' in the inventory. Check the number, or search by name or place.') : T('مقدرناش نفتح الوحدة. اتأكد من النت وجرّب تاني.', 'Could not open the unit. Check your connection and try again.')) + '</p>' +
+          '<button type="button" class="btn btn--sm btn--ghost" data-close>' + esc(T('ارجع للمخزون', 'Back to the inventory')) + '</button></div>';
         return;
       }
       S.open = u;
@@ -644,7 +667,7 @@
           row(T('تليفون المالك', 'Owner phone'), inp('owner_phone', priv.owner_phone, { ltr: true, type: 'tel', dis: dis })) +
           row(T('تليفون تاني', 'Second phone'), inp('owner_phone2', priv.owner_phone2, { ltr: true, type: 'tel', dis: dis })) +
           row(T('سعر المالك (صافي)', 'Owner\u2019s price (net)'), inp('owner_price', money(priv.owner_price), { num: true, dis: dis })) +
-          row(T('العمولة', 'Commission'), inp('commission', priv.commission, { ph: T('مثلاً 2.5%', 'e.g. 2.5%'), dis: dis })) +
+          row(T('العمولة', 'Commission'), inp('commission', priv.commission, { ph: T('مثلاً 1%', 'e.g. 1%'), dis: dis })) +
           row(T('المفتاح بيتساب فين', 'Where the key is kept'), inp('keys_with', priv.keys_with, { dis: dis })) +
         '</div>' +
         row(T('ملاحظات', 'Notes'), '<textarea class="input" name="notes" rows="3"' + (dis ? ' disabled' : '') + '>' + esc(priv.notes || '') + '</textarea>') +
@@ -686,12 +709,14 @@
      ------------------------------------------------------------------ */
   function fresh() { return !!(window.DARAK_TEAM && DARAK_TEAM.fresh && DARAK_TEAM.fresh()); }
   function dayWord(k) { return new Date(String(k).slice(0, 10) + 'T12:00:00Z').toLocaleDateString(ar() ? 'ar-EG-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }); }
-  function drawMore() {
+  /* `again`: something was just saved. What is on the page stays, with the
+     same sections open, until the new answer is here. */
+  function drawMore(again) {
     const u = S.open, host = $('#inv-um');
     if (!u || !host) return;
     const code = u.code, m = S.more && S.more.code === code ? S.more : null;
-    if (!m) {
-      S.more = { code: code };
+    if (!m || again) {
+      if (!m) S.more = { code: code };
       Promise.all([fresh() ? C.deskUnitMore(code, 30) : null, S.leads ? { ok: true, rows: S.leads } : C.deskLeads('all', 500)]).then(r => {
         if (!S.open || S.open.code !== code) return;
         if (r[1] && r[1].ok) S.leads = r[1].rows || [];
@@ -699,13 +724,15 @@
         drawMore();
       });
     }
-    const x = m && m.x, d = u.data || {}, open = S.umOpen || {};
+    if (m && again) return;
+    const x = m && m.x, d = u.data || {}, open = {};
+    $$('details[data-um]', host).forEach(e => { open[e.dataset.um] = e.open; });
     const fold = (k, ic, t, extra, inner) => '<details class="dsec" data-um="' + k + '"' + (open[k] ? ' open' : '') + '><summary>' + icon(ic) + esc(t) + (extra ? ' <span class="um__s">' + esc(extra) + '</span>' : '') + '</summary>' + inner + '</details>';
     const out = [];
     /* 1. the key */
     if (x) {
       const k = x.key, mine = k && k.person === x.me;
-      out.push(fold('key', 'key', T('المفتاح', 'The key'), k ? T('مع ' + (mine ? 'ك إنت' : k.ar), 'with ' + (mine ? 'you' : k.en)).replace('مع ك إنت', 'معاك إنت') : T('في المكتب', 'at the office'),
+      out.push(fold('key', 'key', T('المفتاح', 'The key'), k ? T('مع ' + (mine ? 'ك إنت' : k.ar), 'with ' + (mine ? 'you' : k.en)).replace('مع ك إنت', 'معاك إنت') : T('محدش واخده', 'nobody has taken it'),
         '<p class="u-small u-muted">' + esc(k ? T('اتاخد ', 'Taken ') + when(k.at) + (k.note ? ' · ' + k.note : '') : T('لما تاخد المفتاح سجّلها هنا، عشان محدش يدوّر عليه.', 'When you take the key, say so here, so nobody has to look for it.')) + '</p>' +
         (k ? '' : '<input class="input input--sm" data-keynote maxlength="200" placeholder="' + esc(T('ملاحظة (اختياري): معاينة الساعة 5', 'A note (optional): viewing at 5')) + '" aria-label="' + esc(T('ملاحظة', 'Note')) + '">') +
         '<div class="logf__acts">' + (mine ? '' : '<button type="button" class="btn btn--sm" data-key="take">' + esc(T('المفتاح معايا', 'I have the key')) + '</button>') + (k ? '<button type="button" class="btn btn--sm btn--gold" data-key="back">' + esc(T('المفتاح رجع المكتب', 'The key is back')) + '</button>' : '') + '</div>'));
@@ -768,14 +795,14 @@
       C.deskUnitKey(u.code, what, note && note.value.trim()).then(r => {
         if (!r || !r.ok) { k.disabled = false; nope(r); return; }
         DARAK.toast(what === 'take' ? T('اتسجّل: المفتاح معاك.', 'Noted: you have the key.') : T('اتسجّل: المفتاح في المكتب.', 'Noted: the key is at the office.'));
-        S.more = null; drawMore(); watch();
+        drawMore(true); watch();
       });
       return true;
     }
     if (t.closest('[data-agr]')) {
       C.deskUnitAgree(u.code, $('[data-agrd]', layer).value, $('[data-agro]', layer).checked).then(r => {
         if (!r || !r.ok) { nope(r); return; }
-        DARAK.toast(T('الاتفاق اتحفظ.', 'The agreement is saved.')); S.more = null; drawMore(); watch();
+        DARAK.toast(T('الاتفاق اتحفظ.', 'The agreement is saved.')); drawMore(true); watch();
       });
       return true;
     }
@@ -892,7 +919,7 @@
       price ? '💰 ' + price : '',
       d.offer_ar ? '✨ ' + d.offer_ar : '',
       '',
-      'التفاصيل وكل الصور: ' + base + 'property.html?code=' + u.code,
+      DARAK.isListed(u.code) || /^(live|reserved)$/.test(u.status) ? 'التفاصيل وكل الصور: ' + base + 'property.html?code=' + u.code : '',
       phone ? '📞 ' + phone : '',
       '#دارك #مدينتي #عقارات_مدينتي'
     ].filter((x, i, a) => x !== '' || (i > 0 && a[i - 1] !== '')).join('\n');
@@ -1023,6 +1050,7 @@
         return false;
       }
       S.dirty = false;
+      if (isNew && S.req) { C.deskRequestDecide(S.req, 'checking', null, String(out.code)); S.req = null; }
       DARAK.toast(out.same ? T('مفيش تغيير يتحفظ.', 'Nothing had changed.') : T('اتحفظت.', 'Saved.'));
       return refreshRow(out.code).then(u => {
         if (u) { S.open = u; if (isNew) history.replaceState(null, '', '#unit=' + u.code); }
@@ -1054,10 +1082,19 @@
     else DARAK.toast(why(out));
   }
 
+  /* Published: the owner who sent it reads "listed" on their own page. */
+  function listed(code) {
+    C.deskRequests('open', 500).then(o => {
+      const r = ((o && o.rows) || []).filter(x => String(x.listing_code || '') === String(code))[0];
+      if (r) C.deskRequestDecide(r.id, 'listed', null, String(code));
+    });
+  }
+
   function setStatus(to) {
     const u = S.open;
     const go = () => C.deskUnitStatus(u.code, to).then(out => {
       if (!out || out.ok === false) { nope(out); return; }
+      if (to === 'live') listed(u.code);
       DARAK.toast(to === 'live' ? T('اتنشرت على الموقع.', 'Live on the site.') : T('الحالة اتغيرت.', 'Status changed.'));
       return refreshRow(u.code).then(x => { if (x) S.open = x; drawHead(); drawTabs(); drawList(); drawDrawer(); watch(); });
     });
@@ -1128,6 +1165,8 @@
     if (h === '#new') return openUnit(null);
     const m = /^#unit=(\d+)$/.exec(h);
     if (m) openUnit(m[1]);
+    const q = /^#from=(\d+)$/.exec(h);
+    if (q) openRequest(q[1]);
   }
 
   /* ============================================================ WIRING */

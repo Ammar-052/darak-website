@@ -365,7 +365,10 @@
     else if (k === 'copy') { const i = $('[data-sharebox] input', host); i.select(); const ok = function () { b.textContent = T('اتنسخ', 'Copied'); }; if (navigator.clipboard) navigator.clipboard.writeText(link()).then(ok, function () { document.execCommand('copy'); ok(); }); else { document.execCommand('copy'); ok(); } }
     else if (k === 'screen') {
       if (S.screen) { S.screen.getTracks().forEach(function (t) { t.stop(); }); S.screen = null; rebar(); push(); return; }
-      navigator.mediaDevices.getDisplayMedia({ video: true }).then(function (s) { S.screen = s; s.getVideoTracks()[0].onended = function () { S.screen = null; rebar(); push(); }; rebar(); push(); }).catch(function () { });
+      navigator.mediaDevices.getDisplayMedia({ video: true }).then(function (s) { S.screen = s; s.getVideoTracks()[0].onended = function () { S.screen = null; rebar(); push(); }; rebar(); push(); }).catch(function () {
+        const m = T(G('الشاشة ما اتعرضتش. دوس تاني واختار الشاشة، ولو المتصفح طلب إذن وافق عليه.', 'لم يبدأ عرض الشاشة. اضغط مرة أخرى واختر الشاشة، ووافق إن طلب المتصفح إذنًا.'), 'Your screen was not shown. Press again, choose the screen, and allow it if the browser asks.');
+        if (window.DARAK && DARAK.toast) DARAK.toast(m); else { S.err = m; draw(); }
+      });
     }
   });
   host.addEventListener('submit', function (e) {

@@ -351,7 +351,7 @@
       sub = I18N.t('deposit') + ': ' + I18N.money(p.rent.deposit);
       rows =
         '<div><span>' + I18N.t('lease_term') + '</span><b>' + I18N.years(p.rent.lease_years) + '</b></div>' +
-        '<div><span>' + I18N.t('payment_cycle') + '</span><b>' + esc(I18N.pick(p.rent, 'cycle') || '—') + '</b></div>';
+        (I18N.pick(p.rent, 'cycle') ? '<div><span>' + I18N.t('payment_cycle') + '</span><b>' + esc(I18N.pick(p.rent, 'cycle')) + '</b></div>' : '');
     } else {
       label = I18N.t('total_price');
       big = I18N.money(p.price);
@@ -360,8 +360,9 @@
          imported figure cannot be right -- a slipped zero, or a down
          payment in the price field. Publishing nothing is correct; leaving
          the visitor to guess why is not. */
-      rows = '<div><span>' + I18N.t('finishing') + '</span><b>' +
-        esc(DARAK.label(DARAK.data().finishings, p.finishing) || '—') + '</b></div>';
+      /* Not recorded: no row at all. A dash looks like a broken page. */
+      const fin = DARAK.label(DARAK.data().finishings, p.finishing);
+      rows = fin ? '<div><span>' + I18N.t('finishing') + '</span><b>' + esc(fin) + '</b></div>' : '';
     }
 
     const availability = p.check ? I18N.t('available_ask')
@@ -924,21 +925,26 @@
     DARAK_LEADS.init();
   }
 
+  /* The team arrives here from its own lists, and needs a different answer
+     from a customer's: the unit is usually there, just not published. */
   function notFound() {
+    const ar = I18N.lang === 'ar', code = String(DARAK.params().get('code') || '');
+    const team = !!(window.DARAK_ME && DARAK_ME.staff()) && /^\d+$/.test(code);
     const stale = document.getElementById('ld-unit');
     if (stale) stale.textContent = '';
     $('#crumbs').innerHTML = '<a href="index.html">' + (I18N.lang === 'ar' ? 'الرئيسية' : 'Home') +
       '</a><span class="sep">/</span><span>' + I18N.t('not_found') + '</span>';
     $('#detail-root').innerHTML =
       '<div class="empty">' + DARAK.icon('search') +
-      '<h3>' + I18N.t('not_found') + '</h3>' +
-      '<p>' + I18N.t('not_found_hint') + '</p>' +
+      '<h3>' + (team ? (ar ? 'الوحدة ' + code + ' مش ظاهرة للعملاء دلوقتي' : 'Unit ' + code + ' is not shown to customers now') : I18N.t('not_found')) + '</h3>' +
+      '<p>' + (team ? (ar ? 'ممكن تكون مسودة، أو اتشالت من العرض، أو الكود فيه رقم غلط. افتحها في المخزون عشان تعرف.' : 'It may be a draft, taken off the site, or the code may have a wrong digit. Open it in the inventory to see.') : I18N.t('not_found_hint')) + '</p>' +
       '<div class="u-flex" style="justify-content:center">' +
-        '<a class="btn" href="properties.html">' + (I18N.lang === 'ar' ? 'تصفّح الوحدات' : 'Browse units') + '</a>' +
+        (team ? '<a class="btn" href="inventory.html#unit=' + code + '">' + (ar ? 'افتحها في المخزون' : 'Open it in the inventory') + '</a></div></div>' :
+        '<a class="btn" href="properties.html">' + (ar ? 'تصفّح الوحدات' : 'Browse units') + '</a>' +
         '<a class="btn btn--wa" target="_blank" rel="noopener" href="' + DARAK.waLink(
           I18N.lang === 'ar' ? 'أبحث عن وحدة بكود معين' : 'I am looking for a unit by reference') + '">' +
           DARAK.icon('whatsapp') + I18N.t('whatsapp') + '</a>' +
-      '</div></div>';
+      '</div></div>');
     $('#mobilebar').innerHTML = '';
     $('#similar-section').hidden = true;
     DARAK.hydrateIcons();
@@ -1064,9 +1070,13 @@
     unit = DARAK.data().properties.find(p => String(p.code) === String(code));
 
     const draw = () => (unit ? renderUnit(unit) : notFound());
-    draw();
     const printIt = DARAK.params().get('print') === '1';
-    if (unit) { loadDetail(unit, () => { draw(); if (printIt) DARAK_SHEET.open(unit); }); countView(unit); }
+    const found = () => { draw(); loadDetail(unit, () => { draw(); if (printIt) DARAK_SHEET.open(unit); }); countView(unit); };
+    if (unit) found();
+    else DARAK.liveReady().then(() => {      // published today, on a slow connection
+      unit = DARAK.data().properties.find(p => String(p.code) === String(code));
+      if (unit) found(); else draw();
+    });
     document.addEventListener('darak:lang', draw);
   });
 })();

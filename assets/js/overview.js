@@ -244,7 +244,7 @@ window.DARAK_OVERVIEW = (function () {
     const team = (d.team || []).slice().sort(function (a, b) { return (b.won - a.won) || (b.contacts - a.contacts); });
     const teamHtml = team.length
       ? '<div class="tablewrap"><table class="ctable oteam"><thead><tr>' +
-          [T('الاسم', 'Name'), T('مفتوح معاه', 'Open'), T('جاله', 'New'), T('تواصل', 'Contacts'), T('أول رد', 'First reply'), T('معاينات', 'Viewings'), T('اتباع', 'Won'), T('متأخر', 'Late'), T('ساعات', 'Hours'), T('آخر حركة', 'Last action')]
+          [T('الاسم', 'Name'), T('مفتوح معاه', 'Open'), T('جاله', 'New'), T('تواصل', 'Contacts'), T('أول رد', 'First reply'), T('معاينات', 'Viewings'), T('اتباع', 'Won'), T('متأخر', 'Late'), T('فاتح الموقع', 'Signed in for'), T('آخر حركة', 'Last action')]
             .map(function (x) { return '<th>' + esc(x) + '</th>'; }).join('') +
         '</tr></thead><tbody>' + team.map(function (p) {
           return '<tr>' +

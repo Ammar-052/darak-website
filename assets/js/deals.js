@@ -154,7 +154,7 @@ window.DARAK_DEALS = (function () {
 
   function ownerTop(D) {
     const s = D.sum, team = Number(s.team), net = Number(s.net), costs = Number(s.costs);
-    return (D.rules.pool == null ? '<section class="note note--warn dl__set"><strong>' + esc(T('ابدأ من هنا: حدد النسب', 'Start here: set the percentages')) + '</strong><p>' + esc(T('مرة واحدة بس: عمولتكم المعتادة كام، والفريق بياخد منها كام. من غيرها الصفقات بتتسجل، بس مينفعش يتوافق عليها.', 'Once only: what you usually charge, and how much of it goes to the team. Without this, deals can be written down but not approved.')) + '</p><button type="button" class="btn btn--sm" data-dlrules>' + esc(T('حدد النسب', 'Set the percentages')) + '</button></section>' : '') +
+    return (D.rules.pool == null ? '<section class="note note--warn dl__set"><strong>' + esc(T('ابدأ من هنا: حدد النسب', 'Start here: set the percentages')) + '</strong><p>' + esc(T('مرة واحدة بس: عمولتكم المعتادة كام، والفريق بياخد منها كام. من غيرها هتكتب الأرقام بإيدك في كل صفقة.', 'Once only: what you usually charge, and how much of it goes to the team. Without this you type the numbers in by hand on every deal.')) + '</p><button type="button" class="btn btn--sm" data-dlrules>' + esc(T('حدد النسب', 'Set the percentages')) + '</button></section>' : '') +
       '<section class="panel"><header class="panel__h"><h2>' + esc(monthWord(D.month)) + '</h2></header>' +
       '<p class="panel__note">' + icon('shield') + ' ' + esc(T('إنت بس اللي بتشوف الأرقام دي. كل واحد في الفريق بيشوف رقمه هو وبس.', 'Only you see these numbers. Each person in the team sees their own and nobody else\u2019s.')) + '</p>' +
       '<div class="dl__ts">' +
@@ -319,6 +319,8 @@ window.DARAK_DEALS = (function () {
     kindWords(f); drawPeople(f); if (!d) amounts(f);
     if (!d && (p.unit || p.client)) unitOf(f);
   }
+  /* A complaint about the form goes once the form is being put right. */
+  function quiet(f) { const e = $('[data-derr]', f); if (e) e.hidden = true; }
   function kindWords(f) {
     const r = f.elements.kind.value === 'rent';
     $('[data-dlbuyer]', f).textContent = r ? T('اسم المستأجر', 'Tenant\u2019s name') : T('اسم المشتري', 'Buyer\u2019s name');
@@ -376,7 +378,7 @@ window.DARAK_DEALS = (function () {
   function unitOf(f) {
     const code = latin(f.elements.unit.value).replace(/\D/g, ''), client = Number(f.elements.client.value) || null, key = code + '/' + client;
     const none = function () { ['title', 'price', 'seller', 'seller_phone'].forEach(function (k) { fill(f, k, ''); }); amounts(f); };
-    if (!code) none();
+    if (!code) { none(); if (!client && people0.some(function (y) { return y.why; })) { people0 = people0.filter(function (y) { return !y.why; }); drawPeople(f); } }
     if (key === hintKey || (!code && !client)) { hintKey = key; return; }
     hintKey = key;
     if (code) C.deskUnit(code).then(function (u) {
@@ -529,6 +531,7 @@ window.DARAK_DEALS = (function () {
       if (t.matches('[data-dlshare], [data-dlpool]')) { sums(); return; }
       if (t.closest('[data-dlrulesf]')) { wsum(); return; }
       const f = t.closest('[data-dlform]'); if (!f) return;
+      quiet(f);
       if (/^(p|com)_(buyer|seller)$/.test(t.name)) f.dataset['set' + t.name.split('_')[1]] = '1';
       if (/^(price|p_buyer|p_seller|com_buyer|com_seller)$/.test(t.name)) amounts(f, t);
       if (t.name === 'buyer') {
@@ -548,6 +551,7 @@ window.DARAK_DEALS = (function () {
       }
       if (t.matches('[data-dlpaper]')) { const id = S.openId; t.disabled = true; C.deskDealPaper(id, t.dataset.dlpaper, t.checked).then(function (r) { t.disabled = false; if (!r || !r.ok) { t.checked = !t.checked; DARAK.toast(why(r)); return; } load(); }); return; }
       const f = t.closest('[data-dlform]'); if (!f) return;
+      quiet(f);
       if (t.matches('[data-dladd]')) { if (t.value) { people0.push({ person: t.value, part: t.dataset.dladd }); drawPeople(f); } return; }
       if (t.name === 'kind') { f.dataset.kindset = '1'; kindWords(f); amounts(f, t); if (t.value !== 'rent') placeOf(f); return; }
       if (t.name === 'place') { f.dataset.placeset = '1'; placeOf(f); return; }

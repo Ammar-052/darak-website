@@ -61,6 +61,10 @@ const DARAK = (function () {
   const LIVE_KEY = 'darak.units.live';
   const LIVE_FRESH = 120000;
   let _live = null;
+  let _asked = null;
+  /** Resolves when the inventory has answered, or cannot. A page must not
+      say "no such unit" before that. */
+  const liveReady = () => _asked || Promise.resolve();
 
   function withLive(m) {
     if (!_live || (!_live.rows.length && !_live.gone.length)) return m;
@@ -106,7 +110,7 @@ const DARAK = (function () {
        the page draws from data.js, and a late answer is kept for the
        next page and announced for this one. */
     const timer = setTimeout(finish, 1500);
-    C.unitsChanged(since).then(x => {
+    _asked = C.unitsChanged(since).then(x => {
       if (!x) return;
       takeLive(x);
       try { sessionStorage.setItem(LIVE_KEY, JSON.stringify({ t: Date.now(), since: since, x: x })); } catch (e) { }
@@ -520,8 +524,24 @@ const DARAK = (function () {
   }
 
   /* =========================== LINKS =================================== */
-  const propertyUrl = code => 'property.html?code=' + encodeURIComponent(code) +
-    (I18N.lang === 'en' ? '&lang=en' : '');
+  /* Takes a unit or its code. Five lists passed the unit itself, and every
+     title in them opened property.html?code=[object Object] -- "we could not
+     find this unit" -- for months, because nothing here objected. Now either
+     one works, and something that is neither goes to the list of units
+     rather than to a page that cannot exist. */
+  const codeOf = x => {
+    const c = String(x && typeof x === 'object' ? x.code : x == null ? '' : x).trim();
+    return /^\d+$/.test(c) ? c : '';
+  };
+  const propertyUrl = x => {
+    const c = codeOf(x), en = I18N.lang === 'en';
+    return c ? 'property.html?code=' + c + (en ? '&lang=en' : '') : 'properties.html' + (en ? '?lang=en' : '');
+  };
+  /** Can a customer open this unit's page right now? */
+  const isListed = x => { const c = codeOf(x); return !!c && DATA().properties.some(p => String(p.code) === c); };
+  /** For the team. A draft, a withdrawn unit or a code a client typed has no
+      public page, so those open in the inventory, where they do exist. */
+  const teamUnitUrl = x => (isListed(x) || !codeOf(x) ? propertyUrl(x) : 'inventory.html#unit=' + codeOf(x));
 
   function telLink() { return 'tel:' + (CFG().contact.phone_primary || '').replace(/\s/g, ''); }
 
@@ -1380,12 +1400,14 @@ const DARAK = (function () {
     document.querySelectorAll('.has-mega').forEach(item => {
       const trigger = item.querySelector('.navlink');
       const open = v => item.setAttribute('data-open', v ? 'true' : 'false');
-      item.addEventListener('mouseenter', () => open(true));
-      item.addEventListener('mouseleave', () => open(false));
+      /* A mouse has already opened it by getting there, so a press must not
+         shut it. A finger or the keyboard opens and closes with the press. */
+      item.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') open(true); });
+      item.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') open(false); });
       if (trigger) {
         trigger.addEventListener('click', e => {
           e.preventDefault();
-          open(item.getAttribute('data-open') !== 'true');
+          open(e.pointerType === 'mouse' || item.getAttribute('data-open') !== 'true');
         });
       }
       item.addEventListener('focusout', e => {
@@ -1417,9 +1439,11 @@ const DARAK = (function () {
 
     // --- drawer accordions
     document.querySelectorAll('.drawer .acc').forEach(btn => {
+      btn.setAttribute('aria-expanded', 'false');
       btn.addEventListener('click', () => {
-        const li = btn.closest('li');
-        li.setAttribute('data-open', li.getAttribute('data-open') === 'true' ? 'false' : 'true');
+        const li = btn.closest('li'), on = li.getAttribute('data-open') !== 'true';
+        li.setAttribute('data-open', String(on));
+        btn.setAttribute('aria-expanded', String(on));
       });
     });
 
@@ -1580,19 +1604,25 @@ const DARAK = (function () {
   }
 
   /* ============================== BOOT ================================= */
+  /* Several scripts on one page each call boot(). The header must be wired
+     ONCE: wired twice, one press on a phone opened a menu folder and closed it
+     again in the same instant, and it looked like a dead button. */
+  let chromed = false, redraws = false;
   function boot(pageInit) {
     I18N.init();
     hydrateIcons();
     renderPhotos();
-    initChrome();
+    if (typeof pageInit === 'function' && pageInit.rerender !== false) redraws = true;
+    if (!chromed) {
+      chromed = true;
+      initChrome();
+      document.addEventListener('darak:lang', () => {
+        hydrateIcons();
+        renderPhotos();          // the alt text is translated too
+        if (redraws) document.dispatchEvent(new CustomEvent('darak:rerender'));
+      });
+    }
     loadLive(() => { if (typeof pageInit === 'function') pageInit(); });
-    document.addEventListener('darak:lang', () => {
-      hydrateIcons();
-      renderPhotos();          // the alt text is translated too
-      if (typeof pageInit === 'function' && pageInit.rerender !== false) {
-        document.dispatchEvent(new CustomEvent('darak:rerender'));
-      }
-    });
   }
 
   /* ==================== CARD GALLERY BEHAVIOUR ==========================
@@ -1688,7 +1718,7 @@ const DARAK = (function () {
 
   return {
     cfg: CFG, data: DATA, icon, hydrateIcons, lk, label, typeLabel, locationLine,
-    propertyUrl, telLink, waLink, waAboutProperty, priceMarkup, purposeBadgeClass,
+    propertyUrl, teamUnitUrl, isListed, liveReady, telLink, waLink, waAboutProperty, priceMarkup, purposeBadgeClass,
     card, esc, plain, prose, matches, search, effectivePrice, priceOf, priceAxis, countBy,
     photoUrl, photoCount, photoTotal, photos, cdn, offerText, galleryMarkup,
     tierOf, tierNow, tierRank, tierPaid, tierExpired, tierDaysLeft, tierFrom,

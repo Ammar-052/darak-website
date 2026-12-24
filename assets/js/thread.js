@@ -47,6 +47,7 @@ window.DARAK_THREAD = (function () {
     them_staff: { ar: 'المالك', en: 'The owner' },
     them_owner: { ar: 'دارك', en: 'Darak' },
     me:      { ar: 'أنت', en: 'You' },
+    write_first: { ar: 'اكتب الرسالة أولاً.', en: 'Write the message first.' },
     offline: { ar: 'تعذّر تحميل الرسائل. تحقّق من الاتصال وحاول مرة أخرى.',
                en: 'The messages could not be loaded. Check the connection and try again.' },
     nosend:  { ar: 'لم تُرسَل الرسالة. حاول مرة أخرى.',
@@ -167,7 +168,7 @@ window.DARAK_THREAD = (function () {
       e.preventDefault();
       const body = (text.value || '').trim();
       problem('');
-      if (!body) return;
+      if (!body) { problem(t('write_first')); text.focus(); return; }
 
       send.disabled = true;
       const label = send.textContent;

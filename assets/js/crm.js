@@ -79,7 +79,8 @@ window.DARAK_CRM = (function () {
     ['لقى حاجة تانية', 'Found something else'],
     ['مش جاد / بيتفرج', 'Not serious'],
     ['مبيردش خالص', 'Never answers'],
-    ['أجّل الشرا', 'Put the purchase off']
+    ['أجّل الشرا', 'Put the purchase off'],
+    ['مش عميل: رقم غلط أو سمسار', 'Not a client: wrong number or a broker']
   ];
   const WHY = {
     gone:      ['الجلسة قفلت. سجّل دخول تاني.', 'Your session closed. Sign in again.'],
@@ -631,7 +632,7 @@ window.DARAK_CRM = (function () {
     return r.property_code ? T('الوحدة كود ', 'unit ') + r.property_code : T('طلبك', 'your enquiry');
   }
   function unitUrl(r) {
-    if (!r.property_code) return '';
+    if (!DARAK.isListed(r.property_code)) return '';     // never send a client a page that is not there
     try { return new URL(DARAK.propertyUrl(r.property_code), location.href).href; } catch (e) { return ''; }
   }
   function waText(r, tpl) {
@@ -705,7 +706,7 @@ window.DARAK_CRM = (function () {
     const o = S.openOpts || {};
     const preHow = o.how || (r.status === 'new' ? 'call' : 'call');
     const preStatus = o.status || '';
-    const unit = r.property_code ? '<a href="' + esc(DARAK.propertyUrl(r.property_code)) + '" target="_blank" rel="noopener">' + esc(T('كود ', 'Unit ') + r.property_code) + '</a>' : '';
+    const unit = r.property_code ? '<a href="' + esc(DARAK.teamUnitUrl(r.property_code)) + '" target="_blank" rel="noopener">' + esc(T('كود ', 'Unit ') + r.property_code) + '</a>' : '';
 
     const mates = ((S.me && S.me.mates) || []);
     const who = r.assigned_to ? mateName(r.assigned_to) : T('من غير صاحب', 'Unclaimed');

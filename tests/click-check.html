@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<base href="../">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Darak: the click check</title>
+<style>
+  body { margin: 0; padding: 2rem; background: #101014; color: #e9e9ee; font: 15px/1.7 system-ui, sans-serif; }
+  main { max-inline-size: 70rem; margin: auto; } h1 { margin: 0 0 .3rem; } p { color: #a9a9b4; }
+  button { font: inherit; padding: .6rem 1.1rem; border: 0; border-radius: 10px; background: #c9982f; color: #14120a; cursor: pointer; margin-inline-end: .5rem; }
+  button:disabled { opacity: .5; } li { margin-block: .25rem; overflow-wrap: anywhere; } .bad { color: #ff8a82; } .ok { color: #6fd6a0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>The click check</h1>
+  <p>Follows every link and presses every button, the way a person does. Pressing buttons saves and sends things, so that half runs only on the made-up database: <code>node tests/standin/server.js</code></p>
+  <button id="go-links">Follow the links</button><button id="go-press">Press the buttons</button>
+  <p id="now"></p><ol id="out"></ol>
+</main>
+<script src="tests/click-check.js?v=2026-12-24.4"></script>
+<script>
+(function () {
+  var P = ['index.html', 'properties.html', 'property.html?code=131612737', 'add-property.html', 'prices.html', 'owners.html', 'saved.html', 'my.html', 'contact.html', 'about.html', '404.html', 'join.html', 'visit.html', 'call.html'];
+  var out = document.getElementById('out'), now = document.getElementById('now');
+  function say(t, c) { var li = document.createElement('li'); li.textContent = t; li.className = c || ''; out.appendChild(li); }
+  document.getElementById('go-links').onclick = async function () {
+    this.disabled = true; now.textContent = 'Following every link…';
+    var r = await DARAK_CLICK.links(P, {}); r.bad.forEach(function (b) { say(b, 'bad'); });
+    now.textContent = r.links + ' links, ' + r.units + ' units, ' + r.opened + ' of them opened. ' + (r.bad.length ? r.bad.length + ' wrong.' : 'All good.'); window.__LINKS__ = r; this.disabled = false;
+  };
+  document.getElementById('go-press').onclick = async function () {
+    this.disabled = true; var all = 0, wrong = 0;
+    for (var i = 0; i < P.length; i++) {
+      now.textContent = 'Pressing: ' + P[i]; var r = await DARAK_CLICK.press(P[i], {});
+      if (r.refused) { now.textContent = r.refused; break; }
+      all += r.pressed; wrong += r.bad.length; say(P[i] + ': ' + r.pressed + ' pressed', r.bad.length ? '' : 'ok'); r.bad.forEach(function (b) { say(b, 'bad'); });
+      if (i === P.length - 1) now.textContent = all + ' pressed, ' + wrong + ' wrong.';
+    }
+    this.disabled = false;
+  };
+})();
+</script>
+</body>
+</html>
