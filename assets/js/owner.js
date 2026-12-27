@@ -698,6 +698,7 @@
     if (name === 'log'    && cache.log    === null) loadLog();
     /* The same box as the first day, moved under its own tab. */
     if (name === 'pass') { const bx = $('#owner-setup'), at = $('#owner-pass'); if (bx && at && bx.parentNode !== at) at.appendChild(bx); if (bx) bx.hidden = false; }
+    if (name === 'health' && window.DARAK_HEALTH) DARAK_HEALTH.show();
     if (name === 'people') { wirePeople(); if (cache.people === null) loadPeople(); }
     DARAK.hydrateIcons();
   }

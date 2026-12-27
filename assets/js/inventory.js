@@ -203,6 +203,7 @@
       S.me = out.me; S.mates = out.mates || []; S.links = out.links || {};
       S.state = 'ready';
       draw();
+      if (window.DARAK_SPREAD && S.rows.some(r => r.ch && Object.keys(r.ch).length)) DARAK_SPREAD.names().then(drawList);
       fromHash();
       watch();
     });
@@ -330,6 +331,7 @@
   }
 
   function drawTabs() {
+    countFilters();
     const box = $('#inv-tabs');
     if (!box) return;
     const base = S.rows.filter(r => matches(r, true));
@@ -352,11 +354,18 @@
     return '<span class="ust ust--' + esc(s) + '">' + esc(pick(STATUS, s)) + '</span>';
   }
 
+  /* Any site the owner added, not just the first four: its name comes from the
+     list of sites, and the four are only there until that has arrived. */
+  function chName(k) {
+    const c = CHANNELS.filter(x => x[0] === k)[0], n = window.DARAK_SPREAD ? DARAK_SPREAD.name(k) : k;
+    return n !== k ? n : c ? (ar() ? c[1] : c[2]) : k;
+  }
   function chDots(r) {
     const ch = r.ch || {};
-    return CHANNELS.filter(c => ch[c[0]] && ch[c[0]].wanted).map(c =>
-      '<span class="inv-chd inv-chd--' + esc(ch[c[0]].state) + '" title="' + esc((ar() ? c[1] : c[2]) + ': ' + pick(CH_STATE, ch[c[0]].state)) + '">' +
-      esc((ar() ? c[1] : c[2]).slice(0, 1)) + '</span>').join('');
+    return Object.keys(ch).filter(k => ch[k] && ch[k].wanted).map(k => {
+      const st = ch[k].state === 'sending' ? 'queued' : ch[k].state;
+      return '<span class="inv-chd inv-chd--' + esc(st) + '" title="' + esc(chName(k) + ': ' + (st === 'waiting' ? T('مختارة، لسه منزلتش', 'Chosen, not up yet') : pick(CH_STATE, st))) + '">' + esc(chName(k).slice(0, 1)) + '</span>';
+    }).join('');
   }
 
   function drawList() {
@@ -417,6 +426,13 @@
         ? '<p class="inv-more"><button class="btn btn--ghost" type="button" data-more>' +
           esc(T('اعرض ' + num(Math.min(60, list.length - S.shown)) + ' كمان', 'Show ' + num(Math.min(60, list.length - S.shown)) + ' more')) +
           '</button></p>' : '');
+  }
+
+  /* On a phone the eleven filters are folded behind one button that says how many are in use. */
+  function countFilters() {
+    const b = $('#inv-fn'); if (!b) return;
+    const n = Object.keys(S.f).filter(k => S.f[k] && k !== 'status').length;
+    b.hidden = !n; b.textContent = n;
   }
 
   function fillFilters() {
@@ -483,7 +499,7 @@
 
   function openUnit(code, req) {
     buildLayer();
-    S.dirty = false; S.fileDesc = null; S.req = req ? req.id : null;
+    S.dirty = false; S.fileDesc = null; S.req = req ? req.id : null; S.filled = ''; S.openMore = {};
     const body = $('#inv-dr');
     $('.inv-dr').hidden = false;
     $('[data-scrim]', layer).hidden = false;
@@ -591,6 +607,24 @@
 
     const acts = isNew ? '' : statusActions(u);
 
+    /* The boxes nobody can do without are open; the rest are one press away,
+       and the line says how many of them are filled, so nothing is hidden. */
+    const more = (key, names, inner) => {
+      const n = names.filter(k => k).length;
+      return '<details class="invf__more" data-more-k="' + key + '"' + (S.openMore && S.openMore[key] ? ' open' : '') + '><summary>' + icon('chevron') + '<span>' + esc(T('تفاصيل أكتر (اختيارية)', 'More details (optional)')) + '</span><small>' +
+        esc(n ? T('مكتوب منها ' + n + ' من ' + names.length, n + ' of ' + names.length + ' filled in') : T('لسه فاضية', 'still empty')) + '</small></summary><div class="logf__grid logf__grid--4">' + inner + '</div></details>';
+    };
+    const paste = ed ? '<details class="invp"' + (isNew && !d.type ? ' open' : '') + '><summary>' + icon('sparkle') + '<span>' + esc(T('عندك رسالة المالك أو الإعلان؟ الزقها والخانات تتملي لوحدها', 'Have the owner\u2019s message or the advert? Paste it and the boxes fill themselves')) + '</span></summary>' +
+      '<textarea class="input" rows="4" data-paste placeholder="' + esc(T('مثال: شقة للبيع B12 مساحة 133 متر 3 غرف 2 حمام الدور الرابع فيو جاردن السعر 6.5 مليون 010xxxxxxxx', 'e.g. apartment for sale B12 133 sqm 3 bedrooms 2 baths garden view 6.5 million 010xxxxxxxx')) + '" aria-label="' + esc(T('الرسالة', 'The message')) + '"></textarea>' +
+      '<div class="invp__go"><button type="button" class="btn btn--sm btn--gold" data-paste-go>' + icon('sparkle') + '<span>' + esc(T('املا الخانات', 'Fill the boxes')) + '</span></button><small>' + esc(T('بيملا الفاضي بس، وعمره ما بيمسح حاجة كتبتها. راجع بعده.', 'It fills only what is empty and never wipes what you wrote. Check it afterwards.')) + '</small></div></details>' +
+      (S.filled ? '<p class="invp__ok">' + icon('check') + '<span>' + esc(S.filled) + '</span></p>' : '') : '';
+    const cl = !isNew && ed && window.DARAK_ADVERT ? DARAK_ADVERT.clash(d) : [];
+    const clashBox = cl.map(c => {
+      const nm = v => c.k === 'type' ? DARAK.typeLabel(v) : c.k === 'phase' ? DARAK.label(D().phases, v) : num(v) + T(' م²', ' m²');
+      return '<div class="inv-missbox inv-clash">' + icon('flag') + '<span>' + esc(T('العنوان بيقول ', 'The title says ')) + '<b>' + esc(nm(c.says)) + '</b>' + esc(T('، والمسجّل ', ', the record says ')) + '<b>' + esc(nm(c.has)) + '</b>' + esc(T('. العميل اللي بيفلتر مش هيلاقيها.', '. A customer who filters will not find it.')) + '</span>' +
+        '<button type="button" class="ibtn" data-clash="' + c.k + '" data-says="' + esc(c.says) + '">' + esc(T('خليها ', 'Make it ') + nm(c.says)) + '</button></div>';
+    }).join('');
+
     const sectUnit =
       '<section class="invf__sec"><h3 class="logf__h">' + esc(T('الوحدة', 'The unit')) + '</h3>' +
       '<div class="logf__grid logf__grid--4">' +
@@ -602,6 +636,7 @@
         row(T('الغرف', 'Bedrooms'), inp('beds', d.beds, { num: true, dis: dis })) +
         row(T('الحمامات', 'Bathrooms'), inp('baths', d.baths, { num: true, dis: dis })) +
         row(T('الدور', 'Floor'), sel('floor', D().floors, d.floor, '\u2014', dis)) +
+      '</div>' + more('unit', [d.finishing, d.view, d.aspect, d.furnished, d.land_area, d.sub, d.availability, d.ref],
         row(T('التشطيب', 'Finishing'), sel('finishing', D().finishings, d.finishing, '\u2014', dis)) +
         row(T('الفيو', 'View'), sel('view', D().views, d.view, '\u2014', dis)) +
         row(T('الاتجاه', 'Aspect'), sel('aspect', D().aspects, d.aspect, '\u2014', dis)) +
@@ -610,8 +645,8 @@
         row(T('جزء المجموعة', 'Sub-area'), inp('sub', d.sub, { ph: 'VG3', ltr: true, dis: dis })) +
         row(T('الاستلام', 'Handover'), '<select class="input input--sm" name="availability"' + (dis ? ' disabled' : '') + '>' +
           '<option value="">\u2014</option><option value="now"' + (d.availability === 'now' ? ' selected' : '') + '>' + esc(T('فوري', 'Ready now')) + '</option></select>') +
-        row(T('مرجع الإعلان', 'Advert ref'), inp('ref', d.ref, { ltr: true, dis: dis })) +
-      '</div></section>';
+        row(T('مرجع الإعلان', 'Advert ref'), inp('ref', d.ref, { ltr: true, dis: dis }))) +
+      '</section>';
 
     const sectPrice =
       '<section class="invf__sec"><h3 class="logf__h">' + esc(T('السعر', 'Price')) + '</h3>' +
@@ -625,11 +660,11 @@
         '<label class="logf__row inv-check"><span class="logf__l">&nbsp;</span><span><input type="checkbox" name="ask"' + (d.ask ? ' checked' : '') + (dis ? ' disabled' : '') + '> ' +
           esc(T('السعر عند الطلب', 'Price on request')) + '</span></label>' +
       '</div>' +
-      '<div class="logf__grid logf__grid--4">' +
+      more('tier', [d.tier, d.tier_until, d.offer_ar],
         row(T('الترقية', 'Upgrade'), sel('tier', D().tiers.filter(t => t.id !== 'standard'), d.tier, T('عادي', 'Standard'), dis)) +
         row(T('آخر يوم للترقية', 'Upgrade ends'), inp('tier_until', d.tier_until, { type: 'date', dis: dis })) +
-        row(T('عرض خاص (سطر قصير)', 'Special offer (one line)'), inp('offer_ar', d.offer_ar, { dis: dis }), 'inv-span2') +
-      '</div></section>';
+        row(T('عرض خاص (سطر قصير)', 'Special offer (one line)'), inp('offer_ar', d.offer_ar, { dis: dis }), 'inv-span2')) +
+      '</section>';
 
     const sectAd =
       '<section class="invf__sec"><h3 class="logf__h">' + esc(T('الإعلان', 'The advert')) + '</h3>' +
@@ -688,18 +723,17 @@
       (canAssign ? '' : '<p class="u-small u-muted">' + esc(T('تغيير المسؤول لصاحب صلاحية "يعدّل على شغل غيره".', 'Changing the consultant needs "edit others\u2019 work".')) + '</p>') +
       '</section>';
 
-    const sectCh = isNew ? '' : channelsBlock(u);
     const sectHist = isNew ? '' : historyBlock(u);
 
-    body.innerHTML = head + notMine + missBox + acts + (isNew ? '' : '<div id="inv-um" class="um"></div>') +
+    body.innerHTML = head + notMine + missBox + clashBox + (isNew ? paste : '') + acts + (isNew ? '' : '<div id="inv-sp" class="inv-sp"></div><div id="inv-um" class="um"></div>') +
       '<form class="invf" novalidate>' + sectUnit + sectPrice + sectAd + sectPhotos + sectOwner + sectWho +
         (ed ? '<div class="invf__save"><button class="btn" type="submit" data-save>' + icon('check') + '<span>' +
           esc(isNew ? T('احفظ كمسودة', 'Save as draft') : T('احفظ التعديلات', 'Save changes')) + '</span></button>' +
           '<span class="u-small u-muted" data-savenote>' + esc(isNew ? T('بتتحفظ مسودة، ومش بتظهر على الموقع غير لما تتنشر.', 'Saved as a draft; it appears on the site only once published.') : '') + '</span></div>' : '') +
-      '</form>' + sectCh + sectHist + (isNew ? '' : postBlock(u));
+      '</form>' + sectHist + (isNew ? '' : '<div id="inv-old"></div>');
     showPriceFor(d.purpose);
     DARAK.hydrateIcons(body);
-    if (!isNew) drawMore();
+    if (!isNew) { drawMore(); drawSpread(u); }
   }
 
   /* --------------------------------------------------------------------
@@ -880,6 +914,14 @@
     return '<div class="dr__acts inv-acts">' + out.join('') + '</div>';
   }
 
+  /* Where else it goes: spread.js. A database without supabase/0020 still has
+     the four ticks and the post to copy, where they used to be. */
+  function drawSpread(u) {
+    const old = () => { const o = $('#inv-old'); if (o) { o.innerHTML = channelsBlock(u) + postBlock(u); DARAK.hydrateIcons(o); } };
+    if (!window.DARAK_SPREAD) { old(); return; }
+    DARAK_SPREAD.panel($('#inv-sp'), u).then(ok => { if (!ok && S.open === u) old(); });
+  }
+
   function channelsBlock(u) {
     const pub = may('publish');
     const ch = u.ch || {};
@@ -1053,7 +1095,12 @@
       if (isNew && S.req) { C.deskRequestDecide(S.req, 'checking', null, String(out.code)); S.req = null; }
       DARAK.toast(out.same ? T('مفيش تغيير يتحفظ.', 'Nothing had changed.') : T('اتحفظت.', 'Saved.'));
       return refreshRow(out.code).then(u => {
-        if (u) { S.open = u; if (isNew) history.replaceState(null, '', '#unit=' + u.code); }
+        if (u) S.open = u;
+        /* Saved, but reading it back failed (a lost signal). It has its code now, so a
+           second press changes this unit instead of writing the same one twice. */
+        else if (isNew && out.code) S.open = Object.assign({}, S.open, { code: out.code, data: x.data, priv: x.priv || {}, agent: x.agent, desc_ar: x.desc_ar, desc_en: x.desc_en });
+        S.filled = '';
+        if (isNew && out.code) history.replaceState(null, '', '#unit=' + out.code);
         drawHead(); drawTabs(); drawList();
         drawDrawer();
         return true;
@@ -1096,7 +1143,11 @@
       if (!out || out.ok === false) { nope(out); return; }
       if (to === 'live') listed(u.code);
       DARAK.toast(to === 'live' ? T('اتنشرت على الموقع.', 'Live on the site.') : T('الحالة اتغيرت.', 'Status changed.'));
-      return refreshRow(u.code).then(x => { if (x) S.open = x; drawHead(); drawTabs(); drawList(); drawDrawer(); watch(); });
+      return refreshRow(u.code).then(x => {
+        if (x) S.open = x;
+        drawHead(); drawTabs(); drawList(); drawDrawer(); watch();
+        if (to === 'live' && window.DARAK_SPREAD) DARAK_SPREAD.offer(u.code);
+      });
     });
     if (S.dirty) return save().then(ok => { if (ok) return go(); });
     return go();
@@ -1182,12 +1233,17 @@
       if (t.closest('#inv-new')) { openUnit(null); return; }
       if (t.closest('#inv-export')) { exportCsv(); return; }
       if (t.closest('#inv-out')) { A.signOut(); location.href = 'staff.html'; return; }
+      if (t.closest('#inv-ftog')) { const f = $('#inv-filters'), on = !f.classList.contains('is-open'); f.classList.toggle('is-open', on); t.closest('#inv-ftog').setAttribute('aria-expanded', on); return; }
       if (!layer || !layer.contains(t)) return;
       if (t.closest('[data-close]') || t.closest('[data-scrim]')) { closeUnit(); return; }
       if (t.closest('#inv-um') && moreClick(t)) return;
       const st = t.closest('[data-status]');
       if (st && st.hasAttribute('data-nomine')) { nope({ why: 'no' }); return; }
       if (st && !st.disabled) { setStatus(st.getAttribute('data-status')); return; }
+      const pg = t.closest('[data-paste-go]');
+      if (pg) { const v = $('[data-paste]', layer).value.trim(); if (v.length < 8) { $('[data-paste]', layer).focus(); DARAK.toast(T('الزق الرسالة الأول.', 'Paste the message first.')); } else fillFrom(v); return; }
+      const cb = t.closest('[data-clash]');
+      if (cb) { keepFormThen(() => { S.open.data[cb.dataset.clash] = cb.dataset.clash === 'area' ? Number(cb.dataset.says) : cb.dataset.says; }); save(); return; }
       if (t.closest('[data-still]')) { delete S.open.data.check; S.dirty = true; save(); return; }
       if (t.closest('[data-delete]')) { del(); return; }
       if (t.closest('[data-ch-save]')) { saveChannels(); return; }
@@ -1231,6 +1287,36 @@
       S.dirty = true;
       drawDrawer();
     }
+
+    /* A message pasted: fill what is empty, say what was filled, leave the rest. */
+    function fillFrom(text) {
+      const x = DARAK_ADVERT.read(text), got = [];
+      const NAME = { type: ['النوع', 'type'], purpose: ['الغرض', 'purpose'], city: ['المدينة', 'city'], phase: ['المجموعة', 'group'], sub: ['جزء المجموعة', 'sub-area'], area: ['المساحة', 'area'], land_area: ['الأرض', 'land'], beds: ['الغرف', 'bedrooms'], baths: ['الحمامات', 'bathrooms'], floor: ['الدور', 'floor'], finishing: ['التشطيب', 'finishing'], view: ['الفيو', 'view'], aspect: ['الاتجاه', 'aspect'], furnished: ['الفرش', 'furnishing'], availability: ['الاستلام', 'handover'], price: ['السعر', 'price'], installment: ['التقسيط', 'the plan'], rent: ['الإيجار', 'rent'], owner_phone: ['تليفون المالك', 'owner\u2019s phone'], owner_phone2: ['تليفون تاني', 'second phone'], owner_name: ['اسم المالك', 'owner\u2019s name'] };
+      keepFormThen(() => {
+        const d = S.open.data, p = S.open.priv = Object.assign({}, S.open.priv || {}), was = !d.type && !d.purpose;
+        Object.keys(x.data).forEach(k => {
+          /* The new form starts on Madinaty and "ready now"; the message knows better. */
+          if (d[k] && !(was && k === 'city')) return;
+          d[k] = x.data[k]; got.push(k);
+        });
+        if (was && !x.data.availability && !/installment/.test(d.purpose || '')) d.availability = 'now';
+        Object.keys(x.priv).forEach(k => { if (!p[k]) { p[k] = x.priv[k]; got.push(k); } });
+        if (!S.open.desc_ar && x.text) S.open.desc_ar = x.text;
+        if (x.note && String(p.notes || '').indexOf(x.note) < 0) p.notes = (p.notes ? p.notes + '\n' : '') + T('رسالة المالك: ', 'The owner\u2019s message: ') + x.note;
+        if (!d.title_ar && d.type && d.purpose) d.title_ar = suggestTitle(d);
+        const left = missingOf(d);
+        S.filled = got.length ? T('اتملت: ' + got.map(k => NAME[k] ? NAME[k][0] : k).join('، ') + (left.length ? '. لسه ناقص: ' + left.map(m => pick(MISSING, m)).join('، ') : '') + '. راجعهم قبل ما تحفظ.', 'Filled: ' + got.map(k => NAME[k] ? NAME[k][1] : k).join(', ') + (left.length ? '. Still missing: ' + left.map(m => pick(MISSING, m)).join(', ') : '') + '. Check them before you save.')
+          : T('مفهمتش حاجة من الرسالة دي. اكتبهم بإيدك.', 'Nothing in this message could be read. Type them by hand.');
+        if (['finishing', 'view', 'aspect', 'furnished', 'land_area', 'sub'].some(k => got.indexOf(k) >= 0)) S.openMore = Object.assign({}, S.openMore, { unit: true });
+      });
+    }
+    function suggestTitle(d) {
+      const p = DARAK.lk.purpose(d.purpose), rent = p && p.group === 'rent';
+      const lab = (list, id) => { const x = (list || []).find(y => y.id === id); return x ? x.ar : ''; };
+      return [lab(D().types, d.type), rent ? 'للإيجار' : 'للبيع', 'في ' + lab(D().cities, d.city || 'madinaty'), /^B/.test(d.phase || '') ? d.phase : lab(D().phases, d.phase), d.area ? d.area + ' متر' : '', d.view === 'garden' ? 'فيو جاردن' : d.view === 'lagoon' ? 'فيو بحيرة' : ''].filter(Boolean).join(' ');
+    }
+
+    document.addEventListener('toggle', e => { const k = e.target.dataset && e.target.dataset.moreK; if (k) S.openMore = Object.assign({}, S.openMore, { [k]: e.target.open }); }, true);
 
     document.addEventListener('submit', e => {
       if (!e.target.closest('#inv-dr')) return;

@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-24.6">
+<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-28.1">
 <title data-en="Owner | Darak">لوحة المالك | دارك</title>
 <meta name="description" content="لوحة المالك: الحضور والانصراف، وسجل ما فعله كل فرد في الفريق.">
 <link rel="canonical" href="https://darakmadinaty.com/owner.html">
@@ -189,6 +189,8 @@
             ><i data-icon="user"></i><span data-en="Permissions">الصلاحيات</span></button>
           <button class="otab" type="button" role="tab" data-otab="pass" aria-selected="false"
             ><i data-icon="key"></i><span data-en="Passwords">الباسوردات</span></button>
+          <button class="otab" type="button" role="tab" data-otab="health" aria-selected="false"
+            ><i data-icon="shield"></i><span data-en="Site health">صحة الموقع</span><b class="tn" data-hcount hidden></b></button>
           <a class="otab" href="staff.html#team"><i data-icon="users"></i><span data-en="Add or remove people">ضيف أو شيل حد</span></a>
         </div>
 
@@ -225,6 +227,10 @@
           <div id="owner-people" data-must-fill></div>
         </div>
 
+        <!-- health.js: faults the site reported by itself, and a check of
+             everything that can be run at any moment. -->
+        <div class="opanel" data-opanel="health" hidden><div id="owner-health" class="tstack"></div></div>
+
         <!-- ==================== PASSWORDS ================== -->
         <div class="opanel" data-opanel="pass" hidden>
           <p class="lede" data-en="Change the site password whenever somebody leaves, because everybody knows it. Write only the one you want to change and leave the others empty."
@@ -238,20 +244,22 @@
   </section>
 </main>
 
-<script src="assets/js/config.js?v=2026-12-24.6"></script>
-<script src="assets/js/i18n.js?v=2026-12-24.6"></script>
-<script src="assets/js/content.js?v=2026-12-24.6"></script>
-<script src="assets/js/data.js?v=2026-12-24.6"></script>
-<script src="assets/js/extras.js?v=2026-12-24.6"></script>
-<script src="assets/js/cloud.js?v=2026-12-24.6"></script>
-<script src="assets/js/people.js?v=2026-12-24.6"></script>
-<script src="assets/js/account.js?v=2026-12-24.6"></script>
-<script src="assets/js/arabic.js?v=2026-12-24.6"></script>
-<script src="assets/js/ui.js?v=2026-12-24.6"></script>
-<script src="assets/js/team.js?v=2026-12-24.6"></script>
-<script src="assets/js/day.js?v=2026-12-24.6"></script>
-<script src="assets/js/jobs.js?v=2026-12-24.6"></script>
-<script src="assets/js/overview.js?v=2026-12-24.6"></script>
-<script src="assets/js/owner.js?v=2026-12-24.6"></script>
+<script src="assets/js/config.js?v=2026-12-28.1"></script>
+<script src="assets/js/guard.js?v=2026-12-28.1"></script>
+<script src="assets/js/i18n.js?v=2026-12-28.1"></script>
+<script src="assets/js/content.js?v=2026-12-28.1"></script>
+<script src="assets/js/data.js?v=2026-12-28.1"></script>
+<script src="assets/js/extras.js?v=2026-12-28.1"></script>
+<script src="assets/js/cloud.js?v=2026-12-28.1"></script>
+<script src="assets/js/people.js?v=2026-12-28.1"></script>
+<script src="assets/js/account.js?v=2026-12-28.1"></script>
+<script src="assets/js/arabic.js?v=2026-12-28.1"></script>
+<script src="assets/js/ui.js?v=2026-12-28.1"></script>
+<script src="assets/js/team.js?v=2026-12-28.1"></script>
+<script src="assets/js/day.js?v=2026-12-28.1"></script>
+<script src="assets/js/jobs.js?v=2026-12-28.1"></script>
+<script src="assets/js/overview.js?v=2026-12-28.1"></script>
+<script src="assets/js/health.js?v=2026-12-28.1"></script>
+<script src="assets/js/owner.js?v=2026-12-28.1"></script>
 </body>
 </html>

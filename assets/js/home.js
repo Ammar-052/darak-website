@@ -442,13 +442,15 @@
     DARAK.fillSelect($('#hs-type'),  D.types,  I18N.t('all_types'), { groupBy: D.families });
     DARAK.fillSelect($('#hs-phase'), D.phases.filter(p => p.city === 'madinaty'), I18N.t('all_phases'));
     // "request a property" + contact + list-your-unit forms share these lists
-    DARAK.fillSelect($('#r-purpose'), D.purposes, I18N.t('all_purposes'));
-    DARAK.fillSelect($('#r-city'),    D.cities,   I18N.t('all_cities'));
-    DARAK.fillSelect($('#r-type'),    D.types,    I18N.t('all_types'), { groupBy: D.families });
+    /* Somebody describing their own unit is choosing, not searching: "all types" made no sense there. */
+    const own = !!document.querySelector('[data-lead-form="list-unit"]'), choose = I18N.t('choose');
+    DARAK.fillSelect($('#r-purpose'), D.purposes, own ? choose : I18N.t('all_purposes'));
+    DARAK.fillSelect($('#r-city'),    D.cities,   own ? choose : I18N.t('all_cities'));
+    DARAK.fillSelect($('#r-type'),    D.types,    own ? choose : I18N.t('all_types'), { groupBy: D.families });
     // "list your unit" page only
-    DARAK.fillSelect($('#a-phase'),     D.phases,     I18N.t('all_phases'));
-    DARAK.fillSelect($('#a-floor'),     D.floors,     I18N.t('any'));
-    DARAK.fillSelect($('#a-finishing'), D.finishings, I18N.t('any'));
+    DARAK.fillSelect($('#a-phase'),     D.phases,     I18N.t('unsure'));
+    DARAK.fillSelect($('#a-floor'),     D.floors,     I18N.t('unsure'));
+    DARAK.fillSelect($('#a-finishing'), D.finishings, I18N.t('unsure'));
     /* "Not sure" rather than "any": this is a form the owner is describing
        their own unit on, not a search. Leaving it blank has to read as "I
        do not know", because that is what it means here. */

@@ -46,6 +46,7 @@ window.DARAK_TEAM = (function () {
     ['الوحدات', 'Units', [
       ['inventory', 'building', 'المخزون', 'Inventory'],
       ['requests', 'key', 'وحدات الملاك', "Owners' units"],
+      ['spread', 'share', 'النشر على المواقع', 'Publish elsewhere'],
       ['units', 'sparkle', 'جودة الإعلانات', 'Advert quality']]],
     ['المكتب', 'The office', [
       ['team', 'user', 'الفريق', 'The team'],
@@ -98,6 +99,11 @@ window.DARAK_TEAM = (function () {
     requests: ['ملاك ملوا بيانات وحداتهم على الموقع وعايزين دارك تعرضها.', 'Owners who filled in their unit on the site and want Darak to list it.',
       ['كلّم المالك الأول واتأكد من البيانات.', 'اقبل أو ارفض. المالك بيشوف ردك في صفحته.', 'لو قبلت، ضيف الوحدة من «المخزون».'],
       ['Call the owner first and check the details.', 'Accept or decline. The owner sees your answer on their page.', 'If you accept, add the unit from "Inventory".']],
+    spread: ['من هنا إعلانك يروح لأي موقع تاني، وتعرف نازل فين وإيه اللي لازم يتشال.', 'From here your advert goes to any other site, and you see where it is and what must come down.',
+      ['ابدأ بـ«محتاجة إيدك»: دوس «جهّزهالي» وانسخ البيانات والصور.', 'نزّلتها؟ دوس «نزّلتها هناك» والصق اللينك.', '«لازم تتشال»: وحدة اتباعت أو اتسحبت ولسه إعلانها هناك.'],
+      ['Start with "Need your hand": press "Lay it out for me", then copy the details and the photos.', 'Put it up? Press "I put it there" and paste the link.', '"Must come down": the unit is sold or withdrawn, and its advert is still there.'],
+      ['دوس «انشر وحدات»، اختارهم، واختار كل موقع عادي ولا مميّز.', 'كل موقع بيشتغل بالإيد لحد ما الشركة توافق. ساعتها دوس «اربط / عدّل» قدامه.', '«لازم تتشال» أهم حاجة: مشتري بيتصل على حاجة اتباعت.'],
+      ['Press "Publish units", choose them, and choose plain or special for each site.', 'Every site works by hand until the company agrees. Then press "Link / change" beside it.', '"Must come down" matters most: a buyer is ringing about something that is sold.']],
     units: ['كل إعلان عليه درجة من 100. الدرجة القليلة يعني مشترين أقل بيشوفوه.', 'Every advert has a mark out of 100. A low mark means fewer buyers see it.',
       ['ابدأ من فوق: ده أضعف إعلان.', 'اقرا ناقصه إيه: صور، وصف، أو سعر.', 'افتحه في المخزون وصلّحه، والدرجة بتزيد لوحدها.'],
       ['Start at the top: that is the weakest advert.', 'Read what it lacks: photos, words or a price.', 'Open it in the inventory and fix it; the mark goes up by itself.']],
@@ -186,7 +192,7 @@ window.DARAK_TEAM = (function () {
       const skip = { today: 1, calendar: 1, clients: 1 };
       box.innerHTML = '<div class="tsheet__in" role="dialog" aria-modal="true" aria-label="' + esc(T('المزيد', 'More')) + '">' +
         MENU.map(function (g, n) {
-          const list = g[2].filter(function (i) { return !skip[i[0]] && (i[0] !== 'deals' || dealsOn() || boss()) && (i[0] !== 'plan' || planOn() || boss()); });
+          const list = g[2].filter(function (i) { return !skip[i[0]] && (i[0] !== 'deals' || dealsOn() || boss()) && (i[0] !== 'plan' || planOn() || boss()) && (i[0] !== 'spread' || spreadOn() || boss()); });
           if (!list.length || (n === 3 && !boss())) return '';
           return '<h2>' + esc(T(g[0], g[1])) + '</h2><div class="tsheet__g">' + list.map(function (i) {
             const c = $('.tnav [data-dcount="' + i[0] + '"]');
@@ -389,7 +395,9 @@ window.DARAK_TEAM = (function () {
         if (S.tab === 'today' && window.DARAK_PLAN && (S.planN !== r.plan || !hadPlan)) DARAK_PLAN.home();
         S.planN = r.plan;
       }
-      if (had !== dealsOn() || hadPlan !== S.planOn) dealsMenu();
+      const hadSpread = S.spreadOn; S.spreadOn = spreadOn();
+      if ('spread' in r) { try { localStorage.setItem('darak.spread.on', '1'); } catch (e) { } S.spreadOn = true; count('spread', r.spread); }
+      if (had !== dealsOn() || hadPlan !== S.planOn || hadSpread !== S.spreadOn) dealsMenu();
       count('team', r.asks);
       count('calendar', r.events.filter(function (e) { return new Date(e.at) > Date.now() - 36e5 && new Date(e.at) < Date.now() + 12 * 36e5; }).length);
       if (window.DARAK_CAL) DARAK_CAL.home(r.events);
@@ -401,7 +409,10 @@ window.DARAK_TEAM = (function () {
   function dealsOn() { try { return !!(S.pulse && 'deals' in S.pulse) || localStorage.getItem('darak.deals.on') === '1'; } catch (e) { return !!(S.pulse && 'deals' in S.pulse); } }
   /* The same for the month's plan and supabase/0019. */
   function planOn() { try { return !!(S.pulse && 'plan' in S.pulse) || localStorage.getItem('darak.plan.on') === '1'; } catch (e) { return !!(S.pulse && 'plan' in S.pulse); } }
+  /* The same for publishing elsewhere and supabase/0020. */
+  function spreadOn() { try { return !!(S.pulse && 'spread' in S.pulse) || localStorage.getItem('darak.spread.on') === '1'; } catch (e) { return !!(S.pulse && 'spread' in S.pulse); } }
   function dealsMenu() {
+    $$('[data-tgo="spread"]').forEach(function (a) { a.hidden = !spreadOn() && !boss(); });
     $$('[data-tgo="plan"]').forEach(function (a) { a.hidden = !planOn() && !boss(); });
     $$('[data-tgo="deals"]').forEach(function (a) { a.hidden = !dealsOn() && !boss(); });
     const q = $('#t-quick'); if (q) q.innerHTML = quick('tq');

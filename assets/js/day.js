@@ -35,6 +35,7 @@ window.DARAK_DAY = (function () {
     'lead-visit': ['معاينة اترتبت', 'viewings arranged'], 'job-done': ['مهمة خلصت', 'tasks finished'], 'job-ok': ['مهمة اتراجعت', 'tasks checked'], 'event-done': ['معاد تم', 'appointments kept'],
     'unit-new': ['وحدة جديدة', 'new units'], 'unit-edit': ['وحدة اتعدّلت', 'units updated'], 'unit-status': ['حالة وحدة اتغيّرت', 'unit statuses changed'],
     'unit-channels': ['نشر على المواقع', 'portal listings'], 'request-decide': ['رد على مالك', 'owner requests decided'], 'request-reply': ['رسالة لمالك', 'messages to owners'],
+    'ad-out': ['إعلان نزل على موقع تاني', 'adverts put on other sites'], 'ad-down': ['إعلان اتشال من موقع تاني', 'adverts taken down elsewhere'],
     'deal-new': ['صفقة اتسجّلت', 'deals written'], 'duty-done': ['شغل يومي خلص', 'daily duties finished'], 'step-done': ['خطوة من الخطة خلصت', 'plan steps finished'], 'ad-check': ['مكان إعلان اتسجّل', 'advert positions recorded']
   };
   const HOW = {
@@ -128,6 +129,10 @@ window.DARAK_DAY = (function () {
     'step-done':      ['خلّص خطوة من الخطة',    'finished a step of the plan'],
     'step-stuck':     ['قال إن خطوة واقفة',     'said a step is stuck'],
     'step-todo':      ['رجّع خطوة',             'put a step back'],
+    'ad-out':         ['نزّل إعلان على موقع تاني', 'put an advert on another site'],
+    'ad-down':        ['شال إعلان من موقع تاني', 'took an advert down from another site'],
+    'ad-undo':        ['رجع في تسجيل إعلان', 'took back a recorded advert'],
+    'site-link':      ['عدّل ربط موقع', 'changed how a site is linked'],
     'duty-done':      ['خلّص شغله اليومي',      'finished a daily duty'],
     'goal-count':     ['حدّث رقم هدف',          'updated a goal\'s number'],
     'ad-check':       ['سجّل مكان إعلان',       'recorded an advert\'s position'],
@@ -147,6 +152,7 @@ window.DARAK_DAY = (function () {
     if (/^(step|duty|goal)-/.test(what) && m.title) L.push('«' + m.title + '»');
     if (/^step-/.test(what) && m.note) L.push(m.note);
     if (what === 'duty-done' && m.n != null) L.push(String(m.n));
+    if (/^(ad-out|ad-down|ad-undo|site-link)$/.test(what) && m.site) L.push(T(m.site, m.site_en || m.site));
     if (/^plan-/.test(what) && m.month) L.push(dayWord(String(m.month).slice(0, 10), { weekday: undefined, day: undefined, month: 'long', year: 'numeric' }));
     if (what === 'ad-check') L.push(SITE[m.portal] ? T(SITE[m.portal][0], SITE[m.portal][1]) : '', Number(m.page) === 0 ? T('مش ظاهر', 'not found') : Number(m.page) === 4 ? T('بعد الصفحة 3', 'after page 3') : T('الصفحة ', 'page ') + m.page);
     return L.filter(Boolean).join(' · ');
@@ -200,7 +206,7 @@ window.DARAK_DAY = (function () {
     const n = D.done.n, of = D.rules.target, open = D.undone.filter(function (u) { return u.what !== 'target'; });
     const all = !D.undone.length;
     host.innerHTML = '<section class="panel dcard' + (all ? ' is-done' : '') + '">' + ring(n, of) +
-      '<div class="dcard__t"><h2>' + esc(all ? T('يومك تمام', 'Your day is complete') : n ? T('خلّصت ', 'Finished ') + n + T(' من ', ' of ') + of + T(' النهارده', ' today') : T('لسه مفيش حاجة خلصت النهارده', 'Nothing finished yet today')) + '</h2>' +
+      '<div class="dcard__t"><h2>' + esc(all ? T('يومك تمام', 'Your day is complete') : n && of ? T('خلّصت ', 'Finished ') + n + T(' من ', ' of ') + of + T(' النهارده', ' today') : n ? T(n === 1 ? 'خلّصت حاجة النهارده' : n === 2 ? 'خلّصت حاجتين النهارده' : 'خلّصت ' + n + (n < 11 ? ' حاجات' : ' حاجة') + ' النهارده', 'Finished ' + n + ' today') : T('لسه مفيش حاجة خلصت النهارده', 'Nothing finished yet today')) + '</h2>' +
         '<div class="dcard__did">' + (didList(D.done.by) || '<small>' + esc(T('كلّم عميل، خلّص مهمة، أو حدّث وحدة. كله بيتحسب لوحده.', 'Contact a client, finish a task or update a unit. It is all counted by itself.')) + '</small>') + '</div></div>' +
       (open.length ? '<div class="dcard__open"><b>' + esc(T('لسه مفتوح ', 'Still open ') + open.length) + '</b>' + openList(open, 4) + (open.length > 4 ? '<small>' + esc(T('و', 'and ') + (open.length - 4) + T(' كمان', ' more')) + '</small>' : '') + '</div>' : '') +
       (D.on && isIn && need ? (S.leaving

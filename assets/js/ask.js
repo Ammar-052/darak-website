@@ -62,8 +62,8 @@ window.DARAK_ASK = (function () {
      come first. */
   function has(text, word) {
     const w = normalise(word).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    return new RegExp('(?:^|[^a-z0-9\\u0600-\\u06ff])(?:[\\u0648\\u0641])?(?:\\u0627\\u0644|\\u0644\\u0644|\\u0628\\u0627\\u0644|[\\u0628\\u0644\\u0643])?' + w +
-      '(?![a-z0-9\\u0600-\\u06ff])').test(text);
+    return new RegExp('(?:^|[^a-z0-9\\u0621-\\u064a])(?:[\\u0648\\u0641])?(?:\\u0627\\u0644|\\u0644\\u0644|\\u0628\\u0627\\u0644|[\\u0628\\u0644\\u0643])?' + w +
+      '(?![a-z0-9\\u0621-\\u064a])').test(text);
   }
 
   const WORD_NUM = {
@@ -242,14 +242,14 @@ window.DARAK_ASK = (function () {
     }
 
     /* ---- the size, taken out so that 120 is not read as money ---- */
-    text = text.replace(/(?:من\s*|between\s*|from\s*)?(\d{2,4})\s*(?:متر|م)?\s*(?:ل|الي|الى|لحد|-|to|and)\s*(\d{2,4})\s*(?:متر|م2|م²|م(?![\u0600-\u06ff])|sqm|m2|m²|met(?:er|re)s?)/, function (all, a, b) {
+    text = text.replace(/(?:من\s*|between\s*|from\s*)?(\d{2,4})\s*(?:متر|م)?\s*(?:ل|الي|الى|لحد|-|to|and)\s*(\d{2,4})\s*(?:متر|م2|م²|م(?![\u0621-\u064a])|sqm|m2|m²|met(?:er|re)s?)/, function (all, a, b) {
       a = Number(a); b = Number(b);
       if (a < 20 || b > 5000 || a >= b) return all;
       f.area_min = String(a); f.area_max = String(b);
       return ' ';
     });
     if (!f.area_min) {
-      text = text.replace(/(اكبر من|اكتر من|اكثر من|فوق|علي الاقل|على الاقل|over|above|at least|more than|اصغر من|اقل من|تحت|لحد|حتى|under|below|up to|less than)?\s*(\d{2,4})\s*(?:متر|م2|م²|م(?![\u0600-\u06ff])|sqm|m2|m²|met(?:er|re)s?|m(?![a-z0-9]))/, function (all, cmp, n) {
+      text = text.replace(/(اكبر من|اكتر من|اكثر من|فوق|علي الاقل|على الاقل|over|above|at least|more than|اصغر من|اقل من|تحت|لحد|حتى|under|below|up to|less than)?\s*(\d{2,4})\s*(?:متر|م2|م²|م(?![\u0621-\u064a])|sqm|m2|m²|met(?:er|re)s?|m(?![a-z0-9]))/, function (all, cmp, n) {
         n = Number(n);
         if (n < 40 || n > 5000) return all;
         if (/اكبر|اكتر|اكثر|فوق|الاقل|over|above|least|more/.test(cmp || '')) f.area_min = String(n);
@@ -312,7 +312,7 @@ window.DARAK_ASK = (function () {
        non-\w one, and Arabic letters are not \w -- so /\u063a\u0631\u0641\b/ can never
        match. Every pattern below ends with an explicit "not a Latin
        letter or digit" lookahead instead, which behaves in both scripts. */
-    let m = text.match(/(\d+)\s*(?:\+\s*)?(?:\u063a\u0631\u0641|\u063a\u0631\u0641\u0647|\u063a\u0631\u0641\u0629|\u0627\u0648\u0636|\u0627\u0648\u0636\u0647|\u0646\u0648\u0645|bedrooms|bedroom|beds|bed|br)(?![a-z0-9])/);
+    let m = text.match(/(\d+)\s*(?:\+\s*)?(?:\u063a\u0631\u0641|\u063a\u0631\u0641\u0647|\u063a\u0631\u0641\u0629|\u0627\u0648\u0636|\u0627\u0648\u0636\u0647|\u0646\u0648\u0645|bedrooms|bedroom|beds|bed|br)(?![a-z0-9\u0621-\u064a])/);
     if (m) beds = Number(m[1]);
     if (beds === null) {
       Object.keys(WORD_NUM).forEach(function (w) {
@@ -365,7 +365,7 @@ window.DARAK_ASK = (function () {
 
     /* ---- group / phase, e.g. B10, بي 10, المجموعة 10 ---- */
     const zones = named.slice();
-    const zre = /(?:^|[^a-z0-9\u0600-\u06FF])(?:b|\u0628\u064a|\u0627\u0644\u0645\u062c\u0645\u0648\u0639\u0647|\u0627\u0644\u0645\u062c\u0645\u0648\u0639\u0629|\u0645\u062c\u0645\u0648\u0639\u0629|\u0645\u062c\u0645\u0648\u0639\u0647)\s*(\d{1,2})(?![0-9])/g;
+    const zre = /(?:^|[^a-z0-9\u0621-\u064a])(?:b|\u0628\u064a|\u0627\u0644\u0645\u062c\u0645\u0648\u0639\u0647|\u0627\u0644\u0645\u062c\u0645\u0648\u0639\u0629|\u0645\u062c\u0645\u0648\u0639\u0629|\u0645\u062c\u0645\u0648\u0639\u0647)\s*(\d{1,2})(?![0-9])/g;
     let zm;
     while ((zm = zre.exec(text)) !== null) {
       const id = 'B' + Number(zm[1]);

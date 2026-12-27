@@ -440,3 +440,105 @@ https://www.hausandhaus.com/property-for-sale/ · https://www.bhomes.com/en/buy 
 https://www.sothebysrealty.com/eng/sales/egy
 
 App pages: play.google.com for Property Finder, Bayut Egypt, Nawy, Aqarmap, TMG Life, DAMAC Living, DAMAC 360, Emaar One, Idealista, Trulia, Vezeeta, noon, Jumia, B.TECH, InstaPay, CIB, talabat, Careem Captain, Revolut, Nubank, Skyscanner, Doctolib.
+
+---
+
+# The third study: one press to every site, and a site that watches itself
+
+Read on 27 December 2026, before anything in `supabase/0020`, `spread.js`, `guard.js`,
+`health.js` and `advert.js` was written. Two questions: how do the companies whose whole
+business is "write it once, publish it everywhere" do it, and how do good sites find out
+that they are broken before a customer tells them?
+
+## L. Write it once, publish it everywhere
+
+| # | Who | What they do | What we took |
+|---|---|---|---|
+| 93 | **Rex** (agents' system, UK and Australia) | Each advert has a switch per portal, and can be held back from one | A switch per site, on every unit |
+| 94 | **Street** (UK) | The portals sit in the unit itself, not on another page | The panel is inside the unit's drawer |
+| 95 | **Reapit** (UK) | Sends to the portals from the property's own record | One source: our own inventory |
+| 96 | **Alto** (UK) | The same, for smaller offices | |
+| 97 | **Propertybase** | Has a page for Middle East portals: a file the portal reads | The feed file (Bayut, dubizzle, Property Finder) |
+| 98 | **Rightmove Plus** | Says exactly what is missing when an advert is refused | "Missing before it can go", with a link to the box |
+| 99 | **Houzez Property Feed** | A list of portals, each on or off, each with its own file | The owner's list of sites |
+| 100 | **Workable** (jobs) | One vacancy to many job boards; free and paid boards are kept apart | Plain or special, chosen per site |
+| 101 | **Vendoo** (second-hand goods) | Marks an item sold everywhere when it sells once | "Must be taken down" the moment a unit is sold |
+| 102 | **Crosslist** | Fills the other site's boxes from one form | The helper sheet: every box ready to copy |
+| 103 | **List Perfectly** | Keeps a record of where each item is up | "Where it is up", with the link |
+| 104 | **Google Merchant Center** | Tells apart "waiting", "approved", "refused" and "expiring" | What we asked for, and what the site says, are two different things |
+| 105 | **Shopify's Google channel** | Shows a warning on the product when the copy elsewhere is out of date | "Changed here since": price differs from the copy on the other site |
+| 106 | **Guesty** (holiday lets) | One calendar and price for many sites | |
+| 107 | **Make.com** | Connects a page on Facebook or Instagram without a programmer | The way to Facebook and Instagram: the owner links it himself |
+
+### What each site really allows
+- **Property Finder.** Has an official way for agencies' own systems (its Enterprise API).
+  The key is created by a user of the agency marked as a decision maker, inside PF Expert.
+  Publishing uses the agency's credits. Everything found describes the Gulf; **nothing we
+  could read confirms it for Egypt**, so it is a question for the account manager.
+- **Bayut and dubizzle.** Read a file at an address we give them. The account manager has
+  to switch it on and send their list of boxes. How often they read it, and how a special
+  advert is marked, is not published.
+- **Aqarmap.** No official way was found.
+- **Facebook and Instagram.** Through Meta's own way, or a connector such as Make.
+
+So the system works by hand from the first day (everything laid out, two or three
+presses), and each site turns automatic on the day its link is given. Nothing fills in
+their forms with a robot: that is how an account gets closed.
+
+## M. Egypt and the Gulf again
+
+| # | Who | What we saw |
+|---|---|---|
+| 108 | **Aqar** (Saudi Arabia) | Every advert carries its date, and old ones are asked about |
+| 109 | **Wasalt** (Saudi Arabia) | Verified adverts stand apart |
+| 110 | **Deal** (Saudi Arabia) | One place for offers between brokers |
+| 111 | **Byit** (Egypt, now the Emirates) | Freelance brokers sell from a phone: few boxes, one question at a time |
+| 26b | **dubizzle**, again | 1.3 of 5 from 114 people on Trustpilot. The complaints: photos and prices that are not real, adverts refused without a reason, nobody answering |
+
+## N. Knowing that something broke
+
+| # | Who | What they do | What we took |
+|---|---|---|---|
+| 112 | **Checkly** | A robot opens the live pages on a clock and writes when one fails | `tests/watch.js`, every morning and after every change |
+| 113 | **Sentry** | Pages report their own errors, grouped, with a count; a fixed one that returns opens again | `guard.js` and "Site health" on the owner's page |
+| 114 | **GOV.UK Design System** | One question at a time; the optional is marked, not the required; "not sure" is an answer | The owner's form: nine boxes, the rest folded and marked optional |
+
+## What our own site taught us the same day
+Used as a customer and as one of the team, on a phone:
+- The price of a unit was five screens down. It is under the title now.
+- The green WhatsApp button covered the text, above a bar that already had WhatsApp.
+- "Down payment: call us" was the largest line on units whose total price is known.
+- The search did not understand a word followed by an Arabic comma or question mark:
+  "شقة، 3 غرف" lost the "شقة".
+- "مجموعة 7 ... غرفتين" was read as seven bedrooms.
+- The first unit of the inventory was 1,100 points down on a phone, behind eleven filters.
+- **About fifty live adverts say one thing in the title and another in the record**: a
+  villa filed as a flat, "B14" filed under B12. A customer who filters never meets them.
+  They are listed under "Advert quality", and each opens with a button that corrects it.
+- 25 boxes to write a unit that arrived as one WhatsApp message. Paste the message now:
+  checked against our own 925 adverts, the place is right in every one, the price in 99
+  of 100, the size in 95, the number of rooms in 83 (`node tests/advert-check.js`).
+
+## Could not be read this time
+These refuse automated reading and were left alone: Property Finder's developer pages,
+the help pages of Bayut, Rex, Alto, Guesty and Reapit, and Zillow's page for agents.
+
+### Sources of the third study
+https://www.rexsoftware.com/articles/5-things-need-know-listings ·
+https://street.co.uk/product/index/portal-integrations ·
+https://help.workable.com/hc/en-us/articles/115012441868 ·
+https://wordpress.org/plugins/houzez-property-feed/ ·
+https://blog.vendoo.co/what-is-crosslisting-how-does-it-work-and-whydo-it-as-a-reseller ·
+https://support.google.com/merchants/answer/160491?hl=en ·
+https://help.propertybase.com/s/article/PBSE-Middle-East-Portal-Publishing ·
+https://www.groovyweb.co/blog/property-finder-bayut-api-integration-architecture ·
+https://www.digitalz.ae/blog/list-property-on-property-finder-bayut-and-dubizzle-at-once/ ·
+https://github.com/mohamedelfert/bayut-dubizzle-xml ·
+https://realestateclubdubai.com/blog/investment/dubai-property-listing-platforms-compared-2026-property-finder-bayut-dxbinteract ·
+https://www.make.com/en/integrations/facebook-pages/instagram-business ·
+https://www.trustpilot.com/review/dubai.dubizzle.com ·
+https://design-system.service.gov.uk/patterns/question-pages ·
+https://play.google.com/store/apps/details?id=fm.aqar ·
+https://www.zawya.com/en/economy/north-africa/egypt-born-proptech-byit-expands-into-uae-d8gu5d2c ·
+https://supabase.com/docs/guides/database/extensions/pg_net ·
+https://docs.postgrest.org/en/v12/references/api/media_type_handlers.html

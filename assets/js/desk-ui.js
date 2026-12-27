@@ -482,7 +482,7 @@
     ['title', 20, 'العنوان', 'The title', 'من 4 لـ 16 كلمة = 20. أطول = 10. أقصر = 6. علامات مكررة زي !!! بتنقص 5.', '4 to 16 words = 20. Longer = 10. Shorter = 6. Repeated marks like !!! cost 5.', 'مثال كويس: شقة 120 متر، 3 غرف، دور تاني، فيو جاردن، B8.', 'A good one: 120 m\u00b2 flat, 3 bedrooms, second floor, garden view, B8.'],
     ['text', 15, 'الوصف', 'The description', 'نقط قصيرة = 15. أقل من 15 كلمة = 8. فقرة أطول من 80 كلمة = 5. مفيش وصف = صفر.', 'Short points = 15. Under 15 words = 8. A paragraph over 80 words = 5. None = 0.', 'محدش بيقرا بلوك كلام على الموبايل.', 'Nobody reads a block of text on a phone.']
   ];
-  let qMine = null, qShow = 12;
+  let qMine = null, qShow = 12, qOdd = 6;
   function myAgent() {
     const w = window.DARAK_ACCOUNT && DARAK_ACCOUNT.who && DARAK_ACCOUNT.who();
     const p = w && window.DARAK_PEOPLE && DARAK_PEOPLE.byId(w.person);
@@ -512,10 +512,19 @@
     const head = '<div class="ws-bar">' + (mineN ? '<div class="seg"><button type="button" class="seg__b" data-qmine="1" aria-pressed="' + qMine + '">' + esc(t('إعلاناتي ', 'Mine ')) + n(mineN) + '</button><button type="button" class="seg__b" data-qmine="0" aria-pressed="' + !qMine + '">' + esc(t('كل الإعلانات ', 'All ')) + n(all.length) + '</button></div>' : '') +
       '<span class="qavg">' + esc(t('المتوسط ', 'Average ')) + '<b>' + n(avg) + '</b>' + esc(t(' من 100', ' of 100')) + '</span></div><div class="qbands">' + band + '</div>';
 
-    const low = scored.filter(r => r.q.score < 85);
-    if (!low.length) return how + head + allWell(t('كل الإعلانات دي مكتوبة كويس.', 'All of these are written well.'));
+    /* Found on 27 December 2026: about fifty live adverts called themselves a villa
+       and were filed as a flat, or said B14 and were filed under B12. */
+    const odd = window.DARAK_ADVERT ? scored.map(r => ({ p: r.p, c: DARAK_ADVERT.clash(r.p) })).filter(r => r.c.length) : [];
+    const nm = (k, v) => k === 'type' ? DARAK.typeLabel(v) : k === 'phase' ? DARAK.label(DARAK.data().phases, v) : n(v) + t(' م²', ' m²');
+    const oddBox = !odd.length ? '' : '<section class="panel qodd"><header class="panel__h"><h2>' + esc(t('العنوان بيقول حاجة، والمسجّل حاجة تانية', 'The title says one thing, the record another')) + ' <small>(' + n(odd.length) + ')</small></h2></header>' +
+      '<p class="panel__note">' + esc(t('العميل بيفلتر بالمسجّل، فلو مكتوب "فيلا" ومسجّلة شقة، اللي بيدوّر على فيلا مش هيشوفها. افتحها وهتلاقي زرار يصلّحها بضغطة، أو صلّح العنوان لو المسجّل هو الصح.', 'Customers filter by the record. If it reads "villa" and is filed as a flat, nobody looking for a villa sees it. Open it and press the button, or correct the title if the record is right.')) + '</p><ul class="qodd__l">' +
+      odd.slice(0, qOdd).map(r => '<li><a href="inventory.html#unit=' + esc(r.p.code) + '"><b>' + esc(DARAK.unitTitle(r.p)) + '</b><small>' + esc(r.c.map(c => t('العنوان: ', 'Title: ') + nm(c.k, c.says) + t(' · المسجّل: ', ' · Record: ') + nm(c.k, c.has)).join(t('، ', ', ')) + ' · ' + DARAK_PEOPLE.agent(r.p.agent)) + '</small></a></li>').join('') + '</ul>' +
+      (odd.length > qOdd ? '<button type="button" class="btn btn--sm btn--ghost" data-qodd>' + esc(t('وريني الباقي (', 'Show the rest (') + (odd.length - qOdd) + ')') + '</button>' : '') + '</section>';
 
-    return how + head + '<h2 class="section__title u-mt3">' + esc(t('ابدأ بدول: أقل درجة الأول', 'Start with these: lowest first')) + '</h2><div class="dfix">' + low.slice(0, qShow).map(function (r) {
+    const low = scored.filter(r => r.q.score < 85);
+    if (!low.length) return oddBox + how + head + allWell(t('كل الإعلانات دي مكتوبة كويس.', 'All of these are written well.'));
+
+    return oddBox + how + head + '<h2 class="section__title u-mt3">' + esc(t('ابدأ بدول: أقل درجة الأول', 'Start with these: lowest first')) + '</h2><div class="dfix">' + low.slice(0, qShow).map(function (r) {
       const g = DESK().grade(r.q.score);
       return '<div class="dfix__row">' +
         '<a class="dfix__t" href="inventory.html#unit=' + esc(r.p.code) + '">' + esc(DARAK.unitTitle(r.p)) + '</a>' +
@@ -557,6 +566,7 @@
       const m = e.target.closest('[data-qmine]');
       if (m) { qMine = m.dataset.qmine === '1'; qShow = 12; }
       else if (e.target.closest('[data-qmore]')) qShow += 12;
+      else if (e.target.closest('[data-qodd]')) qOdd = 1000;
       else return;
       ql.innerHTML = renderQuality(); DARAK.hydrateIcons();
     });

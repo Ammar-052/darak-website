@@ -1,0 +1,67 @@
+# =============================================================================
+# THE SITE IS CHECKED EVERY MORNING, AND AFTER EVERY CHANGE
+# =============================================================================
+# every morning   opens the live site: every page, file and link, the facts of
+#                 every unit, photos at random, and the database. Reads only.
+# every change    the same code is run on a made-up database before anybody has
+#                 to find out the hard way: the page checks, the unit filter, and
+#                 every function that is called really exists.
+# every Friday    a robot presses the buttons of every page, as a customer, as
+#                 somebody from the team and as the owner, on the made-up database.
+#
+# When something is wrong GitHub sends an email to the owner of this repository.
+# Nothing here needs a password or a secret, and nothing is ever posted anywhere.
+# =============================================================================
+name: Is the site well?
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '40 4 * * *'     # 6:40 or 7:40 in Cairo, before the office opens
+    - cron: '10 1 * * 5'
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  live:
+    name: The live site
+    if: github.event_name != 'push' && github.event.schedule != '10 1 * * 5'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node tests/watch.js https://darakmadinaty.com
+
+  code:
+    name: The code
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        check: ['names-check.js', 'run-checks.js site', 'run-checks.js filter']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node tests/${{ matrix.check }}
+
+  press:
+    name: Every button
+    if: github.event.schedule == '10 1 * * 5' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        who: [visitor, agent, owner]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node tests/run-all-clicks.js ${{ matrix.who }}
+        env: { AT_ONCE: 3 }

@@ -333,18 +333,42 @@
     '</div>';
   }
 
+  /* On a phone the price box comes after the text, the features and the map: a
+     customer scrolled five screens to learn what it costs. The same figure, in
+     one line under the title. The full box is still where it was. */
+  function priceLine(p) {
+    const f = p.purpose === 'sale_installment' && p.installment, r = isRent(p) && p.rent;
+    const big = f ? I18N.money(f.down || f.total) : r ? I18N.money(p.rent.monthly) : I18N.money(p.price);
+    const sub = f ? (f.down ? I18N.t('down_payment') + ' · ' + I18N.t('total_price') + ': ' + I18N.money(f.total) : I18N.t('total_price')) : r ? I18N.t('monthly_rent')
+      : p.price && p.area ? I18N.t('price_per_m') + ': ' + I18N.money(Math.round(p.price / p.area)) : '';
+    return '<a class="dprice" href="#d-money"><b>' + big + '</b>' + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</a>';
+  }
+
+  /* A long description opens on its first lines, with the rest one press away. */
+  function foldText() {
+    const el = document.getElementById('d-prose');
+    if (!el || !window.matchMedia('(max-width: 720px)').matches || el.scrollHeight < 460) return;
+    el.classList.add('is-cut');
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn btn--sm btn--ghost dmore'; b.textContent = I18N.lang === 'ar' ? 'اقرأ الوصف كاملاً' : 'Read all of it';
+    b.addEventListener('click', function () { el.classList.remove('is-cut'); b.remove(); });
+    el.after(b);
+  }
+
   function pricebox(p) {
     let big, label, sub = '', rows = '';
 
     if (p.purpose === 'sale_installment' && p.installment) {
       const f = p.installment;
-      label = I18N.t('down_payment');
-      big = I18N.money(f.down);
-      sub = I18N.t('total_price') + ': ' + I18N.money(f.total);
+      /* The headline is a figure we have. "Down payment: call us" in the largest
+         letters on the page, above a total that is known, told nobody anything. */
+      label = I18N.t(f.down ? 'down_payment' : 'total_price');
+      big = I18N.money(f.down || f.total);
+      sub = f.down ? I18N.t('total_price') + ': ' + I18N.money(f.total) : (I18N.lang === 'ar' ? 'المقدم والقسط يؤكدهما المستشار' : 'The consultant confirms the down payment and instalments');
       rows =
-        '<div><span>' + I18N.t('monthly') + '</span><b>' + I18N.money(f.monthly) + '</b></div>' +
-        '<div><span>' + I18N.t('years') + '</span><b>' + I18N.years(f.years) + '</b></div>' +
-        '<div><span>' + I18N.t('delivery') + '</span><b>' + I18N.date(f.delivery) + '</b></div>';
+        (f.monthly ? '<div><span>' + I18N.t('monthly') + '</span><b>' + I18N.money(f.monthly) + '</b></div>' : '') +
+        (f.years ? '<div><span>' + I18N.t('years') + '</span><b>' + I18N.years(f.years) + '</b></div>' : '') +
+        (f.delivery ? '<div><span>' + I18N.t('delivery') + '</span><b>' + I18N.date(f.delivery) + '</b></div>' : '');
     } else if (isRent(p) && p.rent) {
       label = I18N.t('monthly_rent');
       big = I18N.money(p.rent.monthly);
@@ -372,7 +396,7 @@
 
     const listed = DARAK.listedText ? DARAK.listedText(p) : '';
 
-    return '<div class="pricebox">' +
+    return '<div class="pricebox" id="d-money">' +
       '<div class="pricebox__label">' + label + '</div>' +
       '<div class="pricebox__big">' + big + '</div>' +
       '<div class="pricebox__sub">' + esc(sub) + '</div>' +
@@ -871,9 +895,10 @@
               (p.added ? '<span>' + (I18N.lang === 'ar' ? 'أُضيفت ' : 'Listed ') + I18N.date(p.added) + '</span>' : '') +
             '</div>' +
           '</div>' +
+          priceLine(p) +
           specbar(p) +
           (desc ? '<section class="dblock"><h2>' + (I18N.lang === 'ar' ? 'عن الوحدة' : 'About this unit') +
-                  '</h2><div class="prose">' + DARAK.prose(desc) + '</div></section>' : '') +
+                  '</h2><div class="prose" id="d-prose">' + DARAK.prose(desc) + '</div></section>' : '') +
           livingBlock(p) +
           financialBlock(p) +
           (amenities ? '<section class="dblock"><h2>' + (I18N.lang === 'ar' ? 'المميزات' : 'Features') +
@@ -893,6 +918,8 @@
         '</div>' +
         '<aside class="rail">' + pricebox(p) + enquiryForm(p) + '</aside>' +
       '</div>';
+
+    foldText();
 
     // sticky mobile bar
     $('#mobilebar').innerHTML =
@@ -1069,7 +1096,8 @@
     const code = DARAK.params().get('code');
     unit = DARAK.data().properties.find(p => String(p.code) === String(code));
 
-    const draw = () => (unit ? renderUnit(unit) : notFound());
+    const lost = () => { if (window.DARAK_GUARD && code) DARAK_GUARD.unit(code); notFound(); };
+    const draw = () => (unit ? renderUnit(unit) : lost());
     const printIt = DARAK.params().get('print') === '1';
     const found = () => { draw(); loadDetail(unit, () => { draw(); if (printIt) DARAK_SHEET.open(unit); }); countView(unit); };
     if (unit) found();

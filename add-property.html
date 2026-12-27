@@ -40,7 +40,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-24.6">
+<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-28.1">
 <!-- The trail the visible breadcrumb draws, in the form a crawler reads.
      Arabic, because that is what this page serves before any script runs
      and therefore what Google indexes as the default. -->
@@ -194,7 +194,7 @@
 
   <section class="section">
     <div class="container">
-      <div class="split split--top">
+      <div class="split split--top split--formfirst">
         <div id="valuation">
           <span class="eyebrow" data-en="Why list with us">لماذا تعرض معنا</span>
           <h2 data-en="Most of our sales come from demand we already hold">معظم بيعاتنا تأتي من طلب موجود لدينا بالفعل</h2>
@@ -258,6 +258,7 @@
                  published. leads.js repeats it on success, owners.html shows
                  the stage, staff.html is where the decision is taken. -->
             <p class="form-lede" data-en="Sending this is a request to list — not a listing. A consultant will call you, usually visit, and confirm the unit, the price and the papers. Nothing goes on the site before that.">إرسال هذا النموذج طلب إدراج — وليس إعلاناً. سيتصل بك مستشار، وغالباً يزور الوحدة، ويؤكّد الوحدة والسعر والأوراق. ولا يُنشَر شيء قبل ذلك.</p>
+            <p class="form-steps"><b data-en="Two minutes.">دقيقتان فقط.</b> <span data-en="Only your name and number are required. The rest can wait for the call.">المطلوب اسمك ورقمك، والباقي يمكن إكماله عبر الهاتف.</span> <a href="#valuation" data-en="Want to know its price first?">هل تريد معرفة سعرها أولاً؟</a></p>
             <form id="lead-form" data-lead-form="list-unit">
               <div class="field-row">
                 <div class="field">
@@ -294,27 +295,25 @@
 
               <div class="field-row">
                 <div class="field">
-                  <label for="a-model" data-en="Unit model">نموذج الوحدة</label>
-                  <input class="input" id="a-model" name="model" type="text" placeholder="T14" dir="ltr">
-                </div>
-                <div class="field">
                   <label for="a-area" data-en="Area (m²)">المساحة (م²)</label>
                   <input class="input" id="a-area" name="area" type="number" min="0" step="1">
                 </div>
-              </div>
-
-              <div class="field-row">
                 <div class="field">
                   <label for="a-beds" data-en="Bedrooms">غرف النوم</label>
                   <input class="input" id="a-beds" name="beds" type="number" min="0" max="12" step="1">
                 </div>
-                <div class="field">
-                  <label for="a-baths" data-en="Bathrooms">الحمامات</label>
-                  <input class="input" id="a-baths" name="baths" type="number" min="0" max="12" step="1">
-                </div>
               </div>
 
-              <div class="field-row">
+              <div class="field">
+                <label for="a-price" data-en="Asking price / monthly rent (EGP)">السعر المطلوب أو الإيجار الشهري (ج.م)</label>
+                <input class="input" id="a-price" name="budget" type="number" min="0" step="50000">
+              </div>
+
+              <!-- Twelve boxes nobody has to fill. They used to stand between an
+                   owner and the button; a consultant asks for them on the phone. -->
+              <details class="lmore">
+                <summary><i data-icon="chevron"></i><span data-en="More details (optional)">تفاصيل إضافية (اختيارية)</span><small data-en="They help your unit reach more people. Skip them if you are in a hurry.">تساعد وحدتك على الوصول إلى عدد أكبر، ويمكنك تجاوزها.</small></summary>
+                <div class="field-row">
                 <div class="field">
                   <label for="a-floor" data-en="Floor">الدور</label>
                   <select class="select" id="a-floor" name="floor"></select>
@@ -323,9 +322,6 @@
                   <label for="a-finishing" data-en="Finishing">التشطيب</label>
                   <select class="select" id="a-finishing" name="finishing"></select>
                 </div>
-                <!-- The three buyers ask for by name and nobody used to write
-                     down. Optional: an owner who does not know leaves them
-                     blank, which the site reads as "not said", never as no. -->
                 <div class="field">
                   <label for="a-view" data-en="View">الفيو</label>
                   <select class="select" id="a-view" name="view"></select>
@@ -338,18 +334,17 @@
                   <label for="a-furnished" data-en="Furnishing">الفرش</label>
                   <select class="select" id="a-furnished" name="furnished"></select>
                 </div>
-              </div>
-              <p class="u-small u-muted" data-en="These three are what buyers search for most and what adverts most often leave out. Filling them in puts your unit in front of people the old listings never reach.">
-                الخانات التلاتة دي هي أكتر حاجة بيدوّر عليها المشتري وأكتر حاجة الإعلانات بتنساها.
-                لما تملاها، وحدتك بتوصل لناس الإعلانات القديمة مش بتوصلهم.
-              </p>
-
-              <div class="field">
-                <label for="a-price" data-en="Asking price / monthly rent (EGP)">السعر المطلوب أو الإيجار الشهري (ج.م)</label>
-                <input class="input" id="a-price" name="budget" type="number" min="0" step="50000">
-              </div>
-
-              <div class="field-row">
+                <div class="field">
+                  <label for="a-baths" data-en="Bathrooms">الحمامات</label>
+                  <input class="input" id="a-baths" name="baths" type="number" min="0" max="12" step="1">
+                </div>
+                <div class="field">
+                  <label for="a-model" data-en="Unit model">نموذج الوحدة</label>
+                  <input class="input" id="a-model" name="model" type="text" placeholder="T14" dir="ltr">
+                </div>
+                </div>
+                <h3 class="lmore__h" data-en="Only if it is still on a payment plan">فقط إن كانت الوحدة ما زالت بالتقسيط</h3>
+                <div class="field-row">
                 <div class="field">
                   <label for="a-paid" data-en="Paid to developer so far (EGP)">المدفوع للشركة حتى الآن (ج.م)</label>
                   <input class="input" id="a-paid" name="paid_to_developer" type="number" min="0" step="50000">
@@ -358,9 +353,6 @@
                   <label for="a-monthly" data-en="Remaining monthly instalment (EGP)">القسط الشهري المتبقي (ج.م)</label>
                   <input class="input" id="a-monthly" name="monthly_instalment" type="number" min="0" step="1000">
                 </div>
-              </div>
-
-              <div class="field-row">
                 <div class="field">
                   <label for="a-years" data-en="Years left on the plan">السنوات المتبقية في التقسيط</label>
                   <input class="input" id="a-years" name="years_left" type="number" min="0" max="25" step="1">
@@ -369,7 +361,8 @@
                   <label for="a-delivery" data-en="Handover date">تاريخ الاستلام</label>
                   <input class="input" id="a-delivery" name="delivery_date" type="month">
                 </div>
-              </div>
+                </div>
+              </details>
 
               <!-- PHOTOS. The picker is built by assets/js/photos.js: it
                    resizes each photo in the browser and hands the set to
@@ -467,19 +460,20 @@
   <i data-icon="whatsapp"></i><span data-en="Chat with us">تحدّث معنا</span>
 </a>
 
-<script src="assets/js/config.js?v=2026-12-24.6"></script>
-<script src="assets/js/i18n.js?v=2026-12-24.6"></script>
-<script src="assets/js/content.js?v=2026-12-24.6"></script>
-<script src="assets/js/data.js?v=2026-12-24.6"></script>
-<script src="assets/js/extras.js?v=2026-12-24.6"></script>
-<script src="assets/js/cloud.js?v=2026-12-24.6"></script>
-<script src="assets/js/account.js?v=2026-12-24.6"></script>
-<script src="assets/js/arabic.js?v=2026-12-24.6"></script>
-<script src="assets/js/ui.js?v=2026-12-24.6"></script>
-<script src="assets/js/value.js?v=2026-12-24.6"></script>
-<script src="assets/js/photos.js?v=2026-12-24.6"></script>
-<script src="assets/js/leads.js?v=2026-12-24.6"></script>
-<script src="assets/js/home.js?v=2026-12-24.6"></script>
-<script src="assets/js/customer.js?v=2026-12-24.6"></script>
+<script src="assets/js/config.js?v=2026-12-28.1"></script>
+<script src="assets/js/guard.js?v=2026-12-28.1"></script>
+<script src="assets/js/i18n.js?v=2026-12-28.1"></script>
+<script src="assets/js/content.js?v=2026-12-28.1"></script>
+<script src="assets/js/data.js?v=2026-12-28.1"></script>
+<script src="assets/js/extras.js?v=2026-12-28.1"></script>
+<script src="assets/js/cloud.js?v=2026-12-28.1"></script>
+<script src="assets/js/account.js?v=2026-12-28.1"></script>
+<script src="assets/js/arabic.js?v=2026-12-28.1"></script>
+<script src="assets/js/ui.js?v=2026-12-28.1"></script>
+<script src="assets/js/value.js?v=2026-12-28.1"></script>
+<script src="assets/js/photos.js?v=2026-12-28.1"></script>
+<script src="assets/js/leads.js?v=2026-12-28.1"></script>
+<script src="assets/js/home.js?v=2026-12-28.1"></script>
+<script src="assets/js/customer.js?v=2026-12-28.1"></script>
 </body>
 </html>

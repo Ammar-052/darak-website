@@ -17,7 +17,7 @@
    Made-up database only: it refuses any address that is not this computer.
    ========================================================================== */
 const { spawn } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path');
-const EDGE = ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/chromium'].find(p => fs.existsSync(p));
+const EDGE = ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome', '/usr/bin/chromium'].find(p => fs.existsSync(p));
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 async function open(o) {
@@ -28,7 +28,7 @@ async function open(o) {
   const db = o.base ? null : spawn(process.execPath, [path.join(__dirname, 'standin/server.js'), path.join(__dirname, '..'), 'empty', 'jobs'].concat(o.db || []), { env: Object.assign({}, process.env, { PORT: String(PORT), CACHE: '1' }), stdio: ['ignore', 'pipe', 'ignore'] });
   if (db) await new Promise(r => db.stdout.on('data', d => { d = String(d); if (/stand-in on/.test(d)) r(); d.split('\n').filter(l => /^(UNKNOWN|ERROR)/.test(l)).forEach(l => unknown.push(l.slice(0, 200))); }));
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'darak-hands-'));
-  const b = spawn(EDGE, ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + dir, '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--disable-sync', '--mute-audio', '--window-size=' + W + ',' + H, '--disable-background-timer-throttling', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  const b = spawn(EDGE, ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + dir, '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--disable-sync', '--mute-audio', '--window-size=' + W + ',' + H, '--disable-background-timer-throttling', 'about:blank'].concat(process.env.CI ? ['--no-sandbox'] : []), { stdio: ['ignore', 'ignore', 'pipe'] });
   const url = await new Promise((r, j) => { let s = ''; b.stderr.on('data', d => { s += d; const m = /ws:\/\/\S+/.exec(s); if (m) r(m[0]); }); setTimeout(() => j(new Error('the browser did not start')), 20000); });
   const ws = new WebSocket(url); await new Promise(r => { ws.onopen = r; });
   let n = 0, sid, pending = 0, loaded = () => { }, tabs = []; const wait = new Map();
@@ -90,8 +90,7 @@ async function open(o) {
     async where() { return js('location.pathname.slice(1)+location.search+location.hash'); },
     async opened() { const t = tabs.slice(); tabs = []; for (const x of t) await send('Target.closeTarget', { targetId: x.targetId }, null).catch(() => { }); return t.map(x => x.url); },
     async as(who) { await h.go('index.html'); await js("await new Promise((r,j)=>{const s=document.createElement('script');s.src='/__scan.js';s.onload=r;s.onerror=j;document.head.appendChild(s)}); if(!localStorage.K) await SEED(); const K=JSON.parse(localStorage.K); OUT(); localStorage.setItem('darak_lang'," + JSON.stringify(o.lang || 'ar') + "); " + (who ? "if(!K[" + JSON.stringify(who) + "]) throw new Error('nobody called " + who + "'); AS(K[" + JSON.stringify(who) + "]);" : '') + ' return 1'); },
-    // Edge hands itself to a second process as it starts: killing ours leaves it running, so it is asked to close.
-    async close() { try { ws.send('{"id":999999,"method":"Browser.close"}'); await sleep(400); b.kill(); if (db) db.kill(); } catch (e) { } await sleep(500); try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e) { } }
+    async close() { await require('./shut.js')(ws, b, db, dir); }
   };
   await h.as(o.who);
   return h;

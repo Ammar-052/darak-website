@@ -63,6 +63,10 @@ darak-website/
         ├── jobs.js       One job, one person; the main-job question
         ├── deals.js      Who sold what, who worked on it, whose share is ready
         ├── plan.js       The month's plan: goals, the road, daily duties
+        ├── spread.js     One press sends a unit to the other sites (§ 5e)
+        ├── advert.js     Reads an owner's message and fills the new-unit form
+        ├── guard.js      Every page reports its own faults (§ 5f)
+        ├── health.js     "Site health" on the owner's page, and "check it now"
         ├── crm.js        Clients: the board, the next step, viewings
         ├── cloud.js      Every call to the database, in one place
         ├── home.js       Homepage / about / contact / add-property blocks
@@ -77,6 +81,8 @@ darak-website/
 │   ├── filter-check.js    The filter rules, implemented a second time
 │   ├── run-clicks.js      Presses every button, follows every link (§ 5b)
 │   ├── hands.js           Walks through one piece of work like a person
+│   ├── watch.js           Checks the live site every morning, reading only (§ 5f)
+│   ├── advert-check.js    How well an owner's message is read, on our own adverts
 │   └── standin/           The made-up database the tests write to
 ├── tools/
 │   ├── build-data.py      Rebuilds data.js from the harvested PF adverts
@@ -850,6 +856,8 @@ node tests/names-check.js              every function that is called exists
 node tests/run-checks.js site          the pages, as site-check.html
 node tests/run-checks.js filter        the search, as filter-check.html
 node tests/run-clicks.js links all     follows every link, opens half the units
+node tests/advert-check.js             how well an owner's message is read
+node tests/watch.js                    the live site itself, reading only
 node tests/run-all-clicks.js           presses every button, as every person
 ```
 
@@ -1012,6 +1020,38 @@ Three ways out, cheapest first:
   $6 tier. Do not pay this until the free plan has actually got in your way.
 
 ---
+
+## 5e. One press to every site
+
+A unit's drawer in the inventory has a switch for each site (Property Finder, Bayut,
+dubizzle, Aqarmap, Facebook, Instagram), a choice of plain or special for each, and one
+button. What the button does depends on how that site is linked, which only the owner
+sets, under *Publish elsewhere*:
+
+| Linked as | What one press does |
+|---|---|
+| by hand (all of them, to begin with) | Lays out every detail ready to copy, opens the site, and waits to be told it is up |
+| a file | The unit joins a file at a secret address; the company's own system reads it |
+| a direct link | The details are sent at once to the address the owner pasted (Make, for example) |
+
+A unit sent before it is live goes out the moment it is published. Once it is sold or
+withdrawn it leaves the file, and anything put up by hand is listed under *Must be taken
+down*. Nothing says "sent" or "up" unless the other side answered or a person said so.
+**There is no robot that fills in other companies' forms, and there must never be one:**
+it breaks their rules and costs the office its account. The database half is
+`supabase/0020-one-button-to-everywhere.sql`; until it is run, the old four ticks show.
+
+## 5f. The site watches itself
+
+- **`guard.js`**, on every page, notices a script that stopped, a file or photos that did
+  not load, a link to a unit that does not exist, and a refusal from the database. It
+  sends that and nothing else: no names, no numbers, nothing anybody typed.
+- **Site health**, a tab on the owner's page, lists them in plain words with a count. One
+  that was fixed and returns opens again by itself. *Check it now* opens every page, file
+  and link, and looks at forty units chosen at random.
+- **`.github/workflows/watch.yml`** runs `tests/watch.js` on the live site every morning,
+  the code checks after every change, and the button presser every Friday. When something
+  is wrong, GitHub sends an email.
 
 ## 5d. Putting it on a real .com
 

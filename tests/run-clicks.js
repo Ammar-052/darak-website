@@ -10,7 +10,7 @@
 const { spawn } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path');
 const [what = 'both', who = 'all', ...rest] = process.argv.slice(2), phone = rest.includes('phone'), only = rest.filter(x => x !== 'phone');
 const PORT = 8200 + Math.floor(Math.random() * 700), BASE = process.env.BASE || 'http://127.0.0.1:' + PORT, EN = process.env.LANG_EN === '1';
-const EDGE = ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/chromium'].find(p => fs.existsSync(p));
+const EDGE = ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome', '/usr/bin/chromium'].find(p => fs.existsSync(p));
 const PUB = ['index.html', 'properties.html', 'property.html?code=131612737', 'add-property.html', 'prices.html', 'owners.html', 'saved.html', 'my.html', 'contact.html', 'about.html', '404.html', 'join.html', 'visit.html', 'call.html', 'staff.html'];
 const TEAM = ['today', 'plan', 'jobs', 'clients', 'lead=2', 'calendar', 'deals', 'requests', 'units', 'team', 'notices', 'tools', 'me'].map(s => 'staff.html#' + s).concat(['inventory.html', 'inventory.html#unit=131621700', 'inventory.html#new', 'call.html']);
 const BOSS = TEAM.concat(['staff.html#numbers', 'owner.html']);
@@ -20,9 +20,8 @@ const PAGES = { visitor: PUB, agent: TEAM, owner: BOSS };
   const db = process.env.BASE ? null : spawn(process.execPath, [path.join(__dirname, 'standin/server.js'), path.join(__dirname, '..'), 'empty', 'jobs'], { env: Object.assign({}, process.env, { PORT: String(PORT), CACHE: '1' }), stdio: ['ignore', 'pipe', 'pipe'] });
   const unknown = new Set(); if (db) { await new Promise(r => db.stdout.on('data', d => { d = String(d); if (/stand-in on/.test(d)) r(); d.split('\n').filter(l => /^(UNKNOWN|ERROR)/.test(l)).forEach(l => unknown.add(l.slice(0, 160))); })); }
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'darak-clicks-'));
-  const b = spawn(EDGE, ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + dir, '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--disable-sync', '--mute-audio', '--window-size=1400,1000', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
-  // Edge hands itself to a second process as it starts: killing ours leaves it running, so it is asked to close.
-  let ws; const end = c => { try { if (ws && ws.readyState === 1) ws.send('{"id":999999,"method":"Browser.close"}'); } catch (e) { } setTimeout(() => { try { b.kill(); if (db) db.kill(); } catch (e) { } setTimeout(() => { try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e) { } process.exit(c); }, 800); }, 400); };
+  const b = spawn(EDGE, ['--headless=new', '--remote-debugging-port=0', '--user-data-dir=' + dir, '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--disable-sync', '--mute-audio', '--window-size=1400,1000', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', 'about:blank'].concat(process.env.CI ? ['--no-sandbox'] : []), { stdio: ['ignore', 'ignore', 'pipe'] });
+  let ws; const end = c => require('./shut.js')(ws, b, db, dir).then(() => process.exit(c));
   const url = await new Promise((r, j) => { let s = ''; b.stderr.on('data', d => { s += d; const m = /ws:\/\/\S+/.exec(s); if (m) r(m[0]); }); setTimeout(() => j(new Error('the browser did not start: ' + s.slice(0, 300))), 20000); });
   ws = new WebSocket(url); await new Promise(r => { ws.onopen = r; });
   let n = 0; const wait = new Map(); let loaded = () => { };

@@ -200,6 +200,7 @@ window.DARAK_CLOUD = (function () {
       Object.assign({}, options, { headers: h }));
     if (!r.ok) {
       const body = await r.text();
+      if (window.DARAK_GUARD) DARAK_GUARD.db(path, r.status);
       throw new Error('supabase ' + r.status + ': ' + body.slice(0, 300));
     }
     if (r.status === 204) return null;
@@ -818,6 +819,13 @@ window.DARAK_CLOUD = (function () {
   function deskStepDo(id, what, note) { return deskAsk('desk_step_do', { p_id: id, p_what: what, p_note: note || null }); }
   function deskDutyDo(id, n, note, day) { return deskAsk('desk_duty_do', { p_id: id, p_n: n, p_note: note || null, p_day: day || null }); }
   function deskGoalSay(id, n)        { return deskAsk('desk_goal_say', { p_id: id, p_n: n }); }
+  function deskSpread(code)          { return deskAsk('desk_spread', { p_code: code == null ? null : Number(code) }); }
+  function deskSpreadSet(codes, to, go) { return deskAsk('desk_spread_set', { p_codes: codes, p_to: to, p_go: go !== false }); }
+  function deskSpreadMark(code, ch, what, url) { return deskAsk('desk_spread_mark', { p_code: Number(code), p_channel: ch, p_what: what, p_url: url || null }); }
+  function deskSiteSave(ch, p)       { return deskAsk('desk_site_save', { p_channel: ch || null, p: p }); }
+  function deskSiteTry(ch, look)     { return deskAsk('desk_site_try', { p_channel: ch, p_ask: !!look }); }
+  function deskFaults()              { return deskAsk('desk_faults'); }
+  function deskFaultDo(id, what, build) { return deskAsk('desk_fault_do', { p_id: Number(id), p_what: what, p_build: build || null }); }
   function deskAdCheck(p)            { return deskAsk('desk_ad_check', { p: p }); }
 
   function deskWhoseJob(kind, ref) { return deskAsk('desk_whose_job', { p_kind: kind, p_ref: String(ref) }); }
@@ -871,6 +879,8 @@ window.DARAK_CLOUD = (function () {
     deskMoneySet: deskMoneySet, deskLeadEdit: deskLeadEdit, deskUnitMore: deskUnitMore, deskUnitKey: deskUnitKey, deskUnitAgree: deskUnitAgree, deskUnitWatch: deskUnitWatch,
     deskPlan: deskPlan, deskPlanSave: deskPlanSave, deskPlanItem: deskPlanItem, deskPlanCopy: deskPlanCopy, deskPlanWriter: deskPlanWriter,
     deskStepDo: deskStepDo, deskDutyDo: deskDutyDo, deskGoalSay: deskGoalSay, deskAdCheck: deskAdCheck,
+    deskSpread: deskSpread, deskSpreadSet: deskSpreadSet, deskSpreadMark: deskSpreadMark, deskSiteSave: deskSiteSave, deskSiteTry: deskSiteTry,
+    deskFaults: deskFaults, deskFaultDo: deskFaultDo,
     unitsChanged: unitsChanged, publicUnit: publicUnit
   };
 })();
