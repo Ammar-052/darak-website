@@ -1552,7 +1552,8 @@ input[type="range"] { width: 100%; accent-color: var(--brand-600); }
   position: relative;
   height: 30px;
   margin: .2rem .5rem .1rem;
-  direction: ltr;              /* a money axis always grows to the right */
+  /* It follows the page: in Arabic "from" is on the right, and so is its knob.
+     Kept left-to-right, each knob stood over the other one's box. */
 }
 .range__track, .range__fill {
   position: absolute;
@@ -1564,7 +1565,7 @@ input[type="range"] { width: 100%; accent-color: var(--brand-600); }
 }
 .range__track { inset-inline: 0; background: var(--line); }
 .range__fill  {
-  left: var(--lo, 0%);
+  inset-inline-start: var(--lo, 0%);
   width: calc(var(--hi, 100%) - var(--lo, 0%));
   background: var(--gold-500);
 }
@@ -1579,6 +1580,7 @@ input[type="range"] { width: 100%; accent-color: var(--brand-600); }
   appearance: none;
   pointer-events: none;        /* only the thumbs take the pointer */
 }
+.range__box input::-webkit-inner-spin-button { display: none; }       /* they hid the last digit of the price */
 .range__slider.is-high [data-s="min"] { z-index: 1; }     /* both at the far end: the lower knob is the one that can move */
 .range__slider input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; }
 .range__slider input[type="range"]::-webkit-slider-thumb {

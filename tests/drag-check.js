@@ -20,12 +20,21 @@ const sliders = lang => async h => {
     await h.js("[...document.querySelectorAll('.range__slider')].filter(x=>x.offsetParent).forEach((x,i)=>x.id='rs'+i); return 1");
     const b = await thumb(h, q); need(Math.abs(b.x - a.x) > 50, lang + ': slider ' + which + ' ' + s + ' was let go after ' + Math.round(Math.abs(b.x - a.x)) + ' of 70 pixels'); need((await h.where()) !== before, lang + ': slider ' + which + ' ' + s + ' changed nothing on the page');
   }
+  need(await h.js("return [...document.querySelectorAll('.range')].filter(x=>x.offsetParent).every(x=>{const m=s=>{const r=x.querySelector(s).getBoundingClientRect();return r.left+r.width/2};return (getComputedStyle(x.querySelector('[data-s=min]')).direction==='rtl')===(m('[data-r=min]')>m('[data-r=max]'))})"), lang + ': a knob stands over the wrong box');
   /* both knobs on one spot: each must still be reachable */
-  const u = await h.js("const b=[...document.querySelectorAll('.range__slider')].find(x=>x.offsetParent),a=b.querySelector('[data-s=min]'),z=b.querySelector('[data-s=max]'); return {min:+a.min,max:+a.max}");
+  const u = await h.js("const b=[...document.querySelectorAll('.range__slider')].find(x=>x.offsetParent),a=document.querySelector('[data-range=price] [data-r=max]'); return {min:+a.min,max:+a.max}");
   await h.go(p + (p.includes('?') ? '&' : '?') + 'price_min=' + u.max + '&price_max=' + u.max); await sleep(700);
   await h.js("[...document.querySelectorAll('.range__slider')].filter(x=>x.offsetParent).forEach((x,i)=>x.id='rs'+i); return 1");
   const t = await thumb(h, '#rs0 [data-s=min]'); await h.drag(t, { x: t.x + (t.rtl ? 90 : -90), y: t.y }); await sleep(400);
-  need(await h.js("return +document.querySelector('.range__slider [data-s=min]').value") < u.max, lang + ': with both knobs at the end neither can be pulled back');
+  need(await h.js("return +(document.querySelector('[data-range=price] [data-r=min]').value||0)") < u.max, lang + ': with both knobs at the end neither can be pulled back');
+};
+/* the prices most people ask for must be easy to point at */
+const reach = async h => {
+  await h.go('properties.html'); await sleep(900); const box = await h.js("const s=document.querySelector('.range__slider'); s.scrollIntoView({block:'center',behavior:'instant'}); await new Promise(r=>setTimeout(r,250)); const r=s.querySelector('[data-s=max]').getBoundingClientRect(); return {l:r.left+9,r:r.right-9,y:r.top+r.height/2,n:+s.querySelector('[data-s=max]').max}");
+  const seen = []; for (let f = .95; f > .1; f -= .12) { const a = await thumb(h, '[data-range=price] [data-s=max]'); await h.drag(a, { x: a.rtl ? box.r - (box.r - box.l) * f : box.l + (box.r - box.l) * f, y: a.y }, 8); await sleep(350); seen.push(Math.round(await h.js("return +document.querySelector('[data-range=price] [data-r=max]').value") / 1e5) / 10); }
+  console.log('  the price along the line, in millions: ' + seen.join(' · ')); need(seen.filter(x => x >= 3 && x <= 20).length >= 3, 'the usual prices are squeezed into one end of the line'); need(seen.every((x, i) => !i || x < seen[i - 1]), 'the price does not fall as the knob is pulled down');
+  const p = await h.js("const e=document.querySelector('[data-range=price] [data-s=max]'); e.focus(); return +document.querySelector('[data-range=price] [data-r=max]').value"); await h.arrow('ArrowUp'); await sleep(500); await h.arrow('ArrowUp'); await sleep(500);
+  const q = await h.js("return +document.querySelector('[data-range=price] [data-r=max]').value"); need(q > p, 'the keyboard cannot move the price knob: ' + p + ' to ' + q);
 };
 /* somebody who writes the price slowly, and somebody who writes 5 for five million */
 const slowly = async h => {
@@ -94,6 +103,6 @@ const outside = async h => {
   if (!b) return; const text = await h.js("return document.body.innerText.length"); await h.drag(b, { x: b.x > 640 ? 30 : 1250, y: 420 }, 20); await sleep(400);
   need(await h.js("return document.querySelector('[data-scrim]').hidden===false"), 'marking words and letting go outside shut the window of the unit');
 };
-walks([{ name: 'price and area sliders', walk: sliders('ar') }, { name: 'sliders in English', lang: 'en', walk: sliders('en') }, { name: 'the calculator', walk: calc }, { name: 'pulling photos', walk: pull }, { name: 'a price written slowly', walk: slowly }, { name: 'a finger', phone: true, walk: finger },
+walks([{ name: 'price and area sliders', walk: sliders('ar') }, { name: 'sliders in English', lang: 'en', walk: sliders('en') }, { name: 'the calculator', walk: calc }, { name: 'pulling photos', walk: pull }, { name: 'a price written slowly', walk: slowly }, { name: 'the usual prices on the line', walk: reach }, { name: 'a finger', phone: true, walk: finger },
   { name: 'numbers, customers', walk: numbers(['index.html', 'properties.html', 'add-property.html', 'contact.html', 'prices.html']) }, { name: 'numbers, team', who: 'hisham', walk: numbers(['staff.html#clients', 'staff.html#tools', 'inventory.html#new', 'staff.html#deals']) },
   { name: 'carrying a client', who: 'hisham', walk: carry }, { name: 'letting go outside', who: 'ammar', walk: outside }], 3).then(bad => { console.log(all.length + ' to look at'); all.forEach(x => console.log('   ' + x)); process.exit(bad || all.length ? 1 : 0); });

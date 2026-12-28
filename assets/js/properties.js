@@ -397,13 +397,28 @@
   }
 
   /* ---------------------------- range control --------------------------
-     Two number boxes plus two overlapping sliders. The sliders are forced
-     LTR even in Arabic: a money axis that grows leftwards confuses everyone.
+     Two number boxes plus two overlapping sliders. Each knob lies over its
+     own box: in Arabic "from" is on the right.
   --------------------------------------------------------------------- */
-  function pct(v, b) {
-    if (b.hi === b.lo) return 0;
-    return Math.min(100, Math.max(0, ((v - b.lo) / (b.hi - b.lo)) * 100));
+  /* The knob goes from one round number to the next: 5, 5.5, 6 ... 10, 11, 12
+     ... 100 million. In plain proportion one 180-million villa took the whole
+     line, and the flats, 3 to 20 million, were squeezed into 20 pixels of it. */
+  const ROUND = [1, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.8, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 9];
+  function stops(b) {
+    if (b.stops) return b.stops;
+    const out = [b.lo];
+    for (let ten = Math.pow(10, Math.floor(Math.log10(Math.max(1, b.lo || b.hi / 100)))); ten < b.hi; ten *= 10) {
+      ROUND.forEach(r => { const v = Math.round(r * ten); if (v > b.lo && v < b.hi) out.push(v); });
+    }
+    return (b.stops = out.concat(b.hi));
   }
+  function stopOf(v, b) {
+    const L = stops(b); let i = 0;
+    L.forEach((x, k) => { if (Math.abs(x - v) < Math.abs(L[i] - v)) i = k; });
+    return i;
+  }
+  function pct(v, b) { return b.hi === b.lo ? 0 : 100 * stopOf(v, b) / (stops(b).length - 1); }
+  const spoken = (kind, v) => kind === 'area' ? I18N.num(v) + (I18N.lang === 'ar' ? ' متر مربع' : ' square metres') : I18N.money(v, { short: true });
 
   function buildRange(kind) {
     const host = $('[data-range="' + kind + '"]');
@@ -422,9 +437,9 @@
       '<div class="range">' +
         '<div class="range__slider' + (pct(lo, b) > 50 ? ' is-high' : '') + '" style="--lo:' + pct(lo, b) + '%;--hi:' + pct(hi, b) + '%">' +
           '<span class="range__track"></span><span class="range__fill"></span>' +
-          '<input type="range" data-s="min" min="' + b.lo + '" max="' + b.hi + '" step="' + b.step + '" value="' + lo + '"' +
+          '<input type="range" data-s="min" min="0" max="' + (stops(b).length - 1) + '" step="1" value="' + stopOf(lo, b) + '" aria-valuetext="' + DARAK.esc(spoken(kind, lo)) + '"' +
             ' aria-label="' + (I18N.lang === 'ar' ? 'الحد الأدنى' : 'Minimum') + '">' +
-          '<input type="range" data-s="max" min="' + b.lo + '" max="' + b.hi + '" step="' + b.step + '" value="' + hi + '"' +
+          '<input type="range" data-s="max" min="0" max="' + (stops(b).length - 1) + '" step="1" value="' + stopOf(hi, b) + '" aria-valuetext="' + DARAK.esc(spoken(kind, hi)) + '"' +
             ' aria-label="' + (I18N.lang === 'ar' ? 'الحد الأقصى' : 'Maximum') + '">' +
         '</div>' +
         '<div class="range__inputs">' +
@@ -454,7 +469,7 @@
     s.classList.toggle('is-high', pct(v('min'), b) > 50);     // both knobs at the far end: the lower one lies on top
     ['min', 'max'].forEach(w => {
       const k = $('[data-s="' + w + '"]', host), n = $('[data-r="' + w + '"]', host);
-      if (k && Number(k.value) !== v(w)) k.value = v(w);
+      if (k) { if (Number(k.value) !== stopOf(v(w), b)) k.value = stopOf(v(w), b); k.setAttribute('aria-valuetext', spoken(kind, v(w))); }
       if (n && n !== not) n.value = state[kind + '_' + w] || '';
     });
   }
@@ -1010,7 +1025,7 @@
       const s = t.getAttribute && t.getAttribute('data-s');
       if (s) {
         const kind = t.closest('[data-range]').getAttribute('data-range');
-        setRange(kind, s, t.value);
+        setRange(kind, s, stops(bounds(kind))[Number(t.value)]);
         followRange(kind);
         clearTimeout(timer);
         timer = setTimeout(update, 90);
@@ -1039,7 +1054,7 @@
       if (!s && !r) return;
       const kind = t.closest('[data-range]').getAttribute('data-range');
       clearTimeout(timer);
-      setRange(kind, s || r, s ? t.value : meant(kind, t.value));
+      setRange(kind, s || r, s ? stops(bounds(kind))[Number(t.value)] : meant(kind, t.value));
       const mine = document.activeElement === t;
       /* the press that left the box may be on its way to another button */
       setTimeout(() => {
