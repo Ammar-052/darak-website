@@ -60,6 +60,12 @@
       const v = q.get(k);
       if (v) state[k] = v.split(',').map(s => s.trim()).filter(Boolean);
     });
+    /* The menus say "phase", this page says "zones". Unread, every group chosen
+       in the Madinaty menu showed all of Madinaty. Privado is one of the groups,
+       also when an old link calls it a city. */
+    const group = (q.get('phase') || '').split(',').map(s => s.trim()).filter(Boolean);
+    if (state.city === 'privado') { group.push('PRIVADO'); state.city = 'madinaty'; }
+    if (group.length) state.zones = [...new Set((state.zones || []).concat(group))];
     FLAGS.forEach(k => { if (q.get(k)) state[k] = '1'; });
     if (q.get('featured')) state.featured = '1';
     if (q.get('deal')) state.deal = '1';

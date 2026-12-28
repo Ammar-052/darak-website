@@ -36,8 +36,20 @@ const follow = (lang, phone) => async h => {
   await h.go('index.html'); await sleep(900);
   const box = phone ? '.drawer nav' : '.nav', L = JSON.parse(await h.js("return JSON.stringify([...document.querySelectorAll('" + box + " a[href^=\"properties.html\"]')].filter(a=>!a.hidden).map(a=>[a.textContent.trim(),a.getAttribute('href')]))"));
   need(L.length > 12, 'only ' + L.length + ' choices'); const none = [];
-  for (const [t, href] of L) { await h.go(href + (lang === 'en' ? (href.includes('?') ? '&' : '?') + 'lang=en' : '')); await sleep(250); const n = await h.js("return document.querySelectorAll('#results .card, #results .pcard, #grid .card, [data-code]').length"); if (!n) none.push(t + ' (' + href + ')'); }
-  console.log('  ' + L.length + ' choices followed' + (phone ? ' on a phone' : '')); need(!none.length, 'nothing behind: ' + none.join(', '));
+  for (const [t, href] of L) {
+    await h.go(href + (lang === 'en' ? (href.includes('?') ? '&' : '?') + 'lang=en' : '')); await sleep(250);
+    /* not only that the page opens: that what is on it is what was chosen */
+    const said = await h.js(`const q=new URLSearchParams(${JSON.stringify(href.split('?')[1] || '')}),by={};DARAK.data().properties.forEach(p=>by[p.code]=p);
+      const cards=[...new Set([...document.querySelectorAll('#results a[href*="code="]')].map(a=>new URL(a.href).searchParams.get('code')))].map(c=>by[c]).filter(Boolean);
+      if(!cards.length) return 'no units';
+      const wrong=cards.filter(p=>['city','type','phase','purpose'].some(k=>q.get(k)&&q.get(k)!==String(p[k])));
+      if(wrong.length) return wrong.length+' of '+cards.length+' units are something else';
+      const h1=document.querySelector('h1').innerText.trim(); if(/(^| )(في|in)$/.test(h1)) return 'the title has no name: '+h1;
+      if([...document.querySelectorAll('.activechip')].some(c=>!c.innerText.replace(/[✕\\s]/g,''))) return 'a chip without a name';
+      return ''`);
+    if (said) none.push(t + ' (' + href + '): ' + said);
+  }
+  console.log('  ' + L.length + ' choices followed' + (phone ? ' on a phone' : '')); need(!none.length, none.length + ' wrong: ' + none.join(' · '));
 };
 walks([{ name: 'mouse on the home page', walk: mouse('index.html') }, { name: 'mouse on the search page', walk: mouse('properties.html') }, { name: 'mouse in English', lang: 'en', walk: mouse('prices.html') },
   { name: 'every choice has units', walk: follow('ar') }, { name: 'every choice on a phone', phone: true, walk: follow('ar', true) }], 3).then(n => process.exit(n ? 1 : 0));

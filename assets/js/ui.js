@@ -1210,9 +1210,7 @@ const DARAK = (function () {
     const grp = lk.purpose(p.purpose) && lk.purpose(p.purpose).group;
     if (given(f.group)   && grp !== f.group)          return false;
     if (given(f.purpose) && p.purpose !== f.purpose)  return false;
-    /* Privado is a group of Madinaty in the records and a place of its own in
-       everybody's mouth. Asked for as a place, it is that group. */
-    if (given(f.city) && p.city !== f.city && !(f.city === 'privado' && p.phase === 'PRIVADO')) return false;
+    if (given(f.city)    && p.city !== f.city)        return false;
 
     // Zones (the Madinaty map) and types are multi-select: OR inside the set.
     const zones = asList(f.zones !== undefined ? f.zones : f.phase);
@@ -1699,6 +1697,7 @@ const DARAK = (function () {
     document.querySelectorAll('.mega a[href^="properties.html?"], .drawer nav a[href^="properties.html?"]').forEach(a => {
       const q = new URLSearchParams(a.getAttribute('href').split('?')[1]), f = {};
       q.forEach((v, k) => { if (k === 'phase') f.zones = [v]; else if (k !== 'lang') f[k] = k === 'type' || k === 'words' ? [v] : v; });
+      if (!f.purpose && !f.group) f.group = 'sale';               // what the search page opens on
       a.hidden = !units.some(p => matches(p, f));
     });
   }
