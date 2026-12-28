@@ -709,8 +709,34 @@ window.DARAK_CLOUD = (function () {
      done to it -- saved, moved along, sent elsewhere, deleted. Each one is
      refused by the database, not the page, when the person may not.
      -------------------------------------------------------------------- */
-  function deskUnits()      { return deskAsk('desk_units'); }
-  function deskUnit(code)   { return deskAsk('desk_unit', { p_code: Number(code) }); }
+  /* An advert nobody in the office has touched follows the last reading of
+     our own adverts (data.js), as the customers' pages do. Without this the
+     team saw 75 million on a villa whose advert already said 70. The first
+     person who edits a unit owns it: from then on only the office's word counts. */
+  function read(row) {
+    const D = window.DARAK_DATA;
+    if (!row || !D || !D.live_since || row.updated_by || row.source !== 'pf-import' || new Date(row.updated_at) > new Date(D.live_since)) return null;
+    const p = D.properties.find(function (x) { return String(x.code) === String(row.code); });
+    if (!p) return null;
+    const d = Object.assign({}, p); delete d.code; delete d.status;
+    return d;
+  }
+  function deskUnits() {
+    return deskAsk('desk_units').then(function (out) {
+      ((out && out.rows) || []).forEach(function (r) { const d = read(r); if (d) { d.agent = r.agent || d.agent; r.d = d; r.n = d.nimg || r.n; } });
+      return out;
+    });
+  }
+  function deskUnit(code) {
+    return deskAsk('desk_unit', { p_code: Number(code) }).then(function (u) {
+      const d = u && u.data && read(u); if (!d) return u;
+      const had = u.data.imgs || [], same = had.length === d.nimg && had[0] === (d.imgs || [])[0];
+      d.agent = u.agent || d.agent; u.data = d;
+      if (same) { d.imgs = had; return u; }
+      return fetch('assets/data/desc/' + Number(code) + '.json').then(function (r) { return r.json(); })
+        .then(function (x) { if (x.imgs && x.imgs.length) { d.imgs = x.imgs; d.pref = x.pref || d.pref; } return u; }, function () { d.imgs = had; return u; });
+    });
+  }
   function deskUnitSave(code, data, descAr, descEn, priv, agent) {
     return deskAsk('desk_unit_save', {
       p_code: code ? Number(code) : null, p_data: data || {},

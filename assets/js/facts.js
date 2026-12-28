@@ -797,7 +797,7 @@ window.DARAK_FACTS = {
   132145139: {floor:"0",garden:50},
   132413342: {finishing:"special",model:"F"},
   132413357: {booked:1,pay:{until:2035,is:"total",now:5100000,at:8350000}},
-  132680788: {floor:"2",finishing:"super_lux",pay:{years:3,is:"ask",at:16500000}},
+  132680788: {floor:"2",finishing:"super_lux"},
   133082785: {pay:{monthly:10000,yearly:297000,at:5300000}},
   133131265: {finishing:"special"},
   133131295: {cluster:85},

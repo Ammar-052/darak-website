@@ -106,8 +106,8 @@ window.DARAK_LANDING = (function () {
   }
   function lede(s) {
     const g = figures(find(s.f)), rent = s.f.group === 'rent';
-    return T(count(g.n, s.noun) + ' معروضة الآن' + (g.from ? '، تبدأ من ' + short(g.from, rent) + (rent ? ' في الشهر' : '') : '') + '. محسوبة من وحدات الموقع يوم ' + I18N.date(DARAK.today()) + '.',
-      count(g.n, s.noun) + ' on offer now' + (g.from ? ', from ' + short(g.from, rent) + (rent ? ' a month' : '') : '') + '. Worked out from the units on this site on ' + I18N.date(DARAK.today()) + '.');
+    return T(count(g.n, s.noun) + ' مسجّلة لدينا' + (g.from ? '، تبدأ من ' + short(g.from, rent) + (rent ? ' في الشهر' : '') : '') + '. محسوبة من وحدات الموقع يوم ' + I18N.date(DARAK.today()) + '.',
+      count(g.n, s.noun) + ' on our books' + (g.from ? ', from ' + short(g.from, rent) + (rent ? ' a month' : '') : '') + '. Worked out from the units on this site on ' + I18N.date(DARAK.today()) + '.');
   }
   function narrow(s, all) {
     const rent = s.f.group === 'rent', out = [];

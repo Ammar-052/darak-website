@@ -10,8 +10,8 @@
    brought up to date, and a unit somebody has edited (updated_by is set) is
    left exactly as they left it.
 
-   updated_at is set to the day data.js was built, not to now. The public
-   pages ask the database for "anything changed since data.js was built";
+   updated_at is set to `live_since` in data.js, not to now. The public
+   pages ask the database for "anything touched since live_since";
    stamped with now(), every imported unit would count as changed and
    every page would download the whole catalogue twice.
 
@@ -30,7 +30,7 @@ if (!out) { console.error('usage: node tools/units-to-sql.js <out-dir> [per-file
 global.window = global;
 require(path.join(ROOT, 'assets/js/data.js'));
 const D = global.DARAK_DATA;
-const BUILT = D.built_at || '2026-12-15T00:00:00Z';
+const BUILT = D.live_since || D.built_at || '2026-12-15T00:00:00Z';
 
 function quote(s) {
   // dollar quoting with a tag that cannot occur in the text

@@ -3,7 +3,7 @@
 
 The input is not an export Darak gave us. It was read off their public
 broker profile at propertyfinder.eg/en/broker/darak-madinaty-4316, first
-on 8 December 2026 and again on 23 December 2026 (tools/refresh-harvest.py)
+on 8 December 2026, last on 28 December 2026 (tools/refresh-harvest.py)
 -- their own adverts, in both languages, as any visitor to that profile
 sees them. See README section 3a.
 
@@ -55,8 +55,15 @@ OUT_MAP = os.path.join(HERE, "sitemap.xml")
 # and re-run, or the sitemap will point search engines at the old host.
 SITE = "https://darakmadinaty.com/"
 
-# The moment this catalogue describes. ui.js asks the database for anything
-# changed after it, and tools/units-to-sql.js stamps imported rows with it.
+# The day the adverts were copied into the inventory (the units table), by
+# tools/units-to-sql.js, which stamps every row it writes with this moment.
+# ui.js asks the inventory for whatever was touched AFTER it. It is not the
+# day of the last reading, and must not follow it: moved forward with every
+# reading, it would hide each edit the team had made before that day and put
+# the portal's older words back in front of customers.
+IN_INVENTORY = '2026-12-23T10:18:07Z'
+
+# The moment this catalogue was read.
 BUILT = datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
 OUT_JS = os.path.join(HERE, "assets", "js", "data.js")
 OUT_DESC = os.path.join(HERE, "assets", "data", "desc")
@@ -1027,8 +1034,10 @@ def write_js(props):
     A("   ======================================================================== */")
     A("window.DARAK_DATA = {")
     A("")
-    A("  // The database is asked for what changed after this moment.")
     A("  built_at: %s," % jsval(BUILT))
+    A("  // The inventory is asked for what the team touched after this moment.")
+    A("  // Set in tools/build-data.py; it does not move with a new reading.")
+    A("  live_since: %s," % jsval(IN_INVENTORY))
     A("  photo_base: 'https://static.shared.propertyfinder.eg/media/images/listing/',")
     A("")
     A("  // The photographs the pages lead with, as '<pref>/<uuid>'. An")

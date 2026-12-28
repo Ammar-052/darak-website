@@ -34,7 +34,7 @@
     return '<div class="gallery">' +
       '<div class="gallery__main" data-lightbox="' + i + '" role="button" tabindex="0" ' +
            'aria-label="' + (I18N.lang === 'ar' ? 'تكبير الصورة' : 'Enlarge photo') + '">' +
-        '<img src="' + esc(DARAK.photoUrl(p, i, 'full')) + '" alt="' + title + '" ' +
+        '<img draggable="false" src="' + esc(DARAK.photoUrl(p, i, 'full')) + '" alt="' + title + '" ' +
              'width="800" height="500" decoding="async" ' +
              'onerror="this.onerror=null;this.src=' + "'" + DARAK.PLACEHOLDER + "'" + '">' +
         '<span class="gallery__zoom">' + DARAK.icon('expand') +
@@ -70,7 +70,7 @@
     lbEl.innerHTML =
       '<div class="lightbox__backdrop" data-lb-close></div>' +
       '<figure class="lightbox__fig">' +
-        '<img alt="">' +
+        '<img alt="" draggable="false">' +
         '<figcaption class="lightbox__cap"></figcaption>' +
       '</figure>' +
       '<button class="lightbox__x" type="button" data-lb-close aria-label="' + (I18N.lang === 'ar' ? 'إغلاق' : 'Close') + '">' +
@@ -86,6 +86,7 @@
       const step = e.target.closest('[data-lb-step]');
       if (step) lightboxGo(Number(step.getAttribute('data-lb-step')));
     });
+    DARAK.swipe(lbEl.querySelector('.lightbox__fig'), lightboxGo);
     document.addEventListener('keydown', e => {
       if (lbEl.hasAttribute('hidden')) return;
       if (e.key === 'Escape') lightboxClose();
@@ -122,6 +123,22 @@
     if (n < 2) return;
     lbIndex = (lbIndex + d + n) % n;
     lightboxPaint();
+  }
+
+  /* Only the photo changes. The whole page used to be drawn again, and with it
+     went whatever somebody had written in the viewing form under it. */
+  function showPhoto(k) {
+    const n = DARAK.photoCount(unit), main = document.querySelector('[data-lightbox]');
+    if (!main || !n) return;
+    activeImage = (k + n) % n;
+    main.setAttribute('data-lightbox', activeImage);
+    main.querySelector('img').src = DARAK.photoUrl(unit, activeImage, 'full');
+    main.querySelector('.gallery__counter').textContent = I18N.num(activeImage + 1) + ' / ' + I18N.num(n);
+    document.querySelectorAll('[data-thumb]').forEach(b => {
+      const on = Number(b.getAttribute('data-thumb')) === activeImage, row = b.parentElement;
+      b.setAttribute('aria-pressed', String(on));
+      if (on) { const a = b.getBoundingClientRect(), z = row.getBoundingClientRect(); if (a.left < z.left || a.right > z.right) row.scrollBy({ left: a.left < z.left ? a.left - z.left - 8 : a.right - z.right + 8, behavior: 'smooth' }); }
+    });
   }
 
   function lightboxClose() {
@@ -999,9 +1016,11 @@
         DARAK.icon('whatsapp') + I18N.t('whatsapp') + '</a>' +
       '<a class="btn" href="' + DARAK.telLink() + '">' + DARAK.icon('phone') + I18N.t('call') + '</a>';
 
-    // similar units: same purpose and city, then same type anywhere
+    /* similar units: same purpose and city, then same type anywhere. Somebody
+       reading about an office is not looking for a flat, and the other way round. */
+    const home = x => (DARAK.lk.type(x.type) || {}).family === 'residential';
     const similar = DARAK.data().properties
-      .filter(x => x.code !== p.code)
+      .filter(x => x.code !== p.code && home(x) === home(p))
       .map(x => {
         let score = 0;
         if (x.purpose === p.purpose) score += 3;
@@ -1052,14 +1071,12 @@
   function wireUnit(p) {
     wireBefore(p);
     document.querySelectorAll('[data-thumb]').forEach(b =>
-      b.addEventListener('click', () => {
-        activeImage = Number(b.getAttribute('data-thumb'));
-        renderUnit(p);
-      }));
+      b.addEventListener('click', () => showPhoto(Number(b.getAttribute('data-thumb')))));
 
     const main = document.querySelector('[data-lightbox]');
     if (main) {
       const open = () => lightboxOpen(Number(main.getAttribute('data-lightbox')) || 0);
+      DARAK.swipe(main, d => showPhoto(activeImage + d));
       main.addEventListener('click', open);
       main.addEventListener('keydown', e => {
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); }

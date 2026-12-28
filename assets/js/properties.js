@@ -420,7 +420,7 @@
 
     host.innerHTML =
       '<div class="range">' +
-        '<div class="range__slider" style="--lo:' + pct(lo, b) + '%;--hi:' + pct(hi, b) + '%">' +
+        '<div class="range__slider' + (pct(lo, b) > 50 ? ' is-high' : '') + '" style="--lo:' + pct(lo, b) + '%;--hi:' + pct(hi, b) + '%">' +
           '<span class="range__track"></span><span class="range__fill"></span>' +
           '<input type="range" data-s="min" min="' + b.lo + '" max="' + b.hi + '" step="' + b.step + '" value="' + lo + '"' +
             ' aria-label="' + (I18N.lang === 'ar' ? 'الحد الأدنى' : 'Minimum') + '">' +
@@ -438,6 +438,32 @@
         '</div>' +
         rangeHint(kind, b) +
       '</div>';
+  }
+
+  /* The slider while a hand is on it. It is only moved here, never drawn
+     again: a knob that is replaced under the mouse is a knob let go, and the
+     price could be pulled four pixels at a time. `not` is the box somebody
+     is typing in, which is theirs until they leave it. */
+  function followRange(kind, not) {
+    const host = $('[data-range="' + kind + '"]'); if (!host) return;
+    const b = bounds(kind);
+    const v = w => { const x = state[kind + '_' + w]; return x !== undefined && x !== '' ? Number(x) : (w === 'min' ? b.lo : b.hi); };
+    const s = $('.range__slider', host); if (!s) return;
+    s.style.setProperty('--lo', pct(v('min'), b) + '%');
+    s.style.setProperty('--hi', pct(v('max'), b) + '%');
+    s.classList.toggle('is-high', pct(v('min'), b) > 50);     // both knobs at the far end: the lower one lies on top
+    ['min', 'max'].forEach(w => {
+      const k = $('[data-s="' + w + '"]', host), n = $('[data-r="' + w + '"]', host);
+      if (k && Number(k.value) !== v(w)) k.value = v(w);
+      if (n && n !== not) n.value = state[kind + '_' + w] || '';
+    });
+  }
+
+  /* "5" in a price box means five million, not five pounds. */
+  function meant(kind, raw) {
+    const n = Number(raw);
+    if (kind !== 'price' || !n || n >= 1000) return raw;
+    return String(n * (state.group === 'rent' ? 1000 : 1000000));
   }
 
   /* ------------------------------ zone map ---------------------------- */
@@ -980,26 +1006,46 @@
     form.addEventListener('input', e => {
       const t = e.target;
 
-      // range sliders — live, no debounce
+      // range sliders: the knob follows the hand at once, the list a moment later
       const s = t.getAttribute && t.getAttribute('data-s');
       if (s) {
         const kind = t.closest('[data-range]').getAttribute('data-range');
         setRange(kind, s, t.value);
-        rebuild();
-        update();
+        followRange(kind);
+        clearTimeout(timer);
+        timer = setTimeout(update, 90);
         return;
       }
-      // range number boxes — debounced, so typing "2000000" doesn't fire 7 times
+      /* The number boxes answer when the number could be a whole one, and never
+         touch what is being typed. "5" on its way to 5,000,000 is not a price. */
       const r = t.getAttribute && t.getAttribute('data-r');
       if (r) {
         const kind = t.closest('[data-range]').getAttribute('data-range');
         clearTimeout(timer);
-        timer = setTimeout(() => { setRange(kind, r, t.value); rebuild(); update(); }, 450);
+        timer = setTimeout(() => {
+          if (t.value !== '' && Number(t.value) < bounds(kind).lo) return;
+          setRange(kind, r, t.value); followRange(kind, t); update();
+        }, 450);
         return;
       }
       if (t.matches('select, [type="checkbox"]')) { readForm(); rebuild(); update(); return; }
       clearTimeout(timer);
       timer = setTimeout(() => { readForm(); rebuild(); update(); }, 350);
+    });
+
+    /* Let go, or left the box: now everything around it is counted again. */
+    form.addEventListener('change', e => {
+      const t = e.target, s = t.getAttribute && t.getAttribute('data-s'), r = t.getAttribute && t.getAttribute('data-r');
+      if (!s && !r) return;
+      const kind = t.closest('[data-range]').getAttribute('data-range');
+      clearTimeout(timer);
+      setRange(kind, s || r, s ? t.value : meant(kind, t.value));
+      const mine = document.activeElement === t;
+      /* the press that left the box may be on its way to another button */
+      setTimeout(() => {
+        rebuild(); update();
+        if (mine) { const again = $('[data-range="' + kind + '"] [data-' + (s ? 's' : 'r') + '="' + (s || r) + '"]'); if (again) again.focus({ preventScroll: true }); }
+      }, s ? 0 : 160);
     });
 
     form.addEventListener('click', e => {

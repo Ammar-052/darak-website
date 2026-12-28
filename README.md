@@ -190,13 +190,13 @@ The site palette is sampled from that same artwork: black `#0B0B0D`, gold
 ## 3a. Where the listings came from, and how to check one
 
 Not a Google search, and nothing written by us. All 925 are **Darak's own
-adverts**, read on 8 December 2026 and refreshed on 23 December 2026 off Darak's own public broker profile, in
+adverts**, read on 8 December 2026 and last on 28 December 2026 off Darak's own public broker profile, in
 both languages:
 
 > **https://www.propertyfinder.eg/en/broker/darak-madinaty-4316**
 
-That profile is headed "Darak Madinaty". On 23 December 2026 it showed 722
-adverts; the other 203 we hold are no longer on it, and are marked "to
+That profile is headed "Darak Madinaty". On 28 December 2026 it showed 721
+adverts, all of them here already (the newest is from 12 December); the other 204 we hold are no longer on it, and are marked "to
 confirm" in the inventory rather than deleted. It lists 14 agents, gives the Craft Zone office, and answers on +20 114 000 9810 — the
 number on this site. Every advert names a Darak agent, which is why the cards
 here do. Darak did not export a file and hand it over; this is their own
@@ -218,6 +218,19 @@ Regenerate it with `python tools/listing-sources.py` after any re-harvest.
 
 A listing's `code` in `data.js` **is** its Property Finder id, so the row for
 anything on this site is one search in that file.
+
+### Reading them again
+
+`python -I tools/refresh-harvest.py fresh.json`, then `python tools/build-data.py`.
+The team's own edits are safe: pages ask the inventory for everything touched since
+`live_since` in `data.js`, which does **not** move with a new reading, and the office's
+word wins. A unit nobody touched follows the new reading in the inventory too
+(`read()` in `cloud.js`). `node tests/refresh-check.js` proves both.
+
+Darak also has a page on Bayut Egypt with 223 adverts (28 December 2026). It was not
+read: the site asks a visitor to prove they are a person, and that is not something
+to get around. Bayut can send the office its own adverts as a file; that file can be
+compared with ours.
 
 ### The 700,000-a-month flat, worked through
 
@@ -806,7 +819,11 @@ text. `tools/read-facts.js` reads them and writes `assets/js/facts.js`.
 - A reading that is wrong is corrected in `tools/facts-by-hand.json`.
 
 `node tests/ask-check.js` tries the search box on sentences worded the way
-people write them. `node tests/menu-check.js` walks a real mouse through the two
+people write them. `node tests/mouse-check.js visitor|phone|agent|owner`
+brings the mouse to one of each kind of button on every page (nothing may run away,
+lie under something, or shut on the way into it), and `node tests/drag-check.js` carries
+the price sliders, pulls photos with a mouse and a finger, turns the wheel over a
+number and writes prices slowly. `node tests/menu-check.js` walks a real mouse through the two
 menus at the top and follows every choice in them: each must have units.
 
 ## 4h. One page for each thing people search for

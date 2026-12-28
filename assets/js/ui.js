@@ -128,7 +128,8 @@ const DARAK = (function () {
   }
 
   function liveSince() {
-    return (window.DARAK_DATA && window.DARAK_DATA.built_at) || '2026-12-15T12:00:00Z';
+    const d = window.DARAK_DATA || {};
+    return d.live_since || d.built_at || '2026-12-15T12:00:00Z';
   }
 
   function takeLive(x) {
@@ -690,8 +691,8 @@ const DARAK = (function () {
 
     return '<div class="pcard__media' + (many ? ' is-gal' : '') + '"' +
         (many ? ' data-gal data-code="' + p.code + '" data-i="0" data-n="' + shots + '"' : '') + '>' +
-        '<a class="pcard__shot" href="' + url + '" aria-label="' + esc(title) + '">' +
-          '<img src="' + photoUrl(p, 0) + '" alt="' + esc(title) + '" ' +
+        '<a class="pcard__shot" draggable="false" href="' + url + '" aria-label="' + esc(title) + '">' +
+          '<img draggable="false" src="' + photoUrl(p, 0) + '" alt="' + esc(title) + '" ' +
                'loading="lazy" decoding="async" width="668" height="452" ' +
                'onerror="this.onerror=null;this.src=\'' + PLACEHOLDER + '\'">' +
         '</a>' +
@@ -1860,7 +1861,32 @@ const DARAK = (function () {
     }, { passive: true });
   })();
 
+  /* Somebody writes a price and turns the wheel to read on. The browser takes
+     the wheel for the number: 7,123,457 quietly became 7,100,000. The wheel is
+     for the page, so the box lets go first. */
+  document.addEventListener('wheel', function (e) {
+    const a = document.activeElement;
+    if (a && a.type === 'number' && a === e.target) a.blur();
+  }, { passive: true, capture: true });
+
+  /** Pulled sideways with a finger or a mouse: turn(1) is the next one. The
+      press that ends a pull is not a press on the thing. */
+  function swipe(el, turn) {
+    let x = null, y = 0;
+    el.addEventListener('pointerdown', e => { x = e.button ? null : e.clientX; y = e.clientY; }, { passive: true });
+    el.addEventListener('pointerup', e => {
+      if (x === null) return;
+      const dx = e.clientX - x, dy = e.clientY - y; x = null;
+      if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy)) return;
+      const kill = ev => { ev.preventDefault(); ev.stopImmediatePropagation(); };
+      el.addEventListener('click', kill, { capture: true, once: true });
+      setTimeout(() => el.removeEventListener('click', kill, { capture: true }), 60);
+      turn(dx < 0 ? 1 : -1);
+    }, { passive: true });
+  }
+
   return {
+    swipe,
     cfg: CFG, data: DATA, icon, hydrateIcons, lk, label, typeLabel, locationLine,
     propertyUrl, teamUnitUrl, isListed, liveReady, telLink, waLink, waAboutProperty, priceMarkup, restText, floorText, partOnly, oddPrice, purposeBadgeClass,
     card, esc, plain, prose, matches, search, effectivePrice, priceOf, priceAxis, countBy,

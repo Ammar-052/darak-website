@@ -356,10 +356,10 @@
     if (!box) return;
     box.innerHTML = DARAK.cfg().stats.map(s => {
       /* A value of 'auto_listings' is filled from the catalogue rather than
-         from config, so the number on the homepage is the number of units
-         actually published -- today and after every import. */
+         from config: the units on offer today, the same number as at the
+         top of the page. */
       const value = s.value === 'auto_listings'
-        ? I18N.num((DARAK.data().properties || []).length)
+        ? I18N.num(live().length)
         : s.value;
       return '<div class="stat"><b>' + DARAK.esc(value) + '</b><span>' +
         DARAK.esc(I18N.lang === 'ar' ? s.label_ar : s.label_en) + '</span></div>';

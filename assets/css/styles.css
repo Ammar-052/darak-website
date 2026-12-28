@@ -1001,6 +1001,7 @@ input[type="range"] { width: 100%; accent-color: var(--brand-600); }
   margin-top: 2.2rem; padding-top: 1.2rem; border-top: 1px solid rgba(255,255,255,.12);
   display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
   font-size: .82rem; color: rgba(255,255,255,.55);
+  padding-block-end: 64px;              /* the WhatsApp button floats here and must not lie on the last links */
 }
 /* The office's own link. Deliberately quiet: staff know it is there, a
    visitor has no reason to notice it. */
@@ -1242,7 +1243,9 @@ input[type="range"] { width: 100%; accent-color: var(--brand-600); }
 .gallery__thumbs button[aria-pressed="true"] { border-color: var(--brand-600); }
 .gallery__thumbs img { width: 100%; height: 100%; object-fit: cover; }
 .gallery { background: var(--brand-800); }
-.gallery__main { cursor: zoom-in; }
+.gallery__main { cursor: zoom-in; touch-action: pan-y; user-select: none; }
+.lightbox__fig { touch-action: pan-y pinch-zoom; user-select: none; }
+.pcard__media.is-gal { touch-action: pan-y; }        /* without it a phone keeps the sideways pull to itself and the photo never turns */
 .gallery__thumbs button[aria-pressed="true"] { border-color: var(--gold-500); }
 .gallery__zoom {
   position: absolute; inset-block-end: .7rem; inset-inline-end: .7rem;
@@ -1576,6 +1579,8 @@ input[type="range"] { width: 100%; accent-color: var(--brand-600); }
   appearance: none;
   pointer-events: none;        /* only the thumbs take the pointer */
 }
+.range__slider.is-high [data-s="min"] { z-index: 1; }     /* both at the far end: the lower knob is the one that can move */
+.range__slider input[type="range"]:active::-webkit-slider-thumb { cursor: grabbing; }
 .range__slider input[type="range"]::-webkit-slider-thumb {
   appearance: none;
   pointer-events: auto;
