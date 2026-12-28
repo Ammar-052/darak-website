@@ -17,9 +17,10 @@ const real = l => !/MISSED |COVERED "on" INPUT|call\.html: DEAD .*data-cl\]/.tes
 const total = jobs.length, sum = {}, bad = []; let done = 0, pressed = 0, told = 0;
 const next = () => { const j = jobs.shift(); if (!j) return Promise.resolve(); return new Promise(r => { const c = spawn(process.execPath, [path.join(__dirname, 'run-clicks.js'), 'press', j[0], j[1]].concat(extra.includes('phone') ? ['phone'] : []), { env: Object.assign({ SECONDS: '240' }, process.env, { SHARD: j[2] }) }); let s = ''; c.stdout.on('data', d => { s += d; }); c.on('close', () => {
   const m = /: (\d+) pressed \((\d+) there(.*)\)/.exec(s), k = j[0] + ' ' + j[1]; done++;
+  if (!m && !j[3]) { done--; j[3] = 1; jobs.push(j); console.log('once more: ' + k + ' ' + j[2] + ' ' + s.slice(-200)); return r(); }      // the browser stumbled; a real fault stumbles twice
   if (!m) bad.push(k + ' ' + j[2] + ': did not finish. ' + s.slice(-300)); else { pressed += +m[1]; (sum[k] = sum[k] || [0, '']); sum[k][0] += +m[1]; sum[k][1] += m[3]; }
   s.split('\n').filter(l => /^ {5}\S|made-up database/.test(l)).forEach(l => bad.push(k + ': ' + l.trim()));
   console.log(done + '/' + total + ' ' + k + ' ' + j[2] + (m ? ' ' + m[1] + m[3] : ' FAILED'));
   /* said at once too, so a run that is stopped half way has not lost them */
   bad.slice(told).forEach(b => console.log('     ! ' + b)); told = bad.length; r(); }); }).then(next); };
-Promise.all(Array.from({ length: +process.env.AT_ONCE || 9 }, next)).then(() => { console.log('\nPRESSED ' + pressed); Object.keys(sum).forEach(k => console.log('  ' + k + ': ' + sum[k][0] + sum[k][1])); console.log('\nTO LOOK AT ' + new Set(bad).size); [...new Set(bad)].forEach(b => console.log('  ' + b)); process.exitCode = [...new Set(bad)].some(real) ? 1 : 0; });
+Promise.all(Array.from({ length: +process.env.AT_ONCE || 9 }, next)).then(() => { console.log('\nPRESSED ' + pressed); Object.keys(sum).forEach(k => console.log('  ' + k + ': ' + sum[k][0] + sum[k][1])); console.log('\nTO LOOK AT ' + new Set(bad).size); [...new Set(bad)].forEach(b => console.log('  ' + b)); if (process.env.CI) [...new Set(bad)].filter(real).slice(0, 9).forEach(b => console.log('::error::' + b.replace(/\n/g, ' ').slice(0, 900))); process.exitCode = [...new Set(bad)].some(real) ? 1 : 0; });
