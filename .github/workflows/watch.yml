@@ -5,7 +5,8 @@
 #                 every unit, photos at random, and the database. Reads only.
 # every change    the same code is run on a made-up database before anybody has
 #                 to find out the hard way: the page checks, the unit filter, the
-#                 search box on sentences people really write, and
+#                 search box on sentences people really write, the menus at the
+#                 top with a mouse that moves, and
 #                 every function that is called really exists.
 # every Friday    a robot presses the buttons of every page, as a customer, as
 #                 somebody from the team and as the owner, on the made-up database.
@@ -46,7 +47,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        check: ['names-check.js', 'ask-check.js', 'run-checks.js site', 'run-checks.js filter']
+        check: ['names-check.js', 'ask-check.js', 'menu-check.js', 'run-checks.js site', 'run-checks.js filter']
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

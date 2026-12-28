@@ -66,7 +66,7 @@ window.DARAK_FILTER_CHECK = (function () {
 
     if (set(f.group)   && g !== f.group) return false;
     if (set(f.purpose) && u.purpose !== f.purpose) return false;
-    if (set(f.city)    && u.city !== f.city) return false;
+    if (set(f.city)    && u.city !== f.city && !(f.city === 'privado' && u.phase === 'PRIVADO')) return false;
 
     const zones = list(f.zones);
     if (zones.length && zones.indexOf(u.phase) < 0) return false;

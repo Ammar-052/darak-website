@@ -1210,7 +1210,9 @@ const DARAK = (function () {
     const grp = lk.purpose(p.purpose) && lk.purpose(p.purpose).group;
     if (given(f.group)   && grp !== f.group)          return false;
     if (given(f.purpose) && p.purpose !== f.purpose)  return false;
-    if (given(f.city)    && p.city !== f.city)        return false;
+    /* Privado is a group of Madinaty in the records and a place of its own in
+       everybody's mouth. Asked for as a place, it is that group. */
+    if (given(f.city) && p.city !== f.city && !(f.city === 'privado' && p.phase === 'PRIVADO')) return false;
 
     // Zones (the Madinaty map) and types are multi-select: OR inside the set.
     const zones = asList(f.zones !== undefined ? f.zones : f.phase);
@@ -1507,27 +1509,43 @@ const DARAK = (function () {
 
   /* ======================= HEADER / CHROME ============================= */
   function initChrome() {
-    // --- mega dropdowns (hover on desktop, click anywhere else)
-    document.querySelectorAll('.has-mega').forEach(item => {
+    /* --- the two menus at the top. A press opens one and it stays, wherever
+       the mouse goes, until something is chosen, the same button is pressed
+       again, or the page outside it is. They used to open and shut as the
+       mouse passed: the way down from the button to the list crosses a gap,
+       and the list was gone before anybody reached it. */
+    const megas = [...document.querySelectorAll('.has-mega')];
+    const setMega = (item, on) => {
+      item.setAttribute('data-open', String(on));
+      const t = item.querySelector('.navlink');
+      if (t) t.setAttribute('aria-expanded', String(on));
+    };
+    const shutMegas = but => megas.forEach(i => { if (i !== but) setMega(i, false); });
+    megas.forEach(item => {
       const trigger = item.querySelector('.navlink');
-      const open = v => item.setAttribute('data-open', v ? 'true' : 'false');
-      /* A mouse has already opened it by getting there, so a press must not
-         shut it. A finger or the keyboard opens and closes with the press. */
-      item.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') open(true); });
-      item.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') open(false); });
       if (trigger) {
         trigger.addEventListener('click', e => {
           e.preventDefault();
-          open(e.pointerType === 'mouse' || item.getAttribute('data-open') !== 'true');
+          shutMegas(item);
+          setMega(item, item.getAttribute('data-open') !== 'true');
         });
       }
+      item.addEventListener('click', e => { if (e.target.closest('.mega a')) setMega(item, false); });
+      /* Tab has walked out of it. A press on an empty spot inside also takes
+         the focus away, but gives it to nothing: that is not leaving. */
       item.addEventListener('focusout', e => {
-        if (!item.contains(e.relatedTarget)) open(false);
+        if (e.relatedTarget && !item.contains(e.relatedTarget)) setMega(item, false);
       });
     });
+    document.addEventListener('pointerdown', e => {
+      if (!e.target.closest || !e.target.closest('.has-mega')) shutMegas();
+    });
+    window.addEventListener('pageshow', () => shutMegas());       // back to a page left with it open
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape') {
-        document.querySelectorAll('.has-mega[data-open="true"]').forEach(i => i.setAttribute('data-open', 'false'));
+        const was = megas.find(i => i.getAttribute('data-open') === 'true');
+        shutMegas();
+        if (was && was.contains(document.activeElement)) was.querySelector('.navlink').focus();
         closeDrawer();
       }
     });
@@ -1561,9 +1579,12 @@ const DARAK = (function () {
     // --- mark the current page in the nav
     const here = location.pathname.split('/').pop() || 'index.html';
     document.querySelectorAll('.nav a[href], .drawer nav a[href]').forEach(a => {
-      const href = a.getAttribute('href').split('?')[0];
-      if (href === here) a.setAttribute('aria-current', 'page');
+      /* Only a link to the page itself. "Flats" and "Villas" are the search page
+         with a choice made: marking them all painted the whole menu as chosen. */
+      if (a.getAttribute('href') === here && !a.closest('.mega')) a.setAttribute('aria-current', 'page');
     });
+    if (here === 'properties.html' && megas[0]) megas[0].querySelector('.navlink').classList.add('is-here');
+    document.addEventListener('darak:units', trimMenus);
 
     fillChrome();
     document.addEventListener('darak:lang', fillChrome);
@@ -1671,6 +1692,17 @@ const DARAK = (function () {
     renderNavMenus();
   }
 
+  /* A choice in a menu that has no unit behind it today is not offered; it
+     comes back by itself the day a unit is added. */
+  function trimMenus() {
+    const units = DATA().properties;
+    document.querySelectorAll('.mega a[href^="properties.html?"], .drawer nav a[href^="properties.html?"]').forEach(a => {
+      const q = new URLSearchParams(a.getAttribute('href').split('?')[1]), f = {};
+      q.forEach((v, k) => { if (k === 'phase') f.zones = [v]; else if (k !== 'lang') f[k] = k === 'type' || k === 'words' ? [v] : v; });
+      a.hidden = !units.some(p => matches(p, f));
+    });
+  }
+
   /* Data-driven nav blocks: the Madinaty mega-menu and the drawer area list.
      Present on every page, so they live here rather than in a page script. */
   function renderNavMenus() {
@@ -1679,8 +1711,9 @@ const DARAK = (function () {
     const mega = document.querySelector('[data-madinaty-menu]');
     if (mega) {
       const groups      = D.phases.filter(p => p.city === 'madinaty');
-      const residential = groups.filter(g => /^B/.test(g.id) || g.id === 'VG');
-      const commercial  = groups.filter(g => !/^B/.test(g.id) && g.id !== 'VG');
+      const HOMES = g => /^B/.test(g.id) || g.id === 'VG' || g.id === 'PRIVADO';
+      const residential = groups.filter(HOMES);
+      const commercial  = groups.filter(g => !HOMES(g));
       const link = g => '<a href="properties.html?city=madinaty&phase=' + g.id + '">' + esc(I18N.pick(g)) + '</a>';
       const half = Math.ceil(residential.length / 2);
       const ar = I18N.lang === 'ar';
@@ -1703,6 +1736,7 @@ const DARAK = (function () {
         D.phases.filter(p => p.city === 'madinaty' && /^B/.test(p.id))
           .map(p => '<a href="properties.html?city=madinaty&phase=' + p.id + '">' + esc(I18N.pick(p)) + '</a>').join('');
     }
+    trimMenus();
   }
 
   /* Render any <i data-icon="pin"></i> placeholders in static HTML. */

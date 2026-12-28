@@ -76,6 +76,9 @@ async function open(o) {
   const h = {
     said, asked, unknown, js, calm, sleep, BASE,
     async go(p) { const same = await js('location.href.split("#")[0]').catch(() => ''), to = BASE + '/' + p; if (same === to.split('#')[0]) await send('Page.navigate', { url: 'about:blank' }).then(() => sleep(80)); const w = new Promise(r => { loaded = r; }); pending = 0; await send('Page.navigate', { url: to }); await Promise.race([w, sleep(15000)]); await calm(150); },
+    // the mouse going somewhere without pressing, a little at a time as a hand does
+    async move(from, to, steps) { const n = steps || 14; for (let k = 0; k <= n; k++) { await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: from.x + (to.x - from.x) * k / n, y: from.y + (to.y - from.y) * k / n }); await sleep(25); } },
+    async press(p) { for (const type of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x: p.x, y: p.y, button: 'left', clickCount: 1 }); await calm(60); },
     async click(q, i) { const p = await spot(q, i); await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: p.x, y: p.y }); await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: p.x, y: p.y, button: 'left', clickCount: 1 }); await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: p.x, y: p.y, button: 'left', clickCount: 1 }); await sleep(120); await calm(80); },
     async type(q, text, i) { await h.click(q, i); await js('const a=document.activeElement; if(a&&a.select) a.select(); return 1'); if (String(text) === '') { for (const type of ['keyDown', 'keyUp']) await send('Input.dispatchKeyEvent', { type, key: 'Delete', code: 'Delete', windowsVirtualKeyCode: 46 }); } else await send('Input.insertText', { text: String(text) }); await sleep(40); },
     // a list drawn by Windows itself cannot be photographed or clicked from here

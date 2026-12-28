@@ -806,7 +806,8 @@ text. `tools/read-facts.js` reads them and writes `assets/js/facts.js`.
 - A reading that is wrong is corrected in `tools/facts-by-hand.json`.
 
 `node tests/ask-check.js` tries the search box on sentences worded the way
-people write them.
+people write them. `node tests/menu-check.js` walks a real mouse through the two
+menus at the top and follows every choice in them: each must have units.
 
 ## 4h. One page for each thing people search for
 
