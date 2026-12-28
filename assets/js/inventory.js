@@ -68,6 +68,8 @@
     propertyfinder: ['محتاجة صاحب حساب دارك عندهم يطلب منهم مفتاح الربط.', 'Needs the owner of Darak\u2019s account there to ask them for the connection key.'],
     bayut: ['محتاجة حساب دارك عندهم يطلب ملف الإعلانات.', 'Needs Darak\u2019s account there to ask for the listings feed.']
   };
+  /* Read from the advert's words, offered for the empty boxes */
+  const AD_FACTS = ['phase', 'cluster', 'floor', 'garden', 'finishing', 'model', 'booked'];
   const MISSING = {
     purpose: ['الغرض (بيع / إيجار)', 'Purpose'], type: ['النوع', 'Type'], city: ['المدينة', 'City'],
     area: ['المساحة', 'Area'], price: ['السعر', 'Price'], title: ['العنوان', 'Title'], photos: ['الصور', 'Photos']
@@ -78,6 +80,7 @@
     beds: ['الغرف', 'bedrooms'], baths: ['الحمامات', 'bathrooms'], floor: ['الدور', 'floor'],
     finishing: ['التشطيب', 'finishing'], view: ['الفيو', 'view'], aspect: ['الاتجاه', 'aspect'],
     furnished: ['الفرش', 'furnishing'], availability: ['الاستلام', 'handover'], price: ['السعر', 'price'],
+    garden: ['الحديقة الخاصة', 'own garden'], model: ['النموذج', 'model'], cluster: ['رقم المجموعة', 'group number'], booked: ['سنة الحجز', 'year booked'],
     rent: ['الإيجار', 'rent'], installment: ['التقسيط', 'instalments'], ask: ['السعر عند الطلب', 'price on request'],
     tier: ['الترقية', 'upgrade'], tier_until: ['آخر يوم للترقية', 'upgrade ends'],
     offer_ar: ['العرض', 'offer'], offer_en: ['العرض بالإنجليزي', 'offer (English)'],
@@ -625,6 +628,27 @@
         '<button type="button" class="ibtn" data-clash="' + c.k + '" data-says="' + esc(c.says) + '">' + esc(T('خليها ', 'Make it ') + nm(c.says)) + '</button></div>';
     }).join('');
 
+    /* What the advert says that the record does not (facts.js): the floor and the
+       finishing sit in the text, and the boxes a customer filters by are empty. */
+    const F = !isNew && ed && window.DARAK_FACTS && DARAK_FACTS[u.code] || {};
+    const LIST = { floor: 'floors', finishing: 'finishings', phase: 'phases' };
+    const say1 = k => (FIELD[k] ? pick(FIELD, k) : k) + ': ' + (LIST[k] ? DARAK.label(D()[LIST[k]], String(F[k])) : k === 'garden' ? (F[k] > 1 ? num(F[k]) + T(' م²', ' m²') : T('أيوه', 'yes')) : k === 'booked' && F[k] < 2 ? T('قديم', 'old') : F[k]);
+    const fresh = AD_FACTS.filter(k => F[k] !== undefined && (d[k] === undefined || d[k] === null || d[k] === ''));
+    const factBox = fresh.length ? '<div class="inv-missbox inv-facts">' + icon('sparkle') + '<span>' + esc(T('الإعلان نفسه كاتب الحاجات دي، وخاناتها فاضية: ', 'The advert itself says these, and their boxes are empty: ')) + '<b>' + esc(fresh.map(say1).join('، ')) + '</b></span>' +
+      '<button type="button" class="ibtn" data-facts="' + fresh.join(',') + '">' + esc(T('حطّهم في الخانات', 'Put them in the boxes')) + '</button></div>' : '';
+
+    /* Recorded as cash, and its own text says instalments are left: the commonest
+       mistake in the inventory, and the one customers complain about most. */
+    const y = F.pay, m1 = v => num(v) + T(' ج.م', ' EGP');
+    const payBox = !(y && d.purpose === 'sale_cash' && Number(d.price) === y.at) ? '' : '<div class="inv-missbox inv-clash">' + icon('flag') + '<span>' +
+      esc(T('مسجّلة كاش بـ ', 'Recorded as cash at ')) + '<b>' + esc(m1(y.at)) + '</b>' +
+      esc(y.is === 'now' ? T('، والإعلان بيقول إن ده المطلوب دلوقتي بس، وعليها أقساط بعده. العميل بيفتكر إن ده السعر كله.', ', and the advert says that is only what is needed now, with instalments after it. A customer takes it for the whole price.')
+        : y.is === 'ask' ? T('، والإعلان بيقول إن عليها أقساط. اسأل المالك: السعر ده شامل الباقي ولا لأ؟', ', and the advert says instalments are left. Ask the owner: does this price include them?')
+        : T('، والإعلان بيقول إن ده الإجمالي وفيه أقساط باقية.', ', and the advert says that is the total, with instalments left.')) + '</span>' +
+      (y.is === 'now' ? '<button type="button" class="ibtn" data-pay="now">' + esc(T('خليها تقسيط', 'Make it instalments')) + '</button>'
+        : y.is === 'ask' ? '<button type="button" class="ibtn" data-pay="total">' + esc(T('شامل الباقي', 'It includes them')) + '</button><button type="button" class="ibtn" data-pay="now">' + esc(T('ده المطلوب دلوقتي بس', 'It is only what is needed now')) + '</button>'
+        : '<button type="button" class="ibtn" data-pay="total">' + esc(T('خليها تقسيط', 'Make it instalments')) + '</button>') + '</div>';
+
     const sectUnit =
       '<section class="invf__sec"><h3 class="logf__h">' + esc(T('الوحدة', 'The unit')) + '</h3>' +
       '<div class="logf__grid logf__grid--4">' +
@@ -636,11 +660,15 @@
         row(T('الغرف', 'Bedrooms'), inp('beds', d.beds, { num: true, dis: dis })) +
         row(T('الحمامات', 'Bathrooms'), inp('baths', d.baths, { num: true, dis: dis })) +
         row(T('الدور', 'Floor'), sel('floor', D().floors, d.floor, '\u2014', dis)) +
-      '</div>' + more('unit', [d.finishing, d.view, d.aspect, d.furnished, d.land_area, d.sub, d.availability, d.ref],
+      '</div>' + more('unit', [d.finishing, d.view, d.aspect, d.furnished, d.garden, d.model, d.cluster, d.booked, d.land_area, d.sub, d.availability, d.ref],
         row(T('التشطيب', 'Finishing'), sel('finishing', D().finishings, d.finishing, '\u2014', dis)) +
         row(T('الفيو', 'View'), sel('view', D().views, d.view, '\u2014', dis)) +
         row(T('الاتجاه', 'Aspect'), sel('aspect', D().aspects, d.aspect, '\u2014', dis)) +
         row(T('الفرش', 'Furnishing'), sel('furnished', D().furnishings, d.furnished, '\u2014', dis)) +
+        row(T('حديقة خاصة م²', 'Own garden m²'), inp('garden', d.garden, { num: true, ph: T('مش عارف المساحة؟ اكتب 1', 'size unknown? write 1'), dis: dis })) +
+        row(T('النموذج', 'Model'), inp('model', d.model, { ph: '200', ltr: true, dis: dis })) +
+        row(T('رقم المجموعة', 'Group number'), inp('cluster', d.cluster, { num: true, ph: '87', dis: dis })) +
+        row(T('سنة الحجز', 'Year booked'), inp('booked', Number(d.booked) > 1 ? d.booked : '', { num: true, ph: '2019', dis: dis })) +
         row(T('مساحة الأرض م²', 'Land m²'), inp('land_area', d.land_area, { num: true, dis: dis })) +
         row(T('جزء المجموعة', 'Sub-area'), inp('sub', d.sub, { ph: 'VG3', ltr: true, dis: dis })) +
         row(T('الاستلام', 'Handover'), '<select class="input input--sm" name="availability"' + (dis ? ' disabled' : '') + '>' +
@@ -652,9 +680,12 @@
       '<section class="invf__sec"><h3 class="logf__h">' + esc(T('السعر', 'Price')) + '</h3>' +
       '<div class="logf__grid logf__grid--4">' +
         row(T('السعر كاش (ج.م)', 'Cash price (EGP)'), inp('price', money(d.price), { num: true, dis: dis }), 'inv-p inv-p--sale_cash') +
-        row(T('إجمالي التقسيط', 'Instalment total'), inp('i_total', money(inst.total), { num: true, dis: dis }), 'inv-p inv-p--sale_installment') +
-        row(T('المقدّم', 'Down payment'), inp('i_down', money(inst.down), { num: true, dis: dis }), 'inv-p inv-p--sale_installment') +
+        row(T('السعر كله (الإجمالي)', 'Whole price (total)'), inp('i_total', money(inst.total), { num: true, dis: dis }), 'inv-p inv-p--sale_installment') +
+        row(T('المطلوب دلوقتي', 'Needed now'), inp('i_down', money(inst.down), { num: true, dis: dis }), 'inv-p inv-p--sale_installment') +
+        row(T('الباقي أقساط', 'Left in instalments'), inp('i_left', money(inst.left), { num: true, dis: dis }), 'inv-p inv-p--sale_installment') +
         row(T('القسط الشهري', 'Monthly'), inp('i_monthly', money(inst.monthly), { num: true, dis: dis }), 'inv-p inv-p--sale_installment') +
+        row(T('القسط السنوي', 'Yearly'), inp('i_yearly', money(inst.yearly), { num: true, dis: dis }), 'inv-p inv-p--sale_installment') +
+        row(T('آخر قسط سنة كام', 'Last instalment, year'), inp('i_until', inst.until, { num: true, ph: '2034', dis: dis }), 'inv-p inv-p--sale_installment') +
         row(T('عدد السنين', 'Years'), inp('i_years', inst.years, { num: true, dis: dis }), 'inv-p inv-p--sale_installment') +
         row(T('الإيجار الشهري (ج.م)', 'Monthly rent (EGP)'), inp('rent', money(d.rent && d.rent.monthly), { num: true, dis: dis }), 'inv-p inv-p--rent') +
         '<label class="logf__row inv-check"><span class="logf__l">&nbsp;</span><span><input type="checkbox" name="ask"' + (d.ask ? ' checked' : '') + (dis ? ' disabled' : '') + '> ' +
@@ -725,7 +756,7 @@
 
     const sectHist = isNew ? '' : historyBlock(u);
 
-    body.innerHTML = head + notMine + missBox + clashBox + (isNew ? paste : '') + acts + (isNew ? '' : '<div id="inv-sp" class="inv-sp"></div><div id="inv-um" class="um"></div>') +
+    body.innerHTML = head + notMine + missBox + payBox + clashBox + factBox + (S.filled && !isNew ? '<p class="invp__ok">' + icon('check') + '<span>' + esc(S.filled) + '</span></p>' : '') + (isNew ? paste : '') + acts + (isNew ? '' : '<div id="inv-sp" class="inv-sp"></div><div id="inv-um" class="um"></div>') +
       '<form class="invf" novalidate>' + sectUnit + sectPrice + sectAd + sectPhotos + sectOwner + sectWho +
         (ed ? '<div class="invf__save"><button class="btn" type="submit" data-save>' + icon('check') + '<span>' +
           esc(isNew ? T('احفظ كمسودة', 'Save as draft') : T('احفظ التعديلات', 'Save changes')) + '</span></button>' +
@@ -881,6 +912,10 @@
       (ok ? '' : why === noOwn ? ' data-nomine aria-disabled="true"' : ' disabled title="' + esc(why) + '"') + '>' + esc(T(a, e)) + '</button>';
     const noPub = T('النشر لصاحب صلاحية النشر (المالك والمدير وقائد الفريق).', 'Publishing is for those with the publish switch.');
     const noOwn = T('دي مش وحدتك.', 'Not your unit.');
+    /* Only the end that fits: a unit for sale is sold, a unit to let is let.
+       Both side by side were one wrong press away from a wrong record. */
+    const how = DARAK.lk.purpose((u.data || {}).purpose), end = how && how.group === 'rent' ? 'rented' : 'sold';
+    const gone = end === 'rented' ? b('rented', 'اتأجرت', 'Rented', '', own, noOwn) : b('sold', 'اتباعت', 'Sold', '', own, noOwn);
     const out = [];
     switch (u.status) {
       case 'draft':
@@ -898,14 +933,13 @@
           out.push('<button type="button" class="btn btn--sm btn--gold" data-still>' + esc(T('كلّمت المالك: لسه متاحة', 'I asked the owner: still available')) + '</button>');
         }
         out.push(b('reserved', 'محجوزة', 'Reserved', '', own, noOwn));
-        out.push(b('sold', 'اتباعت', 'Sold', '', own, noOwn));
-        out.push(b('rented', 'اتأجرت', 'Rented', '', own, noOwn));
+        out.push(gone);
         out.push(b('withdrawn', 'اسحبها من الموقع', 'Withdraw from the site', '', own, noOwn));
         out.push(b('draft', 'رجّعها مسودة', 'Back to draft', '', own, noOwn));
         break;
       default:
         out.push(b('live', 'رجّعها معروضة', 'Back on the market', 'btn--gold', pub, noPub));
-        if (u.status !== 'sold') out.push(b('sold', 'اتباعت', 'Sold', '', own, noOwn));
+        if (u.status !== end) out.push(gone);
         out.push(b('draft', 'رجّعها مسودة', 'Back to draft', '', own, noOwn));
     }
     if (may('delete')) {
@@ -1035,9 +1069,11 @@
     const v = n => { const el = form.querySelector('[name="' + n + '"]'); return el ? String(el.value || '').trim() : ''; };
     const setOrDrop = (k, val) => { if (val === '' || val === null || val === undefined) delete d[k]; else d[k] = val; };
 
-    ['purpose', 'type', 'city', 'phase', 'floor', 'finishing', 'view', 'aspect', 'furnished', 'availability', 'tier', 'tier_until', 'ref', 'title_ar', 'title_en', 'offer_ar', 'sub']
+    ['purpose', 'type', 'city', 'phase', 'floor', 'finishing', 'view', 'aspect', 'furnished', 'availability', 'tier', 'tier_until', 'ref', 'title_ar', 'title_en', 'offer_ar', 'sub', 'model']
       .forEach(k => setOrDrop(k, v(k)));
-    ['area', 'beds', 'baths', 'land_area'].forEach(k => setOrDrop(k, toNum(v(k))));
+    ['area', 'beds', 'baths', 'land_area', 'garden', 'cluster'].forEach(k => setOrDrop(k, toNum(v(k))));
+    /* "an old booking" with no year is kept as 1, which the box shows as empty */
+    { const by = toNum(v('booked')); if (by || Number(d.booked) !== 1) setOrDrop('booked', by); }
     if (u.code === null && !d.added) d.added = DARAK.today();
     if (!d.tier) delete d.tier_until;
 
@@ -1047,7 +1083,7 @@
     if (d.purpose === 'sale_cash') setOrDrop('price', toNum(v('price')));
     else if (d.purpose === 'sale_installment') {
       const inst = {};
-      [['total', 'i_total'], ['down', 'i_down'], ['monthly', 'i_monthly'], ['years', 'i_years']].forEach(x => {
+      [['total', 'i_total'], ['down', 'i_down'], ['left', 'i_left'], ['monthly', 'i_monthly'], ['yearly', 'i_yearly'], ['until', 'i_until'], ['years', 'i_years']].forEach(x => {
         const n = toNum(v(x[1])); if (n) inst[x[0]] = n;
       });
       if (Object.keys(inst).length) d.installment = inst;
@@ -1244,6 +1280,24 @@
       if (pg) { const v = $('[data-paste]', layer).value.trim(); if (v.length < 8) { $('[data-paste]', layer).focus(); DARAK.toast(T('الزق الرسالة الأول.', 'Paste the message first.')); } else fillFrom(v); return; }
       const cb = t.closest('[data-clash]');
       if (cb) { keepFormThen(() => { S.open.data[cb.dataset.clash] = cb.dataset.clash === 'area' ? Number(cb.dataset.says) : cb.dataset.says; }); save(); return; }
+      const fb = t.closest('[data-facts]');
+      if (fb) {
+        const F = DARAK_FACTS[S.open.code] || {}, ks = fb.dataset.facts.split(',');
+        keepFormThen(() => { ks.forEach(k => { S.open.data[k] = F[k]; }); S.openMore = Object.assign({}, S.openMore, { unit: true });
+          S.filled = T('اتحطوا في الخانات. راجعهم، وبعدين احفظ التعديلات.', 'They are in the boxes. Check them, then save the changes.'); });
+        return;
+      }
+      const py = t.closest('[data-pay]');
+      if (py) {
+        const y = DARAK_FACTS[S.open.code].pay, now = py.dataset.pay === 'now';
+        keepFormThen(() => {
+          const d = S.open.data, i = now ? { total: y.total || (y.left ? y.at + y.left : null), down: y.at } : { total: y.at, down: y.now };
+          ['left', 'monthly', 'yearly', 'until', 'years'].forEach(k => { i[k] = y[k]; });
+          Object.keys(i).forEach(k => { if (!i[k]) delete i[k]; });
+          delete d.price; d.purpose = 'sale_installment'; d.installment = i;
+        });
+        save(); return;
+      }
       if (t.closest('[data-still]')) { delete S.open.data.check; S.dirty = true; save(); return; }
       if (t.closest('[data-delete]')) { del(); return; }
       if (t.closest('[data-ch-save]')) { saveChannels(); return; }

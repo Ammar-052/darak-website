@@ -784,6 +784,43 @@ single most valuable thing left to do.
 
 ---
 
+## 4g. What is read from the adverts' own words
+
+The boxes a buyer filters by were mostly empty: the floor, the finishing, a
+private garden, the model, the group's number. The adverts say them in their
+text. `tools/read-facts.js` reads them and writes `assets/js/facts.js`.
+
+    node tools/read-facts.js          write facts.js again
+    node tools/read-facts.js pay      list the units with instalments left
+    node tools/read-facts.js show 20  print 20 units with what was read
+
+- A box the team filled always wins. A value read from the text is marked
+  "من نص الإعلان" on the unit's page.
+- **Recorded as cash, and the text says instalments are left** (120 units on
+  28 December 2026): shown as "المطلوب الآن … والباقي أقساط", never as a cash
+  price, and left out of the average prices and the bargains. It holds only
+  while the recorded price is the one it was read against. The team's list is
+  in "جودة الإعلانات", and one press in the unit corrects the record.
+- **A price 40% or more under similar units of the same city** is shown as
+  "سعر يحتاج إلى تأكيد" and is never first in "cheapest first".
+- A reading that is wrong is corrected in `tools/facts-by-hand.json`.
+
+`node tests/ask-check.js` tries the search box on sentences worded the way
+people write them.
+
+## 4h. One page for each thing people search for
+
+`assets/js/landing.js` holds the list (flats for sale, for rent, furnished,
+villas, instalments, ground floor with a garden, and a page for each group).
+`node tools/build-pages.js` writes them with real numbers for search engines,
+adds them to `sitemap.xml`, and writes their links on the home, search and
+price pages. The browser draws the numbers again from the live inventory.
+A page whose search has fewer than 6 units is taken away.
+
+Do not edit `madinaty-*.html` or `noor-city.html` by hand: change
+`landing.js`, or `prices.html` for the header and footer, and run it again.
+`build-data.py` runs both tools by itself.
+
 ## 5. Where enquiries go
 
 **Start at § 5c.** Filling in the two `cloud:` values in `config.js` is what

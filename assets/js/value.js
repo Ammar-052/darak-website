@@ -39,11 +39,14 @@ window.DARAK_VALUE = (function () {
   /** Cash asking prices only. An instalment total is a different animal --
       it carries the premium for paying over time -- and mixing the two
       would quietly inflate every answer. */
-  function pool() {
+  function pool(phase) {
+    /* The group's own city, and Madinaty where no group was chosen: a metre by
+       the sea says nothing about a flat in B12. */
+    const z = (DARAK.data().phases || []).filter(function (x) { return x.id === phase; })[0], city = (z && z.city) || 'madinaty';
     const all = (DARAK.data() && DARAK.data().properties) || [];
     return all.filter(function (p) {
       const grp = DARAK.lk.purpose(p.purpose) && DARAK.lk.purpose(p.purpose).group;
-      return grp === 'sale' && p.price > 0 && p.area > 0 && !p.installment;
+      return grp === 'sale' && p.city === city && p.price > 0 && p.area > 0 && !p.installment && !p.ask && !DARAK.oddPrice(p);
     });
   }
 
@@ -59,7 +62,7 @@ window.DARAK_VALUE = (function () {
     const area = Number(want.area);
     if (!(area > 0)) return null;
 
-    let set = pool();
+    let set = pool(want.phase);
     const used = [];
 
     if (want.type) {

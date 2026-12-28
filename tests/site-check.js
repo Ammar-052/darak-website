@@ -32,6 +32,10 @@
     'about.html',
     'contact.html',
     'prices.html',
+    /* Three of the pages tools/build-pages.js writes: they share one frame. */
+    'madinaty-apartments-for-sale.html',
+    'madinaty-apartments-for-rent.html',
+    'madinaty-b12.html',
     'add-property.html',
     'owners.html',
     /* Empty for a visitor who has saved nothing, which is the state it is

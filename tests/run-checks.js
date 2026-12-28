@@ -17,7 +17,7 @@ const EDGE = ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C
   await new Promise(r => setTimeout(r, 2500));
   let out = '';
   if (which === 'site') { await js("document.getElementById('go').click()"); for (let i = 0; i < 220 && !(await js('!!window.__CHECK__')); i++) await new Promise(r => setTimeout(r, 500)); out = await js("JSON.stringify(window.__CHECK__)+'\\n'+[...document.querySelectorAll('.chk--bad')].map(e=>e.innerText.replace(/\\s+/g,' ')).join('\\n')"); }
-  else for (let i = 0; i < 300; i++) { await new Promise(r => setTimeout(r, 500)); out = await js("(document.getElementById('verdict-text')||{}).textContent") || ''; if (out && !/Running/.test(out)) break; }
+  else for (let i = 0; i < 300; i++) { await new Promise(r => setTimeout(r, 500)); out = await js("(document.getElementById('verdict-text')||{}).textContent") || ''; if (out && !/Running/.test(out)) { out += '\n' + (await js("[...document.querySelectorAll('.chk--bad')].slice(0,40).map(e=>e.innerText.replace(/\\s+/g,' ')).join('\\n')") || ''); break; } }
   /* Something to say after the first line, or a verdict that is not a pass: that is a failure, and whoever runs this must hear it. */
   const wrong = !out || (which === 'site' ? out.trim().split('\n').length > 1 || !/^\{/.test(out) : /fail|wrong|broke|mismatch|✗/i.test(out.replace(/\b0 (fail\w*|wrong|broken|mismatch\w*)/gi, '')));
   console.log(out || 'no answer in time'); await require('./shut.js')(ws, b, db, dir); process.exit(wrong ? 1 : 0);

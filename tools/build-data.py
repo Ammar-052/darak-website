@@ -947,6 +947,15 @@ def write_sitemap(props):
     print("wrote %s  (%d urls: %d pages + %d units)"
           % (os.path.relpath(OUT_MAP, HERE), len(pages) + len(props),
              len(pages), len(props)))
+    # What is read from the adverts' own words, then the pages for each search
+    # ("شقق للبيع في مدينتي", "شقق B12"), which add themselves to the sitemap.
+    import subprocess
+    for tool in ("read-facts.js", "build-pages.js"):
+        try:
+            r = subprocess.run(["node", os.path.join(HERE, "tools", tool)], capture_output=True, text=True, encoding="utf-8", cwd=HERE)
+            print((r.stdout.strip().split("\n") or [""])[0] if r.returncode == 0 else "!! %s failed: %s" % (tool, r.stderr[-300:]))
+        except OSError:
+            print("!! Node.js is not here: run  node tools/%s  by hand" % tool)
 
 
 def jsval(v):
@@ -1075,17 +1084,18 @@ def write_js(props):
             ('semi', 'نصف تشطيب', 'Semi-finished'),
             ('company', 'تشطيب الشركة', 'Developer finish'),
             ('standard', 'تشطيب عادي', 'Standard'),
+            ('special', 'تشطيب خاص', 'Custom finish'),
             ('super_lux', 'سوبر لوكس', 'Super lux'),
             ('ultra', 'ألترا سوبر لوكس', 'Ultra super lux'),
             ('smart', 'سمارت هوم متكامل', 'Full smart home')]):
         A("    { id: %-13s ar: %-22s en: %s }%s" % (
-            jsval(a) + ',', jsval(ar) + ',', jsval(en), ',' if i < 6 else ''))
+            jsval(a) + ',', jsval(ar) + ',', jsval(en), ',' if i < 7 else ''))
     A("  ],")
     A("")
     A("  floors: [")
     fl = [('0', 'أرضي', 'Ground'), ('1', 'الأول', '1st'), ('2', 'الثاني', '2nd'),
           ('3', 'الثالث', '3rd'), ('4', 'الرابع', '4th'), ('5', 'الخامس', '5th'),
-          ('6', 'السادس', '6th'), ('7', 'السابع', '7th')]
+          ('6', 'السادس', '6th'), ('7', 'السابع', '7th'), ('typ', 'متكرر', 'Typical floor')]
     for i, (a, ar, en) in enumerate(fl):
         A("    { id: %-5s ar: %-12s en: %s }%s" % (
             jsval(a) + ',', jsval(ar) + ',', jsval(en), ',' if i < len(fl) - 1 else ''))

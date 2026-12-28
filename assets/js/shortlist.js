@@ -150,11 +150,16 @@ window.DARAK_SHORTLIST = (function () {
     };
     return [
       { key: 'price',  label: I18N.t('price'),
-        get: function (p) { return DARAK.priceOf(p); },
-        show: function (v) { return v === null ? I18N.t('price_on_request') : I18N.money(v); },
+        /* "Needed now" is not a price to beat another price with. */
+        get: function (p) { return DARAK.partOnly(p) ? null : DARAK.priceOf(p); },
+        show: function (v, p) { return v === null ? (p && DARAK.partOnly(p) ? '—' : I18N.t('price_on_request')) : I18N.money(v) + (p && /^rent/.test(p.purpose) ? ' ' + I18N.t('per_month') : ''); },
+        best: -1 },
+      { key: 'now',    label: I18N.t('need_now'),
+        get: function (p) { return (p.installment && p.installment.down) || (p.price && p.purpose === 'sale_cash' ? p.price : null); },
+        show: function (v) { return v === null ? '—' : I18N.money(v); },
         best: -1 },
       { key: 'perm',   label: I18N.t('price_per_m'),
-        get: function (p) { const v = DARAK.priceOf(p); return (v && p.area) ? Math.round(v / p.area) : null; },
+        get: function (p) { const v = DARAK.partOnly(p) || (p.installment && p.installment.is === 'ask') ? null : DARAK.priceOf(p); return (v && p.area) ? Math.round(v / p.area) : null; },
         show: function (v) { return v === null ? '—' : I18N.money(v); },
         best: -1 },
       { key: 'area',   label: I18N.t('the_area'),
@@ -172,6 +177,10 @@ window.DARAK_SHORTLIST = (function () {
       { key: 'floor',  label: I18N.t('floor'),
         get: function (p) { return (p.floor === undefined || p.floor === null || p.floor === '') ? null : String(p.floor); },
         show: function (v) { return v === null ? '—' : (DARAK.label(D.floors, v) || v); },
+        best: 0 },
+      { key: 'garden', label: I18N.lang === 'ar' ? 'حديقة خاصة' : 'Garden of its own',
+        get: function (p) { return p.garden ? Number(p.garden) : null; },
+        show: function (v) { return v === null ? '—' : v > 1 ? I18N.num(v) + ' ' + I18N.t('area') : (I18N.lang === 'ar' ? 'نعم' : 'Yes'); },
         best: 0 },
       { key: 'fin',    label: I18N.t('finishing'),
         get: function (p) { return p.finishing || null; },
@@ -208,7 +217,7 @@ window.DARAK_SHORTLIST = (function () {
 
   function compareTable(items) {
     if (items.length < 2) return '';
-    const rows = ROWS();
+    const rows = ROWS(), MONEY = ['price', 'perm', 'now'], rents = items.filter(function (p) { return /^rent/.test(p.purpose); }).length, mixed = rents > 0 && rents < items.length;
     let head = '<tr><th scope="col">' + I18N.t('compare_field') + '</th>';
     items.forEach(function (p) {
       head += '<th scope="col"><a href="' + DARAK.propertyUrl(p.code) + '">' +
@@ -223,7 +232,8 @@ window.DARAK_SHORTLIST = (function () {
       /* Mark a winner only where every unit answered and they are not all
          the same -- a tie is not a win, and a blank is not a loss. */
       let win = -1;
-      if (r.best !== 0) {
+      /* A month's rent is not a lower price than a flat for sale. */
+      if (r.best !== 0 && !(mixed && MONEY.indexOf(r.key) > -1)) {
         const nums = vals.filter(function (v) { return typeof v === 'number' && isFinite(v); });
         if (nums.length === vals.length && nums.length > 1) {
           const target = r.best > 0 ? Math.max.apply(null, nums) : Math.min.apply(null, nums);
@@ -232,7 +242,7 @@ window.DARAK_SHORTLIST = (function () {
       }
       body += '<tr><th scope="row">' + DARAK.esc(r.label) + '</th>';
       vals.forEach(function (v, i) {
-        body += '<td' + (i === win ? ' class="is-best"' : '') + '>' + DARAK.esc(r.show(v)) +
+        body += '<td' + (i === win ? ' class="is-best"' : '') + '>' + DARAK.esc(r.show(v, items[i])) +
           (i === win ? '<span class="cmp__flag">' + I18N.t('compare_best') + '</span>' : '') + '</td>';
       });
       body += '</tr>';

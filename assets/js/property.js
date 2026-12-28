@@ -143,6 +143,7 @@
     if (p.land_area) cells.push(cell('home', I18N.num(p.land_area), I18N.t('land_area')));
     if (p.floor !== undefined && p.floor !== null && p.floor !== '')
       cells.push(cell('stairs', DARAK.label(DARAK.data().floors, String(p.floor)), I18N.t('floor')));
+    if (Number(p.garden) > 1) cells.push(cell('tree', I18N.num(p.garden), I18N.lang === 'ar' ? 'م² حديقة خاصة' : 'm² own garden'));
     if (p.finishing)
       cells.push(cell('sparkle', DARAK.label(DARAK.data().finishings, p.finishing), I18N.t('finishing')));
     return '<div class="specbar">' + cells.join('') + '</div>';
@@ -189,76 +190,128 @@
         ctx + others + here +
       '</svg>' +
       '<p class="u-small u-muted umap__cap">' + esc(I18N.lang === 'ar'
-        ? name + ' داخل مدينتي. الخريطة بتوري المجموعة، مش مكان الوحدة نفسها.'
+        ? name + ' داخل مدينتي. الخريطة توضح المجموعة، وليس مكان الوحدة نفسها.'
         : name + ' within Madinaty. The map shows the group, not the unit itself.') +
       ' \u00b7 \u00a9 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></p>' +
       '</div>';
   }
 
-  /* ------------------- view, aspect and furnishing ---------------------
-     Three fields Darak started recording in December 2026. The honest part
-     is the small print: where the value was read out of the advert's own
-     wording rather than confirmed by a person, the row says so. A buyer
-     choosing a flat for its north aspect deserves to know whether an agent
-     checked a compass or whether the word بحري merely appeared in a title
-     somebody typed in a hurry. */
+  /* --------------------- what the buyer asks about first ----------------
+     The floor, the finishing, the model, the view: what people in Madinaty
+     name before anything else (RESEARCH.md, the fourth study). The honest part
+     is the small print: a value read out of the advert's own wording is marked,
+     because a word somebody typed in a hurry is not a visit. */
   function livingBlock(p) {
-    const said = p.said || [];
+    const said = p.said || [], D = DARAK.data(), ar = I18N.lang === 'ar', T = (a, e) => (ar ? a : e);
+    const lab = (list, k) => (p[k] === undefined || p[k] === null || p[k] === '' ? '' : DARAK.label(D[list], String(p[k])) || String(p[k]));
     const rows = [
-      { k: 'view',      label: I18N.t('the_view'),      list: 'views'       },
-      { k: 'aspect',    label: I18N.t('the_aspect'),    list: 'aspects'     },
-      { k: 'furnished', label: I18N.t('the_furnished'), list: 'furnishings' }
-    ].filter(r => !!p[r.k]);
-
+      ['cluster',   T('رقم المجموعة', 'Group number'), p.cluster ? String(p.cluster) : ''],
+      ['floor',     I18N.t('floor'), lab('floors', 'floor')],
+      ['garden',    T('حديقة خاصة', 'Garden of its own'), p.garden ? (Number(p.garden) > 1 ? I18N.num(p.garden) + T(' م²', ' m²') : T('نعم', 'Yes')) : ''],
+      ['finishing', I18N.t('finishing'), lab('finishings', 'finishing')],
+      ['model',     I18N.t('model'), p.model ? String(p.model) : ''],
+      ['view',      I18N.t('the_view'), lab('views', 'view')],
+      ['aspect',    I18N.t('the_aspect'), lab('aspects', 'aspect')],
+      ['furnished', I18N.t('the_furnished'), lab('furnishings', 'furnished')],
+      ['booked',    T('الحجز', 'Booked'), p.booked ? (Number(p.booked) > 1 ? T('حجز قديم، ', 'An old booking, ') + p.booked : T('حجز قديم', 'An old booking')) : ''],
+      ['alloc',     T('العقد', 'Contract'), p.alloc ? T('تخصيص', 'By allocation') : '']
+    ].filter(r => r[2]);
     if (!rows.length) return '';
-
-    const body = rows.map(r => {
-      const value = DARAK.label(DARAK.data()[r.list], p[r.k]) || p[r.k];
-      const derived = said.indexOf(r.k) > -1;
-      return row(r.label, esc(value) +
-        (derived
-          ? ' <span class="dsrc">(' + esc(I18N.t('from_advert')) + ')</span>'
-          : ''));
-    }).join('');
-
-    const anyDerived = rows.some(r => said.indexOf(r.k) > -1);
-
-    return '<section class="dblock"><h2>' +
-      (I18N.lang === 'ar' ? 'الفيو والاتجاه والفرش' : 'View, aspect and furnishing') + '</h2>' +
-      '<table class="table table--boxed">' + body + '</table>' +
-      (anyDerived
-        ? '<p class="u-small u-muted dsrc__note">' + esc(I18N.lang === 'ar'
-            ? 'المعلّم بـ«من نص الإعلان» مأخوذ من كلام الإعلان نفسه، مش من معاينة. اتأكد منه مع المستشار قبل ما تبني عليه قرار.'
-            : 'Anything marked "from the advert text" was read out of the advert\'s own wording, not from a visit. Check it with a consultant before you count on it.') +
-          '</p>'
+    const mark = k => (said.indexOf(k) > -1 ? ' <span class="dsrc">(' + esc(I18N.t('from_advert')) + ')</span>' : '');
+    return '<section class="dblock"><h2>' + T('تفاصيل الوحدة', 'The details') + '</h2>' +
+      '<table class="table table--boxed">' + rows.map(r => row(r[1], esc(r[2]) + mark(r[0]))).join('') + '</table>' +
+      (rows.some(r => said.indexOf(r[0]) > -1)
+        ? '<p class="u-small u-muted dsrc__note">' + esc(T('المكتوب بجانبه «من نص الإعلان» مأخوذ من كلام الإعلان، وليس من معاينة. تأكد منه مع المستشار قبل أن تقرر.',
+            'Anything marked "from the advert text" was read out of the advert\'s own wording, not from a visit. Check it with a consultant before you count on it.')) + '</p>'
         : '') +
       '</section>';
+  }
+
+  /* ----------------------- ask before you come -------------------------
+     What spoils a viewing in Madinaty is learned at the viewing: a maintenance
+     difference nobody mentioned, a club share that does not move with the flat,
+     instalments that turn out to be on top of the price, a flat already let.
+     So the questions are here, chosen for this unit, and one press sends them.
+     They are questions, not claims: nothing here says how this unit stands. */
+  function questions(p) {
+    const T = (a, e) => (I18N.lang === 'ar' ? a : e), tmg = p.city === 'madinaty' || p.city === 'noor', q = [];
+    const add = (on, a, e) => q.push({ on: on, t: T(a, e) }), i = p.installment || {};
+    add(true, 'هل الوحدة ما زالت متاحة، وهل الصور للوحدة نفسها؟', 'Is it still available, and are the photos of this very unit?');
+    if (isRent(p)) {
+      add(true, 'كم شهر تأمين وكم شهر مقدم؟', 'How many months\' deposit and how many in advance?');
+      add(true, 'ما أقل مدة للعقد؟', 'What is the shortest lease?');
+      add(false, 'مَن يدفع الصيانة والكهرباء والمياه؟', 'Who pays maintenance, electricity and water?');
+      if (p.furnished || p.purpose === 'rent_furnished') add(false, 'ما الفرش والأجهزة الموجودة بالضبط، وهل التكييف في كل الغرف؟', 'Exactly what furniture and appliances are there, and is every room air-conditioned?');
+      add(false, 'هل هناك شروط على المستأجر، مثل العائلات فقط أو جنسية معينة؟', 'Are there conditions on the tenant, such as families only or a certain nationality?');
+    } else {
+      if (p.purpose === 'sale_installment') {
+        add(true, i.is === 'ask' ? 'هل الأقساط المتبقية ضمن السعر المكتوب أم فوقه؟' : 'كم المطلوب الآن بالضبط، وكم المتبقي، وما مواعيد الأقساط؟', i.is === 'ask' ? 'Are the instalments left inside the price written here, or on top of it?' : 'Exactly how much is needed now, how much is left, and when is each instalment due?');
+      }
+      if (tmg) {
+        add(p.purpose !== 'sale_installment', 'هل وديعة الصيانة مدفوعة، وهل على الوحدة فروق صيانة؟', 'Is the maintenance deposit paid, and is any maintenance difference owed?');
+        add(false, 'هل اشتراك النادي مدفوع، وهل ينتقل إلى المشتري؟', 'Is the club membership paid, and does it pass to the buyer?');
+        add(false, 'هل العقد من شركة طلعت مصطفى أم تخصيص، وكم رسوم التنازل؟', 'Is the contract from Talaat Moustafa or an allocation, and what does the transfer cost?');
+      }
+      if (p.availability !== 'now') add(false, 'متى الاستلام الفعلي؟', 'When is the real handover?');
+      add(false, 'هل عدادات الكهرباء والمياه والغاز مركّبة؟', 'Are the electricity, water and gas meters in?');
+    }
+    add(false, 'كم عمولة المكتب؟', 'What is the office\'s commission?');
+    return q;
+  }
+  function beforeBlock(p) {
+    const T = (a, e) => (I18N.lang === 'ar' ? a : e), q = questions(p);
+    return '<section class="dblock bfr" id="before"><h2>' + T('اسأل قبل أن تأتي', 'Ask before you come') + '</h2>' +
+      '<p class="bfr__lede">' + T('اختر ما يهمك، ونرد عليك قبل المعاينة حتى لا يضيع مشوارك.', 'Tick what matters to you. We answer before the viewing, so the trip is not wasted.') + '</p>' +
+      '<div class="bfr__list">' + q.map((x, n) => '<label class="check"><input type="checkbox" data-bfr="' + n + '"' + (x.on ? ' checked' : '') + '><span>' + esc(x.t) + '</span></label>').join('') + '</div>' +
+      '<div class="bfr__go"><a class="btn btn--wa" target="_blank" rel="noopener" data-bfr-go href="#">' + DARAK.icon('whatsapp') + '<span></span></a>' +
+        '<details class="bfr__bad"><summary>' + DARAK.icon('flag') + '<span>' + T('في الإعلان خطأ؟ أخبرنا', 'Something wrong in this advert? Tell us') + '</span></summary><div class="chips">' +
+          [['السعر غير صحيح', 'The price is wrong'], ['الوحدة لم تعد متاحة', 'It is no longer available'], ['الصور ليست للوحدة', 'The photos are not of this unit'], ['البيانات غير صحيحة', 'The details are wrong']].map(x =>
+            '<a class="chip" target="_blank" rel="noopener" href="' + esc(DARAK.waLink(T('ملاحظة على إعلان الوحدة ' + p.code + ': ' + x[0], 'About the advert for unit ' + p.code + ': ' + x[1]))) + '">' + T(x[0], x[1]) + '</a>').join('') +
+        '</div></details></div></section>';
+  }
+  function wireBefore(p) {
+    const box = document.getElementById('before'); if (!box) return;
+    const go = box.querySelector('[data-bfr-go]'), ar = I18N.lang === 'ar', q = questions(p);
+    const draw = () => {
+      const on = Array.from(box.querySelectorAll('[data-bfr]')).filter(x => x.checked).map(x => q[Number(x.dataset.bfr)].t);
+      let href; try { href = new URL(DARAK.propertyUrl(p.code), location.href).href; } catch (e) { href = ''; }
+      go.href = DARAK.waLink((ar ? 'السلام عليكم، عن الوحدة كود ' : 'Hello, about unit ref ') + p.code + (on.length ? ':\n' + on.map((t, n) => (n + 1) + '. ' + t).join('\n') : '') + '\n' + href);
+      go.querySelector('span').textContent = on.length ? (ar ? 'أرسل الأسئلة على واتساب (' + on.length + ')' : 'Send the questions on WhatsApp (' + on.length + ')') : (ar ? 'اسأل على واتساب' : 'Ask on WhatsApp');
+    };
+    box.addEventListener('change', draw); draw();
   }
 
   /* --------------------------- money tables ---------------------------- */
   function financialBlock(p) {
     if (p.purpose === 'sale_installment' && p.installment) {
-      const f = p.installment;
-      const perM = (f.total && p.area) ? I18N.money(Math.round(f.total / p.area)) : null;
-      return '<section class="dblock"><h2>' +
-        (I18N.lang === 'ar' ? 'تفاصيل التقسيط' : 'Instalment details') + '</h2>' +
+      const f = p.installment, ar = I18N.lang === 'ar', T = (a, e) => (ar ? a : e);
+      const perM = (f.total && f.is !== 'ask' && p.area) ? I18N.money(Math.round(f.total / p.area)) : null;
+      const m = v => (v ? I18N.money(v) : '');
+      const read = (p.said || []).indexOf('pay') > -1;
+      const how = f.is === 'now'
+        ? T('المبلغ الأساسي في هذا الإعلان هو المطلوب الآن، وليس السعر كاملاً. الباقي أقساط يدفعها المشتري للشركة' + (f.total ? '، والإجمالي هنا هو مجموع الاثنين.' : '، واسأل المستشار عن إجماليها.'),
+            'The main figure in this advert is what is needed now, not the whole price. The rest is instalments the buyer pays the developer' + (f.total ? '; the total here is the two together.' : '; ask the consultant what they come to.'))
+        : f.is === 'ask' ? T('الإعلان يذكر أقساطًا متبقية ولا يوضح هل هي ضمن السعر أم فوقه. اسأل المستشار قبل المعاينة.', 'The advert mentions instalments still to pay and does not say whether they are inside this price or on top of it. Ask the consultant before the viewing.') : '';
+      return '<section class="dblock"><h2>' + T('تفاصيل السعر والأقساط', 'The price and the instalments') + '</h2>' +
+        (how ? '<p class="note note--plain">' + esc(how) + '</p>' : '') +
         '<table class="table table--boxed">' +
-          row(I18N.t('total_price'),      I18N.money(f.total)) +
-          row(I18N.t('down_payment'),     I18N.money(f.down)) +
-          row(I18N.t('paid_to_date'),     f.paid ? I18N.money(f.paid) : '') +
-          row(I18N.t('remaining'),        I18N.money(Math.max(0, (f.total || 0) - (f.down || 0)))) +
-          row(I18N.t('monthly'),          I18N.money(f.monthly)) +
-          row(I18N.t('years'),            I18N.years(f.years)) +
-          row(I18N.t('delivery_payment'), f.delivery_payment ? I18N.money(f.delivery_payment) : '') +
+          row(I18N.t('need_now'),         m(f.down)) +
+          row(I18N.t('remaining'),        m(f.left)) +
+          row(f.is === 'ask' ? T('السعر المكتوب', 'The price written') : I18N.t('total_price'), m(f.total)) +
+          row(I18N.t('monthly'),          m(f.monthly)) +
+          row(I18N.t('yearly'),           m(f.yearly)) +
+          row(I18N.t('until_year'),       f.until ? String(f.until) : '') +
+          row(I18N.t('years'),            f.until || !f.years ? '' : I18N.years(f.years)) +
+          row(I18N.t('paid_to_date'),     m(f.paid)) +
+          row(I18N.t('over_price'),       m(f.over)) +
+          row(I18N.t('delivery_payment'), m(f.delivery_payment)) +
           row(I18N.t('delivery'),         f.delivery ? I18N.date(f.delivery) : '') +
           row(I18N.t('price_per_m'),      perM) +
-          row(I18N.t('club'),             f.club === undefined ? '' :
-                (f.club ? (I18N.lang === 'ar' ? 'متضمنة' : 'Included')
-                        : (I18N.lang === 'ar' ? 'غير متضمنة' : 'Not included'))) +
+          row(I18N.t('club'),             f.club === undefined ? '' : f.club ? T('متضمنة', 'Included') : T('غير متضمنة', 'Not included')) +
         '</table>' +
-        '<p class="u-small u-muted u-mt2">' + (I18N.lang === 'ar'
-          ? 'الأرقام أعلاه حسب آخر تحديث من المالك. يُرجى تأكيد الجدول الرسمي مع المستشار قبل التعاقد.'
-          : 'Figures are per the owner’s latest update. Please confirm the official schedule with a consultant before contracting.') +
+        '<p class="u-small u-muted u-mt2">' + (read
+          ? T('هذه الأرقام من نص الإعلان. اطلب جدول الأقساط الرسمي من المستشار قبل التعاقد.', 'These figures are read from the advert\'s own text. Ask the consultant for the official schedule before you contract.')
+          : T('الأرقام أعلاه حسب آخر تحديث من المالك. يُرجى تأكيد الجدول الرسمي مع المستشار قبل التعاقد.', 'Figures are per the owner’s latest update. Please confirm the official schedule with a consultant before contracting.')) +
         '</p></section>';
     }
 
@@ -297,8 +350,10 @@
      are asking prices. No answer when fewer than six compare. */
   function fairBox(p) {
     const f = DARAK.fairPrice && DARAK.fairPrice(p);
-    if (!f) return '';
     const ar = I18N.lang === 'ar';
+    if (DARAK.oddPrice(p)) return '<div class="fair fair--odd"><div class="fair__head"><b>' + (ar ? 'سعر يحتاج إلى تأكيد' : 'A price to confirm') + '</b></div><p class="fair__note">' +
+      esc(ar ? 'هذا السعر أقل كثيرًا من الوحدات المشابهة. قد يكون المطلوب الآن فقط مع أقساط متبقية. اسأل المستشار: هل هذا هو السعر كاملاً؟' : 'This is far below similar units. It may be only what is needed now, with instalments left. Ask the consultant whether it is the whole price.') + '</p></div>';
+    if (!f) return '';
     const pc = Math.round(Math.abs(f.diff) * 100);
     const tone = f.diff <= -0.03 ? 'low' : f.diff >= 0.03 ? 'high' : 'mid';
     const verdict = tone === 'mid'
@@ -333,13 +388,21 @@
     '</div>';
   }
 
+  /** What the big figure of an instalment unit is, and what comes with it */
+  function moneyWords(f) {
+    const ar = I18N.lang === 'ar';
+    if (f.down) return I18N.t('need_now') + ' · ' + (f.total ? I18N.t('total_price') + ': ' + I18N.money(f.total) : DARAK.restText(f));
+    if (f.is === 'ask') return (ar ? 'السعر المكتوب، وعليه أقساط متبقية' : 'The price written, with instalments left') + (f.left ? ': ' + I18N.money(f.left) : '');
+    return I18N.t('total_price');
+  }
+
   /* On a phone the price box comes after the text, the features and the map: a
      customer scrolled five screens to learn what it costs. The same figure, in
      one line under the title. The full box is still where it was. */
   function priceLine(p) {
     const f = p.purpose === 'sale_installment' && p.installment, r = isRent(p) && p.rent;
     const big = f ? I18N.money(f.down || f.total) : r ? I18N.money(p.rent.monthly) : I18N.money(p.price);
-    const sub = f ? (f.down ? I18N.t('down_payment') + ' · ' + I18N.t('total_price') + ': ' + I18N.money(f.total) : I18N.t('total_price')) : r ? I18N.t('monthly_rent')
+    const sub = f ? moneyWords(f) : r ? I18N.t('monthly_rent')
       : p.price && p.area ? I18N.t('price_per_m') + ': ' + I18N.money(Math.round(p.price / p.area)) : '';
     return '<a class="dprice" href="#d-money"><b>' + big + '</b>' + (sub ? '<span>' + esc(sub) + '</span>' : '') + '</a>';
   }
@@ -362,19 +425,21 @@
       const f = p.installment;
       /* The headline is a figure we have. "Down payment: call us" in the largest
          letters on the page, above a total that is known, told nobody anything. */
-      label = I18N.t(f.down ? 'down_payment' : 'total_price');
+      label = f.down ? I18N.t('need_now') : f.is === 'ask' ? (I18N.lang === 'ar' ? 'السعر المكتوب' : 'The price written') : I18N.t('total_price');
       big = I18N.money(f.down || f.total);
-      sub = f.down ? I18N.t('total_price') + ': ' + I18N.money(f.total) : (I18N.lang === 'ar' ? 'المقدم والقسط يؤكدهما المستشار' : 'The consultant confirms the down payment and instalments');
+      sub = f.down ? (f.total ? I18N.t('total_price') + ': ' + I18N.money(f.total) : DARAK.restText(f))
+        : f.is === 'ask' ? (I18N.lang === 'ar' ? 'وعليه أقساط متبقية' + (f.left ? ' ' + I18N.money(f.left) : '') + '. اسأل هل هي ضمن السعر أم فوقه' : 'With instalments left' + (f.left ? ' of ' + I18N.money(f.left) : '') + '. Ask whether they are inside this price') : (I18N.lang === 'ar' ? 'المقدم والقسط يؤكدهما المستشار' : 'The consultant confirms the down payment and instalments');
       rows =
         (f.monthly ? '<div><span>' + I18N.t('monthly') + '</span><b>' + I18N.money(f.monthly) + '</b></div>' : '') +
-        (f.years ? '<div><span>' + I18N.t('years') + '</span><b>' + I18N.years(f.years) + '</b></div>' : '') +
+        (f.yearly ? '<div><span>' + I18N.t('yearly') + '</span><b>' + I18N.money(f.yearly) + '</b></div>' : '') +
+        (f.until ? '<div><span>' + I18N.t('until_year') + '</span><b>' + f.until + '</b></div>' : f.years ? '<div><span>' + I18N.t('years') + '</span><b>' + I18N.years(f.years) + '</b></div>' : '') +
         (f.delivery ? '<div><span>' + I18N.t('delivery') + '</span><b>' + I18N.date(f.delivery) + '</b></div>' : '');
     } else if (isRent(p) && p.rent) {
       label = I18N.t('monthly_rent');
       big = I18N.money(p.rent.monthly);
-      sub = I18N.t('deposit') + ': ' + I18N.money(p.rent.deposit);
+      sub = p.rent.deposit ? I18N.t('deposit') + ': ' + I18N.money(p.rent.deposit) : I18N.t('per_month');
       rows =
-        '<div><span>' + I18N.t('lease_term') + '</span><b>' + I18N.years(p.rent.lease_years) + '</b></div>' +
+        (p.rent.lease_years ? '<div><span>' + I18N.t('lease_term') + '</span><b>' + I18N.years(p.rent.lease_years) + '</b></div>' : '') +
         (I18N.pick(p.rent, 'cycle') ? '<div><span>' + I18N.t('payment_cycle') + '</span><b>' + esc(I18N.pick(p.rent, 'cycle')) + '</b></div>' : '');
     } else {
       label = I18N.t('total_price');
@@ -713,7 +778,7 @@
 
     if (p.purpose === 'sale_installment' && p.installment) {
       const parts = [];
-      if (p.installment.down    != null) parts.push('Down payment ' + p.installment.down + ' EGP');
+      if (p.installment.down    != null) parts.push('Needed now ' + p.installment.down + ' EGP');
       if (p.installment.monthly != null) parts.push('Monthly ' + p.installment.monthly + ' EGP');
       if (p.installment.years   != null) parts.push('Over ' + p.installment.years + ' years');
       if (parts.length) offer.description = parts.join(' | ');
@@ -827,17 +892,17 @@
     return '<div class="gone">' +
       '<p class="gone__head">' + DARAK.icon('clock') + ' <b>' +
         esc(I18N.lang === 'ar'
-          ? 'الوحدة دي ' + what + (when ? ' يوم ' + when : '')
+          ? 'هذه الوحدة ' + what + (when ? ' يوم ' + when : '')
           : 'This one is ' + String(what).toLowerCase() + (when ? ' — ' + when : '')) +
       '</b></p>' +
       '<p class="u-small">' + esc(I18N.lang === 'ar'
-        ? 'سيبنا الصفحة شغالة عشان اللي حافظ اللينك يلاقيها، بس الوحدة مش متاحة للبيع أو الإيجار دلوقتي.'
+        ? 'تركنا الصفحة لمن حفظ رابطها، لكن الوحدة غير متاحة للبيع أو الإيجار الآن.'
         : 'The page is still here so a saved link still works, but the unit is no longer available.') +
       '</p>' +
       (near.length
         ? '<div class="gone__near">' +
             '<p class="u-small u-mb0"><b>' + esc(I18N.lang === 'ar'
-              ? 'أقرب حاجة عندنا دلوقتي:' : 'The closest we have now:') + '</b></p>' +
+              ? 'الأقرب لها عندنا الآن:' : 'The closest we have now:') + '</b></p>' +
             near.map(x =>
               '<a class="gone__card" href="' + DARAK.propertyUrl(x) + '">' +
                 '<b>' + esc(DARAK.unitTitle(x)) + '</b>' +
@@ -852,6 +917,9 @@
     const D = DARAK.data();
     const title = DARAK.unitTitle(p);
     const desc  = DARAK.arabicOf(I18N.pick(p, 'desc'));
+    /* Arabic text on the English page has to keep its own direction, or every
+       full stop and bullet lands at the wrong end of the line. */
+    const foreign = I18N.lang === 'en' && (String(desc).match(/[\u0621-\u064a]/g) || []).length > (String(desc).match(/[a-z]/gi) || []).length;
 
     document.title = title + ' | ' + (I18N.lang === 'ar' ? 'دارك' : 'Darak');
     const metaDesc = document.querySelector('meta[name="description"]');
@@ -897,10 +965,14 @@
           '</div>' +
           priceLine(p) +
           specbar(p) +
-          (desc ? '<section class="dblock"><h2>' + (I18N.lang === 'ar' ? 'عن الوحدة' : 'About this unit') +
-                  '</h2><div class="prose" id="d-prose">' + DARAK.prose(desc) + '</div></section>' : '') +
+          /* The facts first, then the advert's own story, which can run to a
+             page and used to push the floor and the instalments below it. */
           livingBlock(p) +
           financialBlock(p) +
+          (desc ? '<section class="dblock"><h2>' + (I18N.lang === 'ar' ? 'عن الوحدة' : 'About this unit') + '</h2>' +
+                  (foreign ? '<p class="u-small u-muted">The advert\'s own words, in Arabic. Everything above is in English, and a consultant will gladly go through it with you.</p>' : '') +
+                  '<div class="prose" id="d-prose"' + (foreign ? ' lang="ar" dir="rtl"' : '') + '>' + DARAK.prose(desc) + '</div></section>' : '') +
+          beforeBlock(p) +
           (amenities ? '<section class="dblock"><h2>' + (I18N.lang === 'ar' ? 'المميزات' : 'Features') +
                        '</h2><div class="amenity-grid">' + amenities + '</div></section>' : '') +
           '<section class="dblock"><h2>' + (I18N.lang === 'ar' ? 'الموقع' : 'Location') + '</h2>' +
@@ -978,6 +1050,7 @@
   }
 
   function wireUnit(p) {
+    wireBefore(p);
     document.querySelectorAll('[data-thumb]').forEach(b =>
       b.addEventListener('click', () => {
         activeImage = Number(b.getAttribute('data-thumb'));

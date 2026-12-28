@@ -114,13 +114,13 @@ const I18N = (function () {
     ask_recorded:      { ar: 'خانة مسجّلة في دارك',       en: 'Recorded as a Darak field' },
     unsure:            { ar: 'غير متأكد',                 en: 'Not sure' },
     choose:            { ar: 'اختر',                      en: 'Choose' },
-    zmap_undrawn: { ar: 'فلتر بالاسم كمان — مناطق صغيرة على الخريطة، ومجموعات لسه من غير حدود:', en: 'Also filter by name \u2014 areas too small to label on the map, and groups with no outline yet:' },
+    zmap_undrawn: { ar: 'اختر بالاسم أيضًا: مناطق صغيرة على الخريطة، ومجموعات لم تُرسم حدودها بعد:', en: 'Also filter by name \u2014 areas too small to label on the map, and groups with no outline yet:' },
     the_view:          { ar: 'الفيو',                      en: 'View' },
     the_aspect:        { ar: 'الاتجاه',                    en: 'Faces' },
     the_furnished:     { ar: 'الفرش',                      en: 'Furnishing' },
     from_advert:       { ar: 'من نص الإعلان',              en: 'from the advert text' },
-    ask_vague:         { ar: 'قلت «فيو» من غير ما تحدد — جاردن؟ لاجون؟ مفتوح؟ حدّدها من الفلاتر عشان نضيّق البحث.', en: 'You said "view" without saying of what — garden? lagoon? open? Pick one in the filters to narrow it.' },
-    ask_warn:          { ar: 'دارك لا تحتفظ بخانة للفيو أو الاتجاه، فكل ما نقدر عليه هو البحث عن الكلمة في نص الإعلان. الوحدات الظاهرة قالتها بالفعل — أما الباقي فغير معروف، وليس مستبعَداً. لو تهمّك نقطة من دول اسأل المستشار عنها.', en: 'Darak holds no field for a view or an aspect, so all we can do is look for the word in the advert text. The units shown do say it — the rest are unknown, not excluded. If one of these matters to you, ask a consultant.' },
+    ask_vague:         { ar: 'كتبت «فيو» دون تحديد: جاردن؟ لاجون؟ مفتوح؟ حدّده من الفلاتر لنضيّق البحث.', en: 'You said "view" without saying of what — garden? lagoon? open? Pick one in the filters to narrow it.' },
+    ask_warn:          { ar: 'بحثنا عن هذه الكلمة في نص الإعلانات. الوحدات الظاهرة ذكرتها بالفعل، أما الباقي فلم يذكرها، وهذا لا يعني أنها غير موجودة. إن كانت تهمك فاسأل المستشار عنها.', en: 'We looked for this word in the adverts\' own text. The units shown do say it; the rest did not mention it, which does not mean they lack it. If it matters to you, ask a consultant.' },
     ask_nothing:       { ar: 'لم نفهم شيئاً من هذه الجملة. جرّب مثلاً: شقة ٣ غرف في بي ١٠ تحت ١٠ مليون.', en: 'We could not make anything of that. Try: 3 bed apartment in B10 under 10 million.' },
     ask_for_rent:      { ar: 'للإيجار',                   en: 'To rent' },
     ask_on_plan:       { ar: 'بالتقسيط',                  en: 'On a plan' },
@@ -137,6 +137,10 @@ const I18N = (function () {
 
     // --- installments
     down_payment:      { ar: 'المقدم',                  en: 'Down payment' },
+    need_now:          { ar: 'المطلوب الآن',             en: 'Needed now' },
+    yearly:            { ar: 'القسط السنوي',            en: 'Yearly instalment' },
+    until_year:        { ar: 'آخر قسط',                 en: 'Last instalment' },
+    over_price:        { ar: 'الأوفر',                  en: 'Over price' },
     remaining:         { ar: 'المتبقي',                 en: 'Remaining' },
     monthly:           { ar: 'القسط الشهري',            en: 'Monthly instalment' },
     years:             { ar: 'سنوات التقسيط',           en: 'Instalment years' },
@@ -310,7 +314,7 @@ const I18N = (function () {
     let out;
     if (o.short && a >= 1000000) {
       const m = v / 1000000;
-      out = ((m % 1 === 0) ? m.toFixed(0) : m.toFixed(1)) + (lang === 'ar' ? ' مليون' : 'M');
+      out = String(Number(m.toFixed(a < 1e8 ? 2 : 1))) + (lang === 'ar' ? ' مليون' : 'M');
     } else if (o.short && a >= 1000) {
       const k = v / 1000;
       out = ((k % 1 === 0) ? k.toFixed(0) : k.toFixed(1)) + (lang === 'ar' ? ' ألف' : 'K');

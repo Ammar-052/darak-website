@@ -75,7 +75,7 @@
   function cashPpm(list) {
     return list.filter(p => {
       const g = DARAK.lk.purpose(p.purpose) && DARAK.lk.purpose(p.purpose).group;
-      if (g !== 'sale' || p.installment || p.ask || !(p.price > 0) || !(p.area > 0)) return false;
+      if (g !== 'sale' || p.installment || p.ask || !(p.price > 0) || !(p.area > 0) || DARAK.oddPrice(p)) return false;
       const v = p.price / p.area;
       return v > 1000 && v < 500000;
     }).map(p => p.price / p.area);
@@ -728,10 +728,10 @@
       const gap = Math.round(T * prem.share / (1 + prem.share));  // of THIS plan price
       const ar = I18N.lang === 'ar';
       $('#c-truth-body').textContent = ar
-        ? 'التقسيط فعلاً بدون فوائد — اجمع الأقساط تطلع نفس السعر. لكن الوحدة المعروضة بالتقسيط '
-          + 'بتكون معروضة أساساً بسعر أعلى: في كتالوج دارك الفرق حوالي ' + pct + '٪ في المتر عن وحدات الكاش. '
-          + 'يعني على سعر زي ده إنت بتدفع تقريباً ' + I18N.money(gap) + ' زيادة مقابل إنك تقسّط. '
-          + 'ده هو ثمن التقسيط، وهو مدفون في السعر نفسه مش في فايدة مكتوبة.'
+        ? 'التقسيط بدون فوائد فعلاً: اجمع الأقساط تجد السعر نفسه. لكن الوحدة المعروضة بالتقسيط '
+          + 'سعرها أعلى من البداية: الفرق في وحدات دارك حوالي ' + pct + '٪ في المتر عن وحدات الكاش. '
+          + 'أي أنك تدفع في سعر كهذا ' + I18N.money(gap) + ' تقريبًا زيادة مقابل التقسيط. '
+          + 'هذا هو ثمن التقسيط، وهو داخل السعر نفسه وليس فائدة مكتوبة.'
         : 'Interest-free is true — add the instalments up and you get the price. But a unit '
           + 'offered on a plan is listed higher to begin with: across Darak\'s catalogue the gap is about '
           + pct + '% per square metre against cash units. On a price like this one that is roughly '

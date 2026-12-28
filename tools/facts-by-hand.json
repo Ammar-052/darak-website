@@ -1,0 +1,11 @@
+{
+ "_": "Read by a person where the advert is typed in a way no rule should guess at. null takes a fact away.",
+ "126230052": {
+  "pay": {
+   "now": 2500000
+  }
+ },
+ "118533246": {
+  "pay": null
+ }
+}

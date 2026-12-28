@@ -37,7 +37,7 @@ const DARAK = (function () {
     if (!ex || (!ex.properties || !ex.properties.length) &&
                (!ex.overrides || !Object.keys(ex.overrides).length)) {
       _merged = Object.assign({}, content, base, { properties: base.properties.slice() });
-      return withLive(_merged);
+      return withFacts(withLive(_merged));
     }
     const ov = ex.overrides || {};
     const merged = base.properties.map(p =>
@@ -45,8 +45,49 @@ const DARAK = (function () {
     _merged = Object.assign({}, content, base, {
       properties: (ex.properties || []).concat(merged)
     });
-    return withLive(_merged);
+    return withFacts(withLive(_merged));
   };
+
+  /* ================= WHAT THE ADVERT SAYS AND THE RECORD DOES NOT =========
+     facts.js (tools/read-facts.js) holds what was read out of each advert's
+     own words: the floor, the finishing, the model, a private garden, the
+     group's number, and the instalments still owed. It goes UNDER the record:
+     a box the team filled always wins, and every field that came from here is
+     listed in `said`, so the page can say where it came from.
+
+     `pay` does more than fill a box. A flat recorded as "cash, 3.25 million"
+     whose text says "3.25 million down and instalments until 2034" is not a
+     cash flat, and 3.25 million is not its price. It is shown, filtered and
+     compared as what it is: so much now, the rest in instalments. It is only
+     trusted while the record's price is the one it was read against; when the
+     team changes the price, this is forgotten. `was` keeps the record's own
+     word, for the team's list of adverts to correct. */
+  const SAID = ['floor', 'last', 'garden', 'finishing', 'model', 'cluster', 'phase', 'booked', 'alloc'];
+  function withFacts(m) {
+    const F = window.DARAK_FACTS;
+    if (F) m.properties = m.properties.map(p => (F[p.code] ? layFacts(p, F[p.code]) : p));
+    return m;
+  }
+  function layFacts(p, f) {
+    const q = Object.assign({}, p), said = (p.said || []).slice();
+    const blank = v => v === undefined || v === null || v === '';
+    SAID.forEach(k => { if (!blank(f[k]) && blank(p[k])) { q[k] = f[k]; said.push(k); } });
+    const y = f.pay, old = p.installment || {};
+    const rec = p.purpose === 'sale_cash' ? p.price : p.purpose === 'sale_installment' ? old.total : null;
+    if (y && Number(rec) === y.at && blank(old.down)) {
+      const i = { is: y.is || 'plan' };
+      if (y.is === 'now') { i.down = y.at; if (y.total) i.total = y.total; }
+      else { i.total = y.at; if (y.now) i.down = y.now; }
+      ['left', 'paid', 'over', 'monthly', 'yearly', 'until', 'years'].forEach(k => { if (y[k]) i[k] = y[k]; });
+      if (!i.years && i.until) i.years = Math.max(1, i.until - Number(today().slice(0, 4)));
+      Object.keys(old).forEach(k => { if (k !== 'total' && !blank(old[k])) i[k] = old[k]; });
+      q.installment = i;
+      if (p.purpose === 'sale_cash') { q.was = 'sale_cash'; q.purpose = 'sale_installment'; delete q.price; }
+      said.push('pay');
+    }
+    if (said.length) q.said = said;
+    return q;
+  }
 
   /* ===================== WHAT CHANGED IN THE INVENTORY ===================
      The units live in the database now (supabase/0012). data.js is a
@@ -591,9 +632,14 @@ const DARAK = (function () {
     // reasonably conclude the search was broken. The down payment still
     // appears, as the secondary line it is.
     if (p.purpose === 'sale_installment' && p.installment) {
-      return '<span class="pcard__price">' + I18N.money(p.installment.total) +
-        (p.installment.down !== undefined && p.installment.down !== null
-          ? ' <span class="sub">' + I18N.t('with_down') + ' ' + I18N.money(p.installment.down, { short: true }) + '</span>'
+      const i = p.installment, ar = I18N.lang === 'ar';
+      if (!i.total && i.down)
+        return '<span class="pcard__price"><span class="sub sub--now">' + I18N.t('need_now') + '</span> ' + I18N.money(i.down) +
+          ' <span class="sub">' + esc(restText(i)) + '</span></span>';
+      return '<span class="pcard__price">' + I18N.money(i.total) +
+        (i.down !== undefined && i.down !== null
+          ? ' <span class="sub">' + I18N.t('need_now') + ' ' + I18N.money(i.down, { short: true }) + '</span>'
+          : i.is === 'ask' ? ' <span class="sub">' + esc(i.left ? (ar ? 'وعليها أقساط ' : 'instalments left: ') + I18N.money(i.left, { short: true }) : (ar ? 'وعليها أقساط متبقية' : 'with instalments left')) + '</span>'
           : '') +
         '</span>';
     }
@@ -601,7 +647,23 @@ const DARAK = (function () {
       return '<span class="pcard__price">' + I18N.money(p.rent.monthly) +
         ' <span class="sub">' + I18N.t('per_month') + '</span></span>';
     }
-    return '<span class="pcard__price">' + I18N.money(p.price) + '</span>';
+    return '<span class="pcard__price">' + I18N.money(p.price) + (oddPrice(p) ? ' <span class="sub sub--odd">' + (I18N.lang === 'ar' ? 'سعر يحتاج إلى تأكيد' : 'price to confirm') + '</span>' : '') + '</span>';
+  }
+
+  /** "the rest in instalments until 2034", with what is known and no more */
+  function restText(i) {
+    const ar = I18N.lang === 'ar';
+    return ar
+      ? 'والباقي أقساط' + (i.left ? ' (' + I18N.money(i.left, { short: true }) + ')' : '') + (i.until ? ' حتى ' + i.until : i.years ? ' على ' + I18N.years(i.years) : '')
+      : 'the rest in instalments' + (i.left ? ' (' + I18N.money(i.left, { short: true }) + ')' : '') + (i.until ? ' until ' + i.until : i.years ? ' over ' + I18N.years(i.years) : '');
+  }
+
+  /** The floor as people say it: "ground, 50 m² garden" */
+  function floorText(p) {
+    if (p.floor === undefined || p.floor === null || p.floor === '') return '';
+    const ar = I18N.lang === 'ar', base = label(DATA().floors, String(p.floor));
+    if (!p.garden || String(p.floor) !== '0') return base;
+    return base + (Number(p.garden) > 1 ? (ar ? ' بحديقة ' + I18N.num(p.garden) + ' م²' : ', ' + I18N.num(p.garden) + ' m² garden') : (ar ? ' بحديقة' : ' with a garden'));
   }
 
   function purposeBadgeClass(purpose) {
@@ -723,16 +785,26 @@ const DARAK = (function () {
          what buyers paid.
      ===================================================================== */
   const FAIR_MIN = 6;
-  let fairPool = null, fairFrom = null;
+  let fairPool = null, fairFrom = null, planMid = {};
+  const underPlans = function (x) { const m = planMid[x.type + '|' + x.city]; return !!(m && x.price / x.area < m * 0.55); };
   function fairBase() {
     const D = DATA();
     if (fairPool && fairFrom === D) return fairPool;
     fairFrom = D;
     fairPool = {};
+    /* What a whole price is per m², from the totals of instalment units of the
+       same type and city. Where most "cash" prices are really down payments
+       (Noor, December 2026) they would otherwise vouch for each other. */
+    const tot = {}; planMid = {};
+    ((D && D.properties) || []).forEach(function (x) {
+      const i = x.installment; if (!i || !i.total || i.is === 'ask' || !(x.area > 0)) return;
+      const k = x.type + '|' + x.city; (tot[k] = tot[k] || []).push(i.total / x.area);
+    });
+    Object.keys(tot).forEach(function (k) { if (tot[k].length >= FAIR_MIN) planMid[k] = fairQ(tot[k].sort(function (a, b) { return a - b; }), 0.5); });
     ((D && D.properties) || []).forEach(function (x) {
       const g = lk.purpose(x.purpose) && lk.purpose(x.purpose).group;
       if (g !== 'sale' || !(x.price > 0) || !(x.area > 0) || x.installment || x.ask) return;
-      if (statusOf(x) !== 'live') return;
+      if (statusOf(x) !== 'live' || underPlans(x)) return;
       (fairPool[x.type] = fairPool[x.type] || []).push(x);
     });
     return fairPool;
@@ -762,11 +834,28 @@ const DARAK = (function () {
     const f = fairPrice(p);
     return !!(f && f.diff <= DEAL_AT && f.diff > DEAL_FLOOR);
   }
+  /** At least 40% under similar units: a down payment typed in the price box, or
+      a slipped digit, far more often than a gift. Buyers name this first among
+      the things that put them off a property site, so such a unit is never
+      "the cheapest": it says its price has to be confirmed. */
+  let oddMemo = null, oddFrom = null;                // asked thousands of times by one sort
+  function oddPrice(p) {
+    if (oddFrom !== DATA()) { oddMemo = new Map(); oddFrom = DATA(); }
+    if (p.code == null) return oddOf(p);
+    if (!oddMemo.has(p.code)) oddMemo.set(p.code, oddOf(p));
+    return oddMemo.get(p.code);
+  }
+  function oddOf(p) {
+    if (p.purpose !== 'sale_cash' || !(p.price > 0) || !(p.area > 0) || p.ask) return false;
+    fairBase(); if (underPlans(p)) return true;
+    const f = fairPrice(p); return !!(f && f.diff <= -0.4);
+  }
   function fairPriceOf(p) {
     if (!(p.price > 0) || !(p.area > 0) || p.installment || p.ask) return null;
     const g = lk.purpose(p.purpose) && lk.purpose(p.purpose).group;
     if (g !== 'sale') return null;
-    let set = (fairBase()[p.type] || []).filter(function (x) { return x.code !== p.code; });
+    /* Its own city only: a villa in Noor is not cheap because Madinaty is dear. */
+    let set = (fairBase()[p.type] || []).filter(function (x) { return x.code !== p.code && x.city === p.city; });
     if (set.length < FAIR_MIN) return null;
     const used = [];
     const narrow = function (fn, tag) {
@@ -837,8 +926,7 @@ const DARAK = (function () {
     if (p.beds)  specs.push('<li>' + icon('bed') + '<b>' + p.beds + '</b> ' + I18N.t('bedrooms') + '</li>');
     if (p.baths) specs.push('<li>' + icon('bath') + '<b>' + p.baths + '</b> ' + I18N.t('bathrooms') + '</li>');
     if (p.area)  specs.push('<li>' + icon('ruler') + '<b>' + I18N.num(p.area) + '</b> ' + I18N.t('area') + '</li>');
-    if (p.floor !== undefined && p.floor !== null && p.floor !== '')
-      specs.push('<li>' + icon('stairs') + label(DATA().floors, String(p.floor)) + '</li>');
+    if (floorText(p)) specs.push('<li>' + icon('stairs') + floorText(p) + '</li>');
 
     /* The two most useful figures we actually HOLD for this unit. The strip
        used to have fixed boxes -- monthly, years, finishing -- and on the
@@ -849,16 +937,17 @@ const DARAK = (function () {
     const fact = (k, v) => { if (v) facts.push('<div>' + k + '<b>' + v + '</b></div>'); };
     const grp = lk.purpose(p.purpose)?.group;
     if (p.installment) {
-      if (p.installment.down)    fact(I18N.t('down_payment'), I18N.money(p.installment.down));
       if (p.installment.monthly) fact(I18N.t('monthly'), I18N.money(p.installment.monthly));
-      if (p.installment.years)   fact(I18N.t('years'), I18N.years(p.installment.years));
+      if (p.installment.yearly)  fact(I18N.t('yearly'), I18N.money(p.installment.yearly));
+      if (p.installment.until)   fact(I18N.t('until_year'), String(p.installment.until));
+      else if (p.installment.years) fact(I18N.t('years'), I18N.years(p.installment.years));
     }
     if (grp === 'rent' && p.rent) {
       if (p.rent.deposit) fact(I18N.t('deposit'), I18N.money(p.rent.deposit));
       fact(I18N.t('payment_cycle'), I18N.pick(p.rent, 'cycle'));
     }
     if (grp !== 'rent') {
-      const whole = p.price || (p.installment && p.installment.total);
+      const whole = p.price || (p.installment && p.installment.is !== 'ask' && p.installment.total);
       if (whole && p.area) fact(I18N.t('price_per_m'), I18N.money(Math.round(whole / p.area)));
     }
     fact(I18N.t('finishing'), label(DATA().finishings, p.finishing));
@@ -1071,8 +1160,21 @@ const DARAK = (function () {
     const grp = lk.purpose(p.purpose) && lk.purpose(p.purpose).group;
     const v = grp === 'rent'
       ? (p.rent && p.rent.monthly)
-      : (p.purpose === 'sale_installment' ? (p.installment && p.installment.total) : p.price);
+      : (p.purpose === 'sale_installment' ? (p.installment && (p.installment.total || p.installment.down)) : p.price);
     return (v === undefined || v === null || v === '') ? null : Number(v);
+  }
+
+  /* The headline figure is only what is needed now, and nobody wrote what the
+     whole comes to. It stays inside a budget search, plainly labelled, but it is
+     never put in front as "the cheapest". */
+  function partOnly(p) { return !!(p.purpose === 'sale_installment' && p.installment && !p.installment.total && p.installment.down); }
+
+  /* In a sort by price: whole prices, then "needed now" only, then the units
+     with no price at all, which used to come first as the cheapest of all. */
+  function priceRank(p) { return priceOf(p) === null ? 2 : partOnly(p) || oddPrice(p) ? 1 : 0; }
+
+  function byPrice(list, way) {
+    return list.map(p => ({ p: p, r: priceRank(p), v: effectivePrice(p) })).sort((a, b) => (a.r - b.r) || way * (a.v - b.v)).map(x => x.p);
   }
 
   /* Kept for sorting and for the card markup. Sorting only ever happens
@@ -1119,7 +1221,15 @@ const DARAK = (function () {
 
     if (given(f.model)     && p.model !== f.model)         return false;
     if (given(f.finishing) && p.finishing !== f.finishing) return false;
-    if (given(f.floor)     && String(p.floor) !== String(f.floor)) return false;
+    /* 'typ' is the trade's "repeated floor": any floor above the ground one. */
+    if (given(f.floor)) {
+      const at = p.floor === undefined || p.floor === null ? '' : String(p.floor);
+      if (String(f.floor) === 'typ' ? !at || at === '0' : at !== String(f.floor)) return false;
+    }
+    if (given(f.garden)  && !p.garden)  return false;      // a garden of its own, not a view of one
+    if (given(f.booked)  && !p.booked)  return false;      // an old booking
+    if (given(f.ready)   && p.availability !== 'now') return false;
+    if (given(f.cluster) && String(p.cluster) !== String(f.cluster)) return false;
 
     // --- bedrooms / bathrooms: exact, except the top "+" bucket ----------
     if (given(f.beds)) {
@@ -1256,8 +1366,8 @@ const DARAK = (function () {
     const f = filters || {};
     let out = DATA().properties.filter(p => matches(p, f));
     switch (sortKey) {
-      case 'price_asc':  out.sort((a, b) => effectivePrice(a) - effectivePrice(b)); break;
-      case 'price_desc': out.sort((a, b) => effectivePrice(b) - effectivePrice(a)); break;
+      case 'price_asc':  out = byPrice(out, 1); break;
+      case 'price_desc': out = byPrice(out, -1); break;
       case 'area_asc':   out.sort((a, b) => (a.area || 0) - (b.area || 0)); break;
       case 'area_desc':  out.sort((a, b) => (b.area || 0) - (a.area || 0)); break;
       /* ---------------------- the default view -----------------------
@@ -1719,7 +1829,7 @@ const DARAK = (function () {
 
   return {
     cfg: CFG, data: DATA, icon, hydrateIcons, lk, label, typeLabel, locationLine,
-    propertyUrl, teamUnitUrl, isListed, liveReady, telLink, waLink, waAboutProperty, priceMarkup, purposeBadgeClass,
+    propertyUrl, teamUnitUrl, isListed, liveReady, telLink, waLink, waAboutProperty, priceMarkup, restText, floorText, partOnly, oddPrice, purposeBadgeClass,
     card, esc, plain, prose, matches, search, effectivePrice, priceOf, priceAxis, countBy,
     photoUrl, photoCount, photoTotal, photos, cdn, offerText, galleryMarkup,
     tierOf, tierNow, tierRank, tierPaid, tierExpired, tierDaysLeft, tierFrom,

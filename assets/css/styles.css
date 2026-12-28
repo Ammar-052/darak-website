@@ -5245,3 +5245,47 @@ body.has-mobilebar .wa-float { display: none; }
 }
 /* The note under the send button had slid up over half of it. */
 .btn + .form-lede { margin-block-start: .8rem; }
+
+/* What an instalment unit needs now, on the cards */
+.pcard__price .sub--now { font-size: .8rem; color: var(--gold-700); font-weight: 700; }
+/* "Ask before you come", on the unit's page */
+.bfr__lede { margin-block-end: .7rem; }
+.bfr__list { display: grid; gap: .1rem 1.4rem; margin-block-end: 1rem; }
+.bfr__list .check { margin: 0; padding-block: .3rem; }
+.bfr__go { display: grid; gap: .5rem; justify-items: start; }
+.bfr__bad > summary { display: flex; align-items: center; gap: .45rem; min-block-size: 44px; list-style: none; cursor: pointer; font-size: .88rem; color: var(--muted); }
+.bfr__bad > summary::-webkit-details-marker { display: none; }
+.bfr__bad > summary span { text-decoration: underline; text-underline-offset: 3px; }
+.bfr__bad > summary:hover { color: var(--ink); }
+.bfr__bad svg { inline-size: 16px; block-size: 16px; flex: none; }
+.bfr__bad .chips { flex-wrap: wrap; }
+.check__n { font-size: .78rem; color: var(--muted); }
+.fpair { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-block-end: .5rem; }
+@media (min-width: 700px) { .bfr__list { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 1020px) {
+  /* a thumb needs room */
+  .bfr__list .check, .fgroup .check { min-block-size: 44px; align-items: center; margin: 0; } .bfr__list .check input, .fgroup .check input { margin: 0; inline-size: 1.25rem; block-size: 1.25rem; }
+  .chip--preset, .bfr__bad .chip { min-block-size: 40px; }
+}
+
+/* The search pages (landing.js) and "which group suits me" (prices.js) */
+.land { display: grid; gap: 1.6rem; } .land > * { margin: 0; min-inline-size: 0; }
+.land h2 { font-size: 1.25rem; margin: 0 0 .8rem; }
+.land__bar { display: flex; flex-wrap: wrap; gap: .6rem; } .land .chips, .land-links .chips { flex-wrap: wrap; }
+.land .chip, .land-links .chip { min-block-size: 40px; display: inline-flex; align-items: center; }
+.land__ts { display: grid; gap: 1.8rem; } .land__t .prtab { margin: 0; }
+.land__plain { display: grid; gap: .3rem; list-style: none; padding: 0; }
+.land__q details { border-block-end: 1px solid var(--line); } .land__q summary { cursor: pointer; font-weight: 600; min-block-size: 48px; display: flex; align-items: center; } .land__q summary::before { content: '+'; margin-inline-end: .6rem; color: var(--gold-700); font-weight: 700; } .land__q details[open] summary::before { content: '\2212'; }
+.land__q details p { margin: 0 0 .9rem; line-height: 1.85; max-inline-size: 75ch; } .land__all { text-align: center; }
+.land-links h2 { font-size: 1.2rem; margin-block-end: .8rem; }
+.suit { padding: 1.2rem; margin-block-end: 1.8rem; border: 1px solid var(--line); border-radius: 18px; background: var(--sand); } .suit h2 { font-size: 1.25rem; margin: 0 0 .2rem; }
+.suit__f { display: flex; flex-wrap: wrap; align-items: end; gap: .8rem 1.4rem; margin-block: .8rem; } .suit__f .chips { flex-wrap: wrap; } .suit__f .chip { min-block-size: 44px; } .suit__m { margin: 0; flex: 0 1 240px; } .suit__m > span { font-size: .85rem; }
+.suit__sum { margin-block-end: .7rem; } .suit__l { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: .6rem; }
+.suit__i { display: grid; gap: .1rem; padding: .8rem .9rem; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); color: var(--ink); text-decoration: none; } .suit__i:hover { border-color: var(--gold-500); } .suit__i span { color: var(--body); font-size: .9rem; } .suit__i small { color: var(--muted); }
+/* Three figures a row do not need a card each on a phone */
+@media (max-width: 760px) {
+  .land .prtab tr { display: grid; grid-template-columns: 1fr 1fr; gap: .1rem .8rem; padding: .7rem .9rem; margin-block-end: .5rem; }
+  .land .prtab tbody th { min-block-size: 40px; display: flex; align-items: center; } .land .prtab td { padding: 0; display: flex; justify-content: flex-start; gap: .3rem; font-size: .84rem; white-space: nowrap; } .land .prtab td::before { font-size: .78rem; }
+  .land .prtab td:nth-child(2) { justify-content: flex-end; align-items: center; font-weight: 600; } .land .prtab td:nth-child(2)::before { content: none; } .land .prtab td:nth-child(4) { justify-content: flex-end; }
+}
+.fair--odd { border-color: var(--gold-400); } .pcard__price .sub--odd { color: var(--gold-700); }

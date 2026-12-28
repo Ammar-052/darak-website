@@ -30,7 +30,7 @@
   function group(p) { const g = DARAK.lk.purpose(p.purpose); return g && g.group; }
   function cash(list) {
     return list.filter(function (p) {
-      return group(p) === 'sale' && !p.installment && !p.ask && p.price > 0 && p.area > 0 &&
+      return group(p) === 'sale' && !p.installment && !p.ask && !DARAK.oddPrice(p) && p.price > 0 && p.area > 0 &&
         p.price / p.area > 1000 && p.price / p.area < 500000;
     });
   }
@@ -171,5 +171,45 @@
   document.addEventListener('input', function (e) { const k = e.target.dataset && e.target.dataset.pay; if (!k) return; S.v[k] = k === 'tax' ? e.target.checked : e.target.value; result(); });
   document.addEventListener('focusout', function (e) { const k = e.target.dataset && e.target.dataset.pay; if (!k || k === 'tax' || k === 'com') return; const n = num(e.target.value); e.target.value = S.v[k] = n ? n.toLocaleString('en-US') : ''; });
   document.addEventListener('click', function (e) { const b = e.target.closest('#paycalc [data-side]'); if (b) { S.side = b.dataset.side; draw(); } });
+  DARAK.boot(function () { draw(); document.addEventListener('darak:lang', draw); });
+})();
+
+/* =============================================================================
+   WHICH GROUP SUITS ME?
+
+   The question asked most about Madinaty, and the answers online are opinions.
+   Here it is counted: say the money and the rooms, and see which groups have
+   something for you now, how many, and what they start from. It ranks by how
+   much choice there is, never by which group is "better".
+   ========================================================================== */
+(function () {
+  'use strict';
+  const S = { g: 'sale', beds: '', max: '' }, T = function (a, e) { return I18N.lang === 'ar' ? a : e; }, esc = function (s) { return DARAK.esc(s); };
+  const num = function (v) { return Number(String(v || '').replace(/[٠-٩]/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(c); }).replace(/[^\d]/g, '')) || 0; };
+  function filter() { const f = { group: S.g, type: ['apartment'], city: 'madinaty' }; if (S.beds) f.beds = S.beds; if (num(S.max)) f.price_max = String(num(S.max)); return f; }
+  function result() {
+    const box = document.querySelector('#suit [data-out]'); if (!box) return;
+    const f = filter(), by = {}, D = DARAK.data(), all = DARAK.search(f);
+    all.forEach(function (p) { if (p.phase) (by[p.phase] = by[p.phase] || []).push(p); });
+    const R = Object.keys(by).sort(function (a, b) { return by[b].length - by[a].length; });
+    const q = function (z) { return 'properties.html?' + (S.g === 'rent' ? 'group=rent&' : '') + 'type=apartment&zones=' + z + (f.beds ? '&beds=' + f.beds : '') + (f.price_max ? '&price_max=' + f.price_max : ''); };
+    box.innerHTML = !R.length ? '<p class="suit__none">' + esc(T('لا توجد شقة بهذه الشروط الآن. زد الميزانية قليلًا، أو اكتب لنا ونخبرك عندما تظهر.', 'Nothing fits right now. Raise the budget a little, or write to us and we will tell you when one appears.')) + '</p>'
+      : '<p class="suit__sum">' + esc(T(I18N.num(all.length) + ' شقة تناسبك، موزعة على ' + I18N.num(R.length) + (R.length > 2 && R.length < 11 ? ' مجموعات' : ' مجموعة') + '. الأكثر اختيارًا أولًا:', I18N.num(all.length) + ' apartments fit, in ' + R.length + ' groups. Most choice first:')) + '</p><div class="suit__l">' +
+        R.slice(0, 8).map(function (z) {
+          const v = by[z].filter(function (p) { return !DARAK.partOnly(p) && !DARAK.oddPrice(p); }).map(DARAK.priceOf).filter(Boolean);
+          return '<a class="suit__i" href="' + esc(q(z)) + '"><b>' + esc(DARAK.label(D.phases, z)) + '</b><span>' + esc(T(by[z].length === 1 ? 'شقة واحدة' : by[z].length === 2 ? 'شقتان' : I18N.num(by[z].length) + (by[z].length < 11 ? ' شقق' : ' شقة'), I18N.num(by[z].length) + (by[z].length === 1 ? ' apartment' : ' apartments'))) + '</span><small>' + (v.length ? esc(T('تبدأ من ', 'from ') + I18N.money(Math.min.apply(null, v), { short: true })) : '') + '</small></a>';
+        }).join('') + '</div>';
+  }
+  function draw() {
+    const host = document.getElementById('suit'); if (!host) return;
+    const chip = function (k, v, label) { return '<button type="button" class="chip" data-suit="' + k + '" data-v="' + v + '" aria-pressed="' + (S[k] === v) + '">' + esc(label) + '</button>'; };
+    host.innerHTML = '<section class="suit"><h2>' + esc(T('أي مجموعة تناسبني؟', 'Which group suits me?')) + '</h2><p>' + esc(T('اختر، وترى المجموعات التي فيها ما يناسبك الآن.', 'Choose, and see which groups have something for you now.')) + '</p>' +
+      '<div class="suit__f"><div class="chips">' + chip('g', 'sale', T('شراء', 'Buy')) + chip('g', 'rent', T('إيجار', 'Rent')) + '</div><div class="chips">' + chip('beds', '', T('أي عدد غرف', 'Any rooms')) + chip('beds', '2', T('غرفتان', '2 rooms')) + chip('beds', '3', T('3 غرف', '3 rooms')) + chip('beds', '4', T('4 غرف', '4 rooms')) + '</div>' +
+      '<label class="field suit__m"><span>' + esc(S.g === 'rent' ? T('أقصى إيجار في الشهر (ج.م)', 'Highest monthly rent (EGP)') : T('أقصى سعر (ج.م)', 'Highest price (EGP)')) + '</span><input class="input" data-suit-max inputmode="numeric" dir="ltr" placeholder="' + (S.g === 'rent' ? '30,000' : '7,000,000') + '" value="' + esc(S.max) + '"></label></div><div data-out aria-live="polite"></div></section>';
+    result();
+  }
+  document.addEventListener('click', function (e) { const b = e.target.closest && e.target.closest('[data-suit]'); if (!b) return; if (b.dataset.suit === 'g' && S.g !== b.dataset.v) S.max = ''; S[b.dataset.suit] = b.dataset.v; draw(); });
+  document.addEventListener('input', function (e) { if (!e.target.hasAttribute || !e.target.hasAttribute('data-suit-max')) return; S.max = e.target.value; result(); });
+  document.addEventListener('focusout', function (e) { if (!e.target.hasAttribute || !e.target.hasAttribute('data-suit-max')) return; const n = num(e.target.value); e.target.value = S.max = n ? n.toLocaleString('en-US') : ''; });
   DARAK.boot(function () { draw(); document.addEventListener('darak:lang', draw); });
 })();

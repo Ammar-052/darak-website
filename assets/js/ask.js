@@ -103,7 +103,7 @@ window.DARAK_ASK = (function () {
     twinhouse: ['توين', 'توين هاوس', 'twinhouse', 'twin house', 'twin'],
     ivilla:    ['اي فيلا', 'ivilla', 'i villa', 'i-villa'],
     chalet:    ['شاليه', 'شاليهات', 'chalet'],
-    studio:    ['استوديو', 'ستوديو', 'studio'],
+    studio:    ['استوديو', 'ستوديو', 'استديو', 'ستديو', 'studio'],
     townhouse: ['تاون هاوس', 'تاون', 'townhouse', 'town house'],
     office:    ['مكتب', 'مكاتب', 'اداري', 'office'],
     shop:      ['محل', 'محلات', 'shop', 'retail'],
@@ -122,6 +122,20 @@ window.DARAK_ASK = (function () {
      No `field` means there is still nowhere to put it, and all we can do is
      look for the word in the advert's text. */
   const WORDS = [
+    /* What people in Madinaty name first. Read from the adverts' own words
+       into real fields (facts.js), so they are filters now, not a word search. */
+    { w: 'متكرر',     field: 'floor',     value: 'typ', one: true, say: ['دور متكرر', 'متكرر', 'typical floor'] },
+    { w: 'ارضي',      field: 'floor',     value: '0',   one: true, say: ['ارضي', 'ارضى', 'ground floor'] },
+    { w: 'شركه',      field: 'finishing', value: 'company',   one: true, say: ['تشطيب الشركه', 'تشطيب شركه', 'تشطيب الشركة', 'تشطيب شركة', 'تشطيبات الشركه', 'تشطيبات الشركة', 'developer finish'] },
+    { w: 'الترا',     field: 'finishing', value: 'ultra',     one: true, say: ['الترا سوبر', 'الترا لوكس', 'هاي لوكس', 'ultra'] },
+    { w: 'سوبر',      field: 'finishing', value: 'super_lux', one: true, say: ['سوبر لوكس', 'super lux'] },
+    { w: 'نص',        field: 'finishing', value: 'semi',      one: true, say: ['نص تشطيب', 'نصف تشطيب', 'semi finished', 'semi-finished'] },
+    { w: 'طوب',       field: 'finishing', value: 'red_brick', one: true, say: ['بدون تشطيب', 'من غير تشطيب', 'طوب احمر', 'مش متشطب', 'غير متشطب', 'core and shell', 'core & shell'] },
+    { w: 'خاص',       field: 'finishing', value: 'special',   one: true, say: ['تشطيب خاص', 'تشطيبات خاصه', 'تشطيبات خاصة', 'custom finish'] },
+    { w: 'حجز',       field: 'booked',    value: '1', one: true, ar: 'حجز قديم', en: 'an old booking', say: ['حجز قديم', 'عقد قديم', 'سعر قديم', 'old booking', 'old contract'] },
+    { w: 'فوري',      field: 'ready',     value: '1', one: true, ar: 'جاهزة للاستلام الآن', en: 'ready now', say: ['استلام فوري', 'استلام فورى', 'جاهزه للاستلام', 'جاهزة للاستلام', 'جاهز للاستلام', 'جاهزه للسكن', 'جاهزة للسكن', 'ready to move', 'immediate delivery'] },
+    { w: 'مجروح',     field: 'view',      value: 'open', say: ['غير مجروح', 'مش مجروح', 'not overlooked'] },
+
     { w: 'جاردن',     field: 'view',      value: 'garden' },
     { w: 'حديقة',     field: 'view',      value: 'garden' },
     { w: 'garden',    field: 'view',      value: 'garden' },
@@ -156,10 +170,8 @@ window.DARAK_ASK = (function () {
     { w: 'تراس',   ar: 'تراس',   en: 'a terrace' },
     /* `w` is cut to the letters every spelling shares, because the adverts
        write فوري and فورى, أرضي and ارضي. `say` is what people type. */
-    { w: 'استلام فور', ar: 'استلام فوري', en: 'ready to move in', say: ['استلام فوري', 'استلام فورى', 'جاهزة للاستلام', 'جاهز للاستلام', 'جاهزه للاستلام', 'ready to move', 'immediate delivery'] },
     { w: 'ول سكن',  ar: 'أول سكن',  en: 'never lived in',  say: ['اول سكن', 'first use', 'never lived in', 'brand new'] },
-    { w: 'رضي',     ar: 'دور أرضي', en: 'ground floor',    say: ['ارضي', 'ارضى', 'ground floor'] },
-    { w: 'تشطيب',   ar: 'تشطيب',    en: 'finished',        say: ['متشطب', 'تشطيب', 'سوبر لوكس', 'finished', 'finishing'] },
+    { w: 'تشطيب',   not: 'finishing', ar: 'تشطيب',    en: 'finished',        say: ['متشطب', 'تشطيب', 'سوبر لوكس', 'finished', 'finishing'] },
     { w: 'جولف',    ar: 'جولف',     en: 'the golf course', say: ['جولف', 'golf'] },
     { w: 'سمارت',   ar: 'سمارت هوم', en: 'a smart home',   say: ['سمارت', 'smart home'] }
   ];
@@ -230,7 +242,7 @@ window.DARAK_ASK = (function () {
       if (cut !== text) { named.push(p[0]); text = cut; }
     });
     let city = '';
-    if (/مدين[هة] نور|نور سيتي|noor/.test(text)) city = 'noor';
+    if (/مدين[هة] نور|نور سيتي|(?:^|\s)(?:في|فى|ب)\s*نور(?![\u0621-\u064a])|noor/.test(text)) city = 'noor';
     else if (/ساوث ?ميد|south ?med/.test(text)) city = 'southmed';
     else if (/مدينتي|مدينتى|madinaty/.test(text)) city = 'madinaty';
     if (city) {
@@ -254,7 +266,14 @@ window.DARAK_ASK = (function () {
         if (n < 40 || n > 5000) return all;
         if (/اكبر|اكتر|اكثر|فوق|الاقل|over|above|least|more/.test(cmp || '')) f.area_min = String(n);
         else if (cmp) f.area_max = String(n);
-        else { f.area_min = String(Math.floor(n * 0.9)); f.area_max = String(Math.ceil(n * 1.1)); }
+        else {
+          /* "116 متر" is a particular flat here, sold by its size, not "somewhere
+             near 116". Where that size exists it is taken at its word, give or
+             take two metres; "حوالي" and sizes we do not have stay loose. */
+          const near = function (d) { return DARAK.search({ area_min: String(n - d), area_max: String(n + d) }).length; };
+          const loose = /حوالي|تقريبا|في حدود|about|around/.test(text) || near(2) < 6;
+          f.area_min = String(loose ? Math.round(n * 0.9) : n - 2); f.area_max = String(loose ? Math.round(n * 1.1) : n + 2);
+        }
         return ' ';
       });
     }
@@ -270,9 +289,36 @@ window.DARAK_ASK = (function () {
     Object.keys(TYPE_WORDS).forEach(function (id) {
       if (TYPE_WORDS[id].some(function (w) { return has(text, w); })) types.push(id);
     });
+    /* A studio is not a type of its own in the records: it is a flat with one
+       room. Asked for as a type it found nothing, every time. */
+    const studio = types.indexOf('studio');
+    if (studio > -1) {
+      types.splice(studio, 1);
+      if (types.indexOf('apartment') === -1) types.push('apartment');
+      f.beds = '1';
+      known.push(say('استوديو (غرفة واحدة)', 'studio (one room)'));
+    }
     if (types.length) {
       f.type = types;
       known.push(types.map(DARAK.typeLabel).join(' / '));
+    }
+
+    /* ---- a garden of its own: "ارضي بجاردن", "حديقه خاصه". Not a view of one. */
+    const own = /(?:ال)?ارض[يى]\s*(?:ب|\+|و|مع )\s*(?:ال)?(?:جاردن|حديق[هة]|جنين[هة])|(?:ب|ال)?(?:حديق[هة]|جاردن|جنين[هة])\s*خاص[هة]?|private garden|own garden/;
+    if (own.test(text)) {
+      f.garden = '1';
+      known.push(say('أرضي بحديقة خاصة', 'ground floor with its own garden'));
+      text = text.replace(own, ' ');
+    }
+
+    /* ---- the floor by its number: "الدور التالت", "دور رابع" ---- */
+    const FL = [['1', 'اول'], ['2', 'تاني|ثاني'], ['3', 'تالت|ثالث'], ['4', 'رابع'], ['5', 'خامس'], ['6', 'سادس']];
+    const fl = /(?:ال|بال)?دور\s*(?:ال)?([\u0621-\u064a]+|[1-6])(?![\u0621-\u064a0-9])/.exec(text);
+    const hit = fl && FL.filter(function (x) { return x[0] === fl[1] || new RegExp('^(?:' + x[1] + ')$').test(fl[1]); })[0];
+    if (hit) {
+      f.floor = hit[0];
+      known.push(I18N.t('floor') + ' ' + (DARAK.label(DARAK.data().floors, hit[0]) || hit[0]));
+      text = text.replace(fl[0], ' ');
     }
 
     /* ---- what it is for ---- */
@@ -329,6 +375,17 @@ window.DARAK_ASK = (function () {
       known.push(I18N.num(beds) + ' ' + I18N.t('bedrooms'));
     }
 
+    /* ---- "مقدم 2 مليون": what can be paid now, not the whole price ---- */
+    const down = /(?:مقدم|down ?payment)\s*(?:حتي|حتى|لحد|في حدود|حوالي|اقل من|تحت|up to|under|of)?\s*(\d+(?:[.,]\d+)?)\s*(مليون|million|m(?![a-z0-9])|الف|thousand|k(?![a-z]))/.exec(text);
+    if (down) {
+      f.max_down = String(Math.round(parseFloat(down[1].replace(',', '.')) * (/الف|thousand|k/.test(down[2]) ? 1e3 : 1e6)));
+      f.group = 'sale'; if (!f.purpose) f.purpose = 'sale_installment';
+      known.push(say('المطلوب الآن حتى ', 'needed now up to ') + I18N.money(Number(f.max_down), { short: true }));
+      text = text.replace(down[0], ' ');
+    }
+    /* "بادجيت 25" for a flat to let is twenty-five thousand. */
+    if (f.group === 'rent') text = text.replace(/((?:بادجي?ت|ميزاني[هة]|ميزانيتي|budget|لحد|حتي|حتى|في حدود|تحت)\s*(?:ال)?\s*)(\d{2,3})(?!\d|\s*(?:الف|مليون|k|m|متر|م))/g, '$1$2 الف');
+
     /* ---- budget ---- */
     const money = text.match(/(\d+(?:[.,]\d+)?)\s*(مليون|م\b|million|mil\b|m\b|الف|ألف|thousand|k\b)?/g) || [];
     let amount = null;
@@ -348,7 +405,7 @@ window.DARAK_ASK = (function () {
       let v = null;
       if (/مليون|million|mil\b|[\d\s]m$/.test(bit)) v = num * 1e6;
       else if (/الف|ألف|thousand|[\d\s]k$/.test(bit)) v = num * 1e3;
-      else if (num >= 100000) v = num;
+      else if (num >= (f.group === 'rent' ? 5000 : 100000)) v = num;
       if (v !== null && v >= 10000) { amount = v; break; }
     }
     if (amount !== null) {
@@ -371,6 +428,22 @@ window.DARAK_ASK = (function () {
       const id = 'B' + Number(zm[1]);
       if (zones.indexOf(id) === -1) zones.push(id);
     }
+    /* "مجموعه 87": the number says which B it is in -- 87 is B8, 122 is B12. */
+    const cl = /(?:مجموع[هة]|\u0645\u062c)\s*(?:رقم)?\s*(1[6-9]|[2-9]\d|1\d\d)(?!\d)/.exec(text);
+    if (cl) {
+      const id = 'B' + Math.floor(Number(cl[1]) / 10), n = DARAK.countIf({}, 'cluster', cl[1]);
+      if (n) { f.cluster = cl[1]; known.push(say('المجموعة رقم ', 'group no. ') + cl[1]); }
+      else {
+        zones.push(id);
+        notes.push(say('المجموعة ' + cl[1] + ' تقع في ' + id + '، ولا يوجد إعلان كتب رقمها الآن. هذه كل الوحدات في ' + id + '.',
+                       'Group ' + cl[1] + ' is in ' + id + ', and no advert names it now. These are all the units in ' + id + '.'));
+      }
+    }
+    if (/لمد[هة]|المد[هة]|مد[هة]\s|شهور|اشهر|for (?:a |one |\d+ )?(?:year|month)/.test(text) && f.group === 'rent')
+      notes.push(say('مدة العقد يحددها المالك. اسأل المستشار عنها قبل المعاينة.', 'The owner sets the length of the lease. Ask the consultant about it before the viewing.'));
+    if (/مطبخ|kitchen/.test(text)) { f.amenities = ['kitchen']; known.push(DARAK.label(DARAK.data().amenities, 'kitchen')); }
+    if (/تكييف|تكيف|مكيف|air ?con/.test(text)) { (f.amenities = f.amenities || []).push('ac'); known.push(DARAK.label(DARAK.data().amenities, 'ac')); }
+
     if (zones.length) {
       const ok = (window.DARAK_ZONES && DARAK_ZONES.filterable()) || zones;
       const good = zones.filter(function (z) { return ok.indexOf(z) > -1; });
@@ -417,11 +490,15 @@ window.DARAK_ASK = (function () {
       if (t.field) {
         const key = t.field + ':' + t.value;
         if (picked[key]) return;
+        if (t.one && f[t.field] !== undefined) return;      // one floor, one finishing: the first that was named
+        if (t.field === 'floor' && f.garden) return;        // "ground with a garden" has said it already
         picked[key] = true;
+        if (t.one) { f[t.field] = t.value; recorded.push({ field: t.field, value: t.value, label: t.ar ? say(t.ar, t.en) : '' }); return; }
         (f[t.field] = f[t.field] || []).push(t.value);
         recorded.push({ field: t.field, value: t.value });
         return;
       }
+      if (t.not && f[t.not] !== undefined) return;      // "نص تشطيب" is already a filter; "تشطيب" adds nothing
       /* An English-only word is searched as the Arabic the adverts use. */
       const term = t.w;
       if (words.indexOf(term) === -1) words.push(term);
@@ -460,7 +537,7 @@ window.DARAK_ASK = (function () {
       return;
     }
     out.hidden = false;
-    const LOOKUP = { view: 'views', aspect: 'aspects', furnished: 'furnishings' };
+    const LOOKUP = { view: 'views', aspect: 'aspects', furnished: 'furnishings', floor: 'floors', finishing: 'finishings' };
     let html = '';
 
     const line = function (tag, cls, items, extra) {
@@ -478,19 +555,19 @@ window.DARAK_ASK = (function () {
     if (r.recorded && r.recorded.length) {
       const all = DARAK.data().properties || [];
       const labels = r.recorded.map(function (x) {
-        const row = DARAK.label(DARAK.data()[LOOKUP[x.field]], x.value) || x.value;
-        const n = all.filter(function (u) { return u[x.field] === x.value; }).length;
+        const row = x.label || (x.field === 'floor' ? I18N.t('floor') + ' ' : '') + (DARAK.label(DARAK.data()[LOOKUP[x.field]], x.value) || x.value);
+        const n = DARAK.countIf({}, x.field, LOOKUP[x.field] && !/^(floor|finishing)$/.test(x.field) ? [x.value] : x.value);
         return row + ' (' + I18N.num(n) + ')';
       });
       const quiet = r.recorded.reduce(function (worst, x) {
-        const said = all.filter(function (u) { return !!u[x.field]; }).length;
+        const said = all.filter(function (u) { return x.field === 'ready' ? !!u.availability : u[x.field] !== undefined && u[x.field] !== null && u[x.field] !== ''; }).length;
         return Math.max(worst, all.length - said);
       }, 0);
       html += line(I18N.t('ask_recorded'), 'recorded', labels);
       html += '<p class="ask__warn">' + DARAK.esc(
         I18N.lang === 'ar'
-          ? 'دي خانات حقيقية في دارك، لكن لسه ' + I18N.num(quiet) + ' وحدة ما سجلتهاش. ' +
-            'اللي ظاهر قالها فعلاً — والباقي غير معروف، مش مستبعَد.'
+          ? 'ما يظهر هنا مكتوب فعلاً في الإعلان. وهناك ' + I18N.num(quiet) + ' وحدة لم تذكر هذه المعلومة، ' +
+            'فهي غير معروفة وليست مستبعدة. اسأل المستشار عنها.'
           : 'These are real fields in Darak, but ' + I18N.num(quiet) + ' units have not filled ' +
             'them in yet. What you see did say so — the rest are unknown, not excluded.'
       ) + '</p>';
@@ -602,6 +679,10 @@ window.DARAK_ASK = (function () {
       (q.get(field) || '').split(',').filter(function (v) { return v && v !== 'list'; }).forEach(function (v) {
         recorded.push({ field: field, value: v });
       });
+    });
+    ['floor', 'finishing', 'booked', 'ready'].forEach(function (field) {
+      const v = q.get(field), t = v && WORDS.filter(function (x) { return x.field === field && x.value === v; })[0];
+      if (v) recorded.push({ field: field, value: v, label: t && t.ar ? say(t.ar, t.en) : '' });
     });
     const back = (q.get('words') || '').split(',').filter(Boolean);
     const labels = back.map(function (w) {

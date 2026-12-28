@@ -37,8 +37,13 @@ window.DARAK_FILTER_CHECK = (function () {
       return Number(u.rent.monthly);
     }
     if (u.purpose === 'sale_installment') {
-      if (!u.installment || u.installment.total === undefined || u.installment.total === null) return null;
-      return Number(u.installment.total);
+      /* SPEC (28 Dec 2026): the headline of an instalment unit is the whole price
+         when it is known, and otherwise the amount needed now. The search
+         compares against the headline, whichever it is. */
+      const inst = u.installment || {};
+      const whole = inst.total === undefined || inst.total === null ? null : Number(inst.total);
+      const nowSum = inst.down === undefined || inst.down === null ? null : Number(inst.down);
+      return whole !== null ? whole : nowSum;
     }
     if (u.price === undefined || u.price === null || u.price === '') return null;
     return Number(u.price);
@@ -71,7 +76,20 @@ window.DARAK_FILTER_CHECK = (function () {
 
     if (set(f.model)     && u.model !== f.model) return false;
     if (set(f.finishing) && u.finishing !== f.finishing) return false;
-    if (set(f.floor)     && String(u.floor) !== String(f.floor)) return false;
+    /* SPEC: a floor is one id. "typ", the typical floor, means any recorded
+       floor that is not the ground one, whether numbered or only called
+       typical. A unit with no floor never matches. */
+    if (set(f.floor)) {
+      const recorded = u.floor !== undefined && u.floor !== null && u.floor !== '';
+      if (!recorded) return false;
+      if (f.floor === 'typ') { if (String(u.floor) === '0') return false; }
+      else if (String(u.floor) !== String(f.floor)) return false;
+    }
+    /* SPEC: garden and booked are yes-or-nothing; cluster is an exact number. */
+    if (set(f.garden) && !(u.garden > 0)) return false;
+    if (set(f.booked) && !(u.booked > 0)) return false;
+    if (set(f.ready) && !(u.availability === 'now')) return false;        // SPEC: ready means recorded as ready now
+    if (set(f.cluster) && Number(u.cluster) !== Number(f.cluster)) return false;
 
     // bedrooms / bathrooms — exact, except the top bucket
     if (set(f.beds)) {
@@ -398,10 +416,13 @@ window.DARAK_FILTER_CHECK = (function () {
     check('⑤c ' + derived.length + ' unit(s) carry a `said` list',
       derived.length > 0);
     check('⑤c every name in `said` is a field the unit actually has',
-      derived.every(u => u.said.every(k => !!u[k])));
-    check('⑤c `said` never names anything but the three fields',
-      derived.every(u => u.said.every(k =>
-        k === 'view' || k === 'aspect' || k === 'furnished')));
+      derived.every(u => u.said.every(k => k === 'pay' ? !!u.installment : u[k] !== undefined && u[k] !== null && u[k] !== '')));
+    check('⑤c `said` never names anything but the fields read from the advert',
+      derived.every(u => u.said.every(k => ['view', 'aspect', 'furnished', 'floor', 'finishing', 'garden', 'model',
+        'cluster', 'phase', 'booked', 'alloc', 'pay'].indexOf(k) > -1)));
+    check('⑤c every floor and finishing is a real id, so the list can offer it',
+      units.every(u => (!u.floor || (DARAK.data().floors || []).some(x => x.id === String(u.floor))) &&
+                       (!u.finishing || (DARAK.data().finishings || []).some(x => x.id === u.finishing))));
     check('⑤c every value stored is a real id from its lookup',
       FIELDS.every(spec => {
         const ids = (DARAK.data()[spec.list] || []).map(r => r.id);
@@ -482,8 +503,23 @@ window.DARAK_FILTER_CHECK = (function () {
       check('⑬ sort "' + s + '" keeps the same units',
         base.length === sorted.length && base.every((v, i) => v === sorted[i]));
     });
-    const asc = DARAK.search({ group: 'sale' }, 'price_asc').map(u => DARAK.effectivePrice(u));
-    check('⑬ price_asc really is ascending', asc.every((v, i) => i === 0 || asc[i - 1] <= v), asc.join(' '));
+    /* SPEC: three runs, each in order: whole prices, then units where only the
+       amount needed now is known or the price has to be confirmed, then units
+       with no price at all. "To confirm" is well under the middle of its type. */
+    units.filter(u => DARAK.oddPrice(u)).forEach(u => {
+      const like = units.filter(x => x.type === u.type && x.city === u.city && x.purpose === 'sale_cash' && x.price > 0 && x.area > 0).map(x => x.price / x.area).sort((a, b) => a - b);
+      check('⑬ unit ' + u.code + ' needs its price confirmed, and really is low', u.purpose === 'sale_cash' && u.price / u.area < like[Math.floor(like.length / 2)], u.price + ' / ' + u.area);
+    });
+    ['price_asc', 'price_desc'].forEach(way => {
+      const runs = DARAK.search({ group: 'sale' }, way).map(u => {
+        const inst = u.installment || {};
+        const v = refPrice(u);
+        return { v: v, run: v === null ? 3 : (u.purpose === 'sale_installment' && !inst.total) || DARAK.oddPrice(u) ? 2 : 1 };
+      });
+      const wrongAt = runs.findIndex((x, i) => i > 0 && (runs[i - 1].run > x.run ||
+        (runs[i - 1].run === x.run && x.v !== null && (way === 'price_asc' ? runs[i - 1].v > x.v : runs[i - 1].v < x.v))));
+      check('⑬ ' + way + ' is in order, and no price never comes first', wrongAt === -1, wrongAt + ' ' + JSON.stringify(runs.slice(Math.max(0, wrongAt - 1), wrongAt + 1)));
+    });
 
     /* ---- 14. the headline price on a card IS the price the filter uses --
        If a card shouts one number while the search compares another, the
@@ -498,8 +534,7 @@ window.DARAK_FILTER_CHECK = (function () {
       const el = box.querySelector('.pcard__price');
       if (!el) { check('⑭ unit ' + u.code + ' card shows a price', false); return; }
       // the headline is the first number, before any "sub" caption
-      const sub = el.querySelector('.sub');
-      if (sub) sub.remove();
+      el.querySelectorAll('.sub').forEach(x => x.remove());
       const shown = Number(String(el.textContent).replace(/[^\d]/g, ''));
       check('⑭ unit ' + u.code + ' card headline (' + shown + ') = filter price (' + want + ')',
         shown === want);
@@ -523,6 +558,12 @@ window.DARAK_FILTER_CHECK = (function () {
         price_min: maybe(String(group === 'rent' ? pick([5000, 15000, 30000]) : pick([500000, 2000000, 5000000])), 0.3),
         price_max: maybe(String(group === 'rent' ? pick([20000, 50000, 90000]) : pick([2000000, 8000000, 20000000])), 0.3),
         finishing: maybe(pick(finIds), 0.15),
+        floor: maybe(pick(['typ', '0', '1', '2', '3', '4', '5']), 0.15),
+        model: maybe(pick(['200', '500', 'J', 'F3', 'XX']), 0.06),
+        garden: maybe('1', 0.08),
+        booked: maybe('1', 0.08),
+        ready: maybe('1', 0.08),
+        cluster: maybe(pick(['87', '122', '25']), 0.04),
         max_down: maybe(String(pick([1000000, 3000000])), 0.12),
         min_years: maybe(String(pick([3, 5, 7])), 0.12),
         amenities: maybe([pick(amenIds)], 0.2),
@@ -550,13 +591,13 @@ window.DARAK_FILTER_CHECK = (function () {
     if (window.DARAK_ASK) {
       const same = (a, b) => JSON.stringify(a, Object.keys(a).sort()) === JSON.stringify(b, Object.keys(b).sort());
       [
-        ['شقة استلام فوري b12', { type: ['apartment'], zones: ['B12'], words: ['استلام فور'] }],
+        ['شقة استلام فوري b12', { type: ['apartment'], zones: ['B12'], ready: '1' }],
         ['شقة للايجار غير مفروشة', { type: ['apartment'], group: 'rent', purpose: 'rent_newlaw' }],
         ['شقة مفروشة للايجار', { type: ['apartment'], group: 'rent', purpose: 'rent_furnished' }],
-        ['شقة 120 متر', { type: ['apartment'], area_min: '108', area_max: '132' }],
+        ['شقة 120 متر', { type: ['apartment'], area_min: '118', area_max: '122' }],
         ['شقة من 5 ل 8 مليون', { type: ['apartment'], price_min: '5000000', price_max: '8000000' }],
         ['شقة تحت ستة مليون ونص', { type: ['apartment'], price_max: '6500000' }],
-        ['شقة أرضي', { type: ['apartment'], words: ['رضي'] }],
+        ['شقة أرضي', { type: ['apartment'], floor: '0' }],
         ['شقة لقطة في مدينتي', { type: ['apartment'], city: 'madinaty', deal: '1' }],
         ['بريفادو', { zones: ['PRIVADO'] }],
         ['فيلا جاردنز', { zones: ['VG'] }],

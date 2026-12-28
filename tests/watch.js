@@ -11,7 +11,7 @@
    ========================================================================== */
 const vm = require('vm');
 const SITE = (process.argv[2] || 'https://darakmadinaty.com').replace(/\/+$/, '') + '/', SAY = !process.argv.includes('quiet');
-const PAGES = ['index.html', 'properties.html', 'property.html', 'prices.html', 'owners.html', 'add-property.html', 'saved.html', 'my.html', 'contact.html', 'about.html', 'visit.html', 'join.html', 'call.html', 'staff.html', 'inventory.html', 'owner.html'];
+const PAGES = ['index.html', 'properties.html', 'property.html', 'prices.html', 'owners.html', 'add-property.html', 'saved.html', 'my.html', 'contact.html', 'about.html', 'visit.html', 'join.html', 'call.html', 'staff.html', 'inventory.html', 'owner.html'].concat(require('fs').readdirSync(require('path').join(__dirname, '..')).filter(f => /^(madinaty-.*|noor-city)\.html$/.test(f)));
 const bad = [], n = {}, sleep = ms => new Promise(r => setTimeout(r, ms)), count = (k, by) => { n[k] = (n[k] || 0) + (by === undefined ? 1 : by); };
 /* One slow answer is not a fault: ask three times before saying so. */
 async function get(u, o) {

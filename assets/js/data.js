@@ -157,6 +157,7 @@ window.DARAK_DATA = {
     { id: "semi",       ar: "نصف تشطيب",           en: "Semi-finished" },
     { id: "company",    ar: "تشطيب الشركة",        en: "Developer finish" },
     { id: "standard",   ar: "تشطيب عادي",          en: "Standard" },
+    { id: "special",    ar: "تشطيب خاص",           en: "Custom finish" },
     { id: "super_lux",  ar: "سوبر لوكس",           en: "Super lux" },
     { id: "ultra",      ar: "ألترا سوبر لوكس",     en: "Ultra super lux" },
     { id: "smart",      ar: "سمارت هوم متكامل",    en: "Full smart home" }
@@ -170,7 +171,8 @@ window.DARAK_DATA = {
     { id: "4",  ar: "الرابع",    en: "4th" },
     { id: "5",  ar: "الخامس",    en: "5th" },
     { id: "6",  ar: "السادس",    en: "6th" },
-    { id: "7",  ar: "السابع",    en: "7th" }
+    { id: "7",  ar: "السابع",    en: "7th" },
+    { id: "typ", ar: "متكرر",    en: "Typical floor" }
   ],
 
   /* ---- what the windows look at --------------------------------------

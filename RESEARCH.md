@@ -542,3 +542,76 @@ https://play.google.com/store/apps/details?id=fm.aqar ·
 https://www.zawya.com/en/economy/north-africa/egypt-born-proptech-byit-expands-into-uae-d8gu5d2c ·
 https://supabase.com/docs/guides/database/extensions/pg_net ·
 https://docs.postgrest.org/en/v12/references/api/media_type_handlers.html
+
+# The fourth study: Madinaty's own offices, and the people who search there
+
+28 December 2026. Sixteen businesses read page by page (thirteen that work in
+Madinaty and Rehab, three around them), the reviews of four property apps, and
+the wording of 24 public "wanted" posts. No names or numbers of people were kept.
+
+## O. How the offices of Madinaty show and advertise
+
+| # | Business | What it does well |
+|---|---|---|
+| 115 | Contact Madinaty | Full instalment table on every card, "let until, free from", a finder for 1,953 flat models, a map of each group |
+| 116 | Akarat Madinaty | "Last updated" on each card |
+| 117 | Space | Map with services, price per m², guides by budget, comparison of groups, a written checking policy |
+| 118 | Al Essamy | A page for every city, type and group; maps, models, news |
+| 119 | Dream Homes | Pages for cash, instalments, furnished, new law |
+| 120 | Tycoon | A page for each group, a sold mark |
+| 121 | Home Advisor Egypt | Garden written beside the area |
+| 122 | Ma Ville | Down payment on the card, list and map |
+| 123 | Al Bayan Madinaty | Model on each card |
+| 124 | Al Madina | Runs flats for owners who are away |
+| 125 | Al Yabania | "Updated yesterday", "free from", "photo of a model" |
+| 126 | Etmalek | Very detailed filter |
+| 127 | Your Vision | Not read: the site did not open |
+| 128 | Easy Deal (around) | Clear cards |
+| 129 | Ajar (around) | A page per area whose title carries the count and the lowest rent, budget buttons, tables by type and size |
+| 130 | Top Cairo (around) | Many good reviews on Google Maps |
+
+Seen among them, and kept here without names because the point is only to avoid
+it ourselves: the down payment shown as the whole price, prices of 0 or 1,
+drawings in place of photos, everything marked "featured", counters that show 0,
+old rents left up, English words in Arabic pages, and an address that expired
+while search engines still list it.
+
+On social media they open with the size, the group and the floor, and tag the
+group number. That is also how people ask.
+
+## P. What people complain about, and where we stood
+
+| Complaint | Where it was read | Us, before | Us, now |
+|---|---|---|---|
+| The down payment shown as the price | Four local sites | **120 of our "cash" adverts** | "المطلوب الآن" with the rest, or a clear note |
+| Prices of 1, 10 or 100 at the top | App reviews, local sites | 7 far too low, and a unit with **no price came first** in "cheapest" | Marked "to confirm", never first |
+| Sold or let, and the advert stays | App reviews | Marked, not reportable | One press: "no longer available" |
+| No way to report a bad advert | App reviews | None | Four one-press reports on each unit |
+| Filters that find nothing | Our own test | **Floor, finishing and model found 0** | Read from the adverts, each with its count |
+| No price, no photos, thin text | Property portals' surveys | Already handled | |
+| Small buttons on a phone | Usability studies | Tick boxes were small | 44 px |
+| Extra costs learned at the viewing (maintenance difference, club, transfer) | Forums, "people also ask" | A paragraph on the price page | "Ask before you come", ticked and sent in one press |
+
+## Q. What people in Madinaty ask for
+
+Buying (11 posts): an exact size 7, from the owner 7, cash 7, a typical floor 5,
+a named group 5, the view 3, the developer's contract and not an allocation 3,
+finishing 2, an old booking 2. Renting (13): a budget 11 (18,000 to 35,000), the
+length 10, furnished 10, "today" 7, rooms 7, studios 3, with a kitchen 1.
+
+So these were built: buttons for the exact sizes, typical floor, ground with a
+garden, old booking, rent budgets of 20, 25, 35 and 50 thousand; a search box
+that understands all of it (`tests/ask-check.js`); "which group suits me?";
+17 pages for the usual searches; and "ask before you come".
+
+Not built, because it is the office's work and not the site's: asking happy
+clients for a Google review; a short
+video of each group; posts that open with size, group and floor.
+
+### Sources of the fourth study
+contact-madinaty.com, akaratmadinaty.org, spacerealestate.net, alessamy.com,
+dreamhomeseg.com, tycoon-egy.com, homeadvisoreg.com, mavillerealestate.com,
+albayan-madinaty.com, madina-eg.com, alyabania.com, etmalek.com,
+easydealmasr.com, ajar-eg.com/areas/madinaty, Google Maps profiles, and the
+Google Play pages of Aqarmap, Bayut Egypt, Dubizzle and TMG Life, all read on
+28 December 2026.

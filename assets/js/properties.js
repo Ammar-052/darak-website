@@ -15,8 +15,10 @@
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 
   /* Plain single-value fields that map straight onto a form control. */
-  const TEXT_FIELDS = ['code', 'city', 'floor', 'finishing', 'model',
+  const TEXT_FIELDS = ['code', 'city', 'floor', 'finishing', 'model', 'cluster',
                        'max_down', 'min_years'];
+  /* Yes or nothing: a garden of its own, an old booking. */
+  const FLAGS = ['garden', 'booked', 'ready'];
   /* Fields that hold a list, stored in the URL comma-separated. */
   /* `words` comes from the spoken/typed search in ask.js. It is a list like
      the others so it survives the URL, but it has no form control of its
@@ -58,6 +60,7 @@
       const v = q.get(k);
       if (v) state[k] = v.split(',').map(s => s.trim()).filter(Boolean);
     });
+    FLAGS.forEach(k => { if (q.get(k)) state[k] = '1'; });
     if (q.get('featured')) state.featured = '1';
     if (q.get('deal')) state.deal = '1';
     if (q.get('sure')) state.sure = '1';
@@ -173,10 +176,11 @@
       { min: 20000000 }
     ],
     rent: [
-      { max: 10000 },
-      { min: 10000, max: 20000 },
-      { min: 20000, max: 40000 },
-      { min: 40000 }
+      { max: 20000 },
+      { max: 25000 },
+      { max: 35000 },
+      { min: 35000, max: 50000 },
+      { min: 50000 }
     ]
   };
 
@@ -193,9 +197,48 @@
   function buildSelects() {
     const D = DARAK.data();
     DARAK.fillSelect($('[name="city"]'),      D.cities,     I18N.t('all_cities'));
-    DARAK.fillSelect($('[name="finishing"]'), D.finishings, I18N.t('any'));
-    DARAK.fillSelect($('[name="floor"]'),     D.floors,     I18N.t('any'));
-    DARAK.fillSelect($('[name="model"]'),     D.models,     I18N.t('all_models'));
+  }
+
+  /* The floor, the finishing and the model, each with how many units answer
+     it, and nothing on the list that would find none. The models are the ones
+     our own adverts name, not a list somebody wrote once. */
+  function buildCounted() {
+    const D = DARAK.data();
+    const names = {};
+    (D.properties || []).forEach(p => { if (p.model) names[p.model] = 1; });
+    const models = Object.keys(names).sort((a, b) => (/^\d/.test(b) - /^\d/.test(a)) || (parseInt(a, 10) - parseInt(b, 10)) || a.localeCompare(b)).map(m => ({ id: m, ar: m, en: m }));
+    const typ = (D.floors || []).filter(x => x.id === 'typ');
+    [['floor', typ.concat((D.floors || []).filter(x => x.id !== 'typ')), I18N.t('any')], ['finishing', D.finishings, I18N.t('any')], ['model', models, I18N.t('all_models')]].forEach(x => {
+      const el = $('[name="' + x[0] + '"]'); if (!el) return;
+      const base = Object.assign({}, state); delete base[x[0]];
+      el.innerHTML = '<option value="">' + DARAK.esc(x[2]) + '</option>' + x[1].map(o => {
+        const n = DARAK.countIf(base, x[0], o.id);
+        return n || state[x[0]] === o.id ? '<option value="' + DARAK.esc(o.id) + '">' + DARAK.esc(I18N.pick(o)) + ' (' + I18N.num(n) + ')</option>' : '';
+      }).join('');
+    });
+    FLAGS.forEach(k => {
+      const n = $('[data-flag-n="' + k + '"]'), base = Object.assign({}, state); delete base[k];
+      if (n) n.textContent = I18N.num(DARAK.countIf(base, k, '1'));
+    });
+  }
+
+  /* Madinaty is sold by the size: people write "116" or "140 metres" and mean
+     exactly that flat. The sizes there are most of, each a press away; a
+     couple of metres either way is the same flat measured by somebody else. */
+  const SIZE_SLACK = 2;
+  function buildSizes() {
+    const host = $('[data-sizes]'); if (!host) return;
+    const base = Object.assign({}, state); delete base.area_min; delete base.area_max;
+    const set = a => ({ area_min: String(a - SIZE_SLACK), area_max: String(a + SIZE_SLACK) }), tally = {};
+    DARAK.search(base).forEach(p => { if (p.type === 'apartment' && p.area) tally[p.area] = (tally[p.area] || 0) + 1; });
+    const taken = [];
+    Object.keys(tally).map(Number).sort((a, b) => tally[b] - tally[a]).forEach(a => { if (taken.length < 8 && !taken.some(b => Math.abs(a - b) <= SIZE_SLACK * 2)) taken.push(a); });
+    host.innerHTML = taken.sort((a, b) => a - b).map(a => {
+      const s = set(a), on = state.area_min === s.area_min && state.area_max === s.area_max;
+      return '<button class="chip chip--preset" type="button" data-size="' + a + '" aria-pressed="' + on + '">' + I18N.num(a) + (I18N.lang === 'ar' ? ' م²' : ' m²') +
+        '<span class="chip__n">' + I18N.num(count(Object.assign({}, base, s))) + '</span></button>';
+    }).join('');
+    host.hidden = !taken.length;
   }
 
   function buildGroupTabs() {
@@ -321,9 +364,9 @@
         const said = all.filter(u => !!u[spec.field]).length;
         const quiet = all.length - said;
         const t = {
-          ar: I18N.num(said) + ' وحدة من ' + I18N.num(all.length) + ' سجّلت هذه الخانة. ' +
-              'الـ' + I18N.num(quiet) + ' الباقية لم تقلها — وده مش معناه لأ، ده معناه إن محدش كتبها. ' +
-              'لو الخانة دي مهمة ليك، اسأل المستشار.',
+          ar: 'هذه المعلومة مكتوبة في ' + I18N.num(said) + ' وحدة من ' + I18N.num(all.length) + '. ' +
+              'الباقي (' + I18N.num(quiet) + ') لم يذكرها، وهذا لا يعني أنها غير موجودة. ' +
+              'إن كانت تهمك فاسأل المستشار.',
           en: I18N.num(said) + ' of ' + I18N.num(all.length) + ' units record this. ' +
               'The other ' + I18N.num(quiet) + ' did not say — which is not a no, ' +
               'it means nobody wrote it down. If it matters to you, ask a consultant.'
@@ -443,6 +486,7 @@
     $$('[data-amenity]').forEach(cb => {
       cb.checked = has('amenities', cb.getAttribute('data-amenity'));
     });
+    $$('[data-flag]').forEach(cb => { cb.checked = !!state[cb.getAttribute('data-flag')]; });
     $$('[data-pick]').forEach(cb => {
       cb.checked = has(cb.getAttribute('data-pick'), cb.getAttribute('data-value'));
     });
@@ -478,6 +522,7 @@
       const v = String(el.value || '').trim();
       if (v) state[k] = v; else delete state[k];
     });
+    $$('[data-flag]').forEach(cb => { const k = cb.getAttribute('data-flag'); if (cb.checked) state[k] = '1'; else delete state[k]; });
     const am = $$('[data-amenity]').filter(cb => cb.checked).map(cb => cb.getAttribute('data-amenity'));
     if (am.length) state.amenities = am; else delete state.amenities;
     PICKS.forEach(spec => {
@@ -494,6 +539,8 @@
     buildPresets();
     buildRange('price');
     buildRange('area');
+    buildSizes();
+    buildCounted();
     buildMap();
     syncForm();
     if (I18N.applyToTree) I18N.applyToTree($('#filters'));
@@ -603,6 +650,10 @@
     if (state.model)     add('model', I18N.t('model') + ' ' + state.model);
     if (state.floor)     add('floor', I18N.t('floor') + ': ' + DARAK.label(D.floors, state.floor));
     if (state.finishing) add('finishing', DARAK.label(D.finishings, state.finishing));
+    if (state.cluster)   add('cluster', (I18N.lang === 'ar' ? 'المجموعة رقم ' : 'Group no. ') + state.cluster);
+    if (state.garden)    add('garden', I18N.lang === 'ar' ? 'أرضي بحديقة خاصة' : 'Ground floor with its own garden');
+    if (state.ready)     add('ready', I18N.lang === 'ar' ? 'جاهزة للاستلام' : 'Ready now');
+    if (state.booked)    add('booked', I18N.lang === 'ar' ? 'حجز قديم' : 'An old booking');
     if (state.max_down)  add('max_down', I18N.t('max_down') + ' ' + money(state.max_down));
     if (state.min_years) add('min_years', I18N.num(state.min_years) + '+ ' + (I18N.lang === 'ar' ? 'سنوات' : 'years'));
     if (state.featured)  add('featured', I18N.lang === 'ar' ? 'المدفوعة فقط' : 'Paid adverts only');
@@ -658,6 +709,9 @@
     else           add(!state.price_min && !state.price_max, T('أقل من 20 ألف', 'Under 20K'), { price_max: '20000' });
     [2, 3].forEach(b => add(!state.beds, I18N.num(b) + ' ' + I18N.t('bedrooms'), { beds: String(b) }));
     ['villa', 'apartment'].forEach(t => add(!(state.type || []).length, DARAK.typeLabel(t, true), { type: [t] }));
+    add(!state.floor && !state.garden, T('دور متكرر', 'Typical floor'), { floor: 'typ' });
+    add(!state.floor && !state.garden, T('أرضي بحديقة', 'Ground with a garden'), { garden: '1' });
+    if (!isRent()) add(!state.max_down && !state.price_max, T('المطلوب الآن حتى 3 مليون', 'Up to 3M needed now'), { max_down: '3000000' });
     add(!state.fresh, T('آخر 30 يوم', 'Last 30 days'), { fresh: '1' });
     add(!state.sure,  T('معروضة حاليًا', 'Currently advertised'), { sure: '1' });
     if (!isRent()) {
@@ -670,7 +724,7 @@
     add(!(state.aspect || []).length, T('بحري', 'North-facing'), { aspect: ['north'] });
     return c.map(o => Object.assign(o, { n: count(plusState(o.set)) }))
             .filter(o => o.n > 0 && o.n < total)      // it must narrow, and leave something
-            .slice(0, 8);
+            .slice(0, 10);
   }
 
   /* Every filter that is on, loosened one at a time. The best few are the
@@ -703,9 +757,10 @@
         amenities: T('المميزات', 'amenities'), view: T('الفيو', 'view'),
         aspect: T('الاتجاه', 'direction'), furnished: T('الفرش', 'furnishing') })[k], { [k]: null });
     });
-    ['floor', 'finishing', 'model', 'max_down', 'min_years', 'fresh', 'sure', 'deal', 'featured', 'code'].forEach(k => {
+    ['floor', 'finishing', 'model', 'cluster', 'garden', 'booked', 'ready', 'max_down', 'min_years', 'fresh', 'sure', 'deal', 'featured', 'code'].forEach(k => {
       if (state[k]) add(T('بدون شرط ', 'Without: ') + ({
         floor: I18N.t('floor'), finishing: I18N.t('finishing'), model: I18N.t('model'),
+        cluster: T('رقم المجموعة', 'group number'), garden: T('الحديقة الخاصة', 'its own garden'), booked: T('الحجز القديم', 'old booking'), ready: T('الاستلام الفوري', 'ready now'),
         max_down: I18N.t('max_down'), min_years: T('سنوات التقسيط', 'instalment years'),
         fresh: T('آخر 30 يوم', 'last 30 days'), sure: T('معروضة حاليًا', 'currently advertised'),
         deal: T('أقل من المشابه', 'below similar units'), featured: T('المدفوعة', 'paid adverts'),
@@ -769,6 +824,9 @@
     f.setAttribute('data-open', String(open));
     $('#f-toggle').setAttribute('aria-expanded', String(open));
     document.documentElement.classList.toggle('has-sheet', open && phone());
+    /* On a phone it covers the whole screen, so it says that it is a window. */
+    if (open && phone()) { f.setAttribute('role', 'dialog'); f.setAttribute('aria-modal', 'true'); }
+    else { f.removeAttribute('role'); f.removeAttribute('aria-modal'); }
     if (open && phone()) {
       history.pushState({ sheet: 1 }, '');
       f.scrollTop = 0;
@@ -954,6 +1012,14 @@
         rebuild();
         update();
         return;
+      }
+
+      const size = e.target.closest('[data-size]');
+      if (size) {
+        const a = Number(size.getAttribute('data-size')), on = size.getAttribute('aria-pressed') === 'true';
+        delete state.area_min; delete state.area_max;
+        if (!on) { state.area_min = String(a - SIZE_SLACK); state.area_max = String(a + SIZE_SLACK); }
+        rebuild(); update(); return;
       }
 
       const chip = e.target.closest('.chip');

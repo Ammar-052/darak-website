@@ -102,7 +102,7 @@ window.DARAK_ZONES = (function () {
     (DARAK.data().properties || []).forEach(p => {
       const lk = DARAK.lk.purpose(p.purpose);
       if (!lk || lk.group !== 'sale') return;
-      if (p.installment || !(p.price > 0) || !(p.area > 0) || !p.phase) return;
+      if (p.installment || !(p.price > 0) || !(p.area > 0) || !p.phase || DARAK.oddPrice(p)) return;
       const v = p.price / p.area;
       if (v < 1000 || v > 500000) return;           // a typo, not a unit
       (by[p.phase] = by[p.phase] || []).push(v);

@@ -40,7 +40,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-28.1">
+<link rel="stylesheet" href="assets/css/styles.css?v=2026-12-28.2">
 <!-- The trail the visible breadcrumb draws, in the form a crawler reads.
      Arabic, because that is what this page serves before any script runs
      and therefore what Google indexes as the default. -->
@@ -199,9 +199,9 @@
       <div class="layout-filters">
 
         <!-- =========================== FILTERS =========================== -->
-        <aside class="filters" id="filters" data-open="false">
+        <aside class="filters" id="filters" data-open="false" aria-labelledby="f-head">
           <div class="filters__head">
-            <h2 data-en="Find your unit">ابحث عن وحدتك</h2>
+            <h2 id="f-head" data-en="Find your unit">ابحث عن وحدتك</h2>
             <button class="filters__clear" type="button" id="f-clear" data-en="Clear all">مسح الكل</button>
             <button class="filters__x" type="button" id="f-close" aria-label="إغلاق" data-en-aria-label="Close">✕</button>
           </div>
@@ -242,6 +242,7 @@
             <!-- 5 ─ AREA -------------------------------------------------- -->
             <div class="fgroup">
               <h3 data-en="Built-up area (m²)">المساحة (م²)</h3>
+              <div class="chips chips--presets" data-sizes hidden></div>
               <div data-range="area"></div>
             </div>
 
@@ -255,7 +256,29 @@
               <div class="zmap-host" id="zone-map" data-zone-map hidden></div>
             </div>
 
-            <!-- 7 ─ EVERYTHING ELSE --------------------------------------- -->
+            <!-- 7 ─ WHAT MADINATY ASKS FOR FIRST: the floor, the finishing, a
+                 garden of its own, an old booking. They were buried in "more
+                 filters" and, until December 2026, found nothing at all: the
+                 records never held them. facts.js reads them from the adverts. -->
+            <div class="fgroup">
+              <h3 data-en="Floor and finishing">الدور والتشطيب</h3>
+              <div class="fpair">
+                <div class="field">
+                  <label for="f-floor" data-en="Floor">الدور</label>
+                  <select id="f-floor" class="select" name="floor"></select>
+                </div>
+                <div class="field">
+                  <label for="f-finishing" data-en="Finishing">التشطيب</label>
+                  <select id="f-finishing" class="select" name="finishing"></select>
+                </div>
+              </div>
+              <label class="check"><input type="checkbox" data-flag="garden"><span><span data-en="Ground floor with its own garden">أرضي بحديقة خاصة</span> <span class="check__n" data-flag-n="garden"></span></span></label>
+              <label class="check"><input type="checkbox" data-flag="ready"><span><span data-en="Ready to move in now">جاهزة للاستلام الآن</span> <span class="check__n" data-flag-n="ready"></span></span></label>
+              <label class="check"><input type="checkbox" data-flag="booked"><span><span data-en="An old booking (an older price)">حجز قديم (بسعر أقدم)</span> <span class="check__n" data-flag-n="booked"></span></span></label>
+              <p class="u-small u-muted u-mb0" data-en="Read from the adverts' own words. An advert that does not mention it is not shown.">مأخوذة من كلام الإعلانات. الإعلان الذي لم يذكرها لا يظهر هنا.</p>
+            </div>
+
+            <!-- 8 ─ EVERYTHING ELSE --------------------------------------- -->
             <details class="fmore">
               <summary data-en="More filters">مزيد من الفلاتر</summary>
 
@@ -266,16 +289,12 @@
                 <div class="chips" data-chips="baths"></div>
               </div>
               <div class="field">
-                <label for="f-floor" data-en="Floor">الدور</label>
-                <select id="f-floor" class="select" name="floor"></select>
-              </div>
-              <div class="field">
-                <label for="f-finishing" data-en="Finishing">التشطيب</label>
-                <select id="f-finishing" class="select" name="finishing"></select>
-              </div>
-              <div class="field">
                 <label for="f-model" data-en="Model">النموذج</label>
                 <select id="f-model" class="select" name="model"></select>
+              </div>
+              <div class="field">
+                <label for="f-cluster" data-en="Group number inside the area (e.g. 87)">رقم المجموعة داخل المنطقة (مثل 87)</label>
+                <input id="f-cluster" class="input" name="cluster" type="number" min="1" max="210" inputmode="numeric" placeholder="87">
               </div>
 
               <h4 class="fmore__h" data-en="Instalment options">خيارات التقسيط</h4>
@@ -400,6 +419,7 @@
       </div>
     </div>
   </section>
+<!-- land:start, written by tools/build-pages.js --><section class="section section--sand land-links"><div class="container"><h2 data-en="Go straight to what you are looking for">ادخل مباشرة على ما تبحث عنه</h2><div class="chips"><a class="chip" href="madinaty-apartments-for-sale.html" data-en="Apartments for sale in Madinaty">شقق للبيع في مدينتي</a><a class="chip" href="madinaty-apartments-for-rent.html" data-en="Apartments for rent in Madinaty">شقق للإيجار في مدينتي</a><a class="chip" href="madinaty-furnished-rent.html" data-en="Furnished apartments for rent in Madinaty">شقق مفروشة للإيجار في مدينتي</a><a class="chip" href="madinaty-villas-for-sale.html" data-en="Villas for sale in Madinaty">فيلات للبيع في مدينتي</a><a class="chip" href="madinaty-apartments-instalments.html" data-en="Apartments on instalments in Madinaty">شقق بالتقسيط في مدينتي</a><a class="chip" href="madinaty-ground-floor-garden.html" data-en="Ground-floor apartments with a private garden in Madinaty">شقق أرضي بحديقة خاصة في مدينتي</a><a class="chip" href="madinaty-b1.html" data-en="Apartments for sale in B1, Madinaty">شقق B1 مدينتي للبيع</a><a class="chip" href="madinaty-b2.html" data-en="Apartments for sale in B2, Madinaty">شقق B2 مدينتي للبيع</a><a class="chip" href="madinaty-b3.html" data-en="Apartments for sale in B3, Madinaty">شقق B3 مدينتي للبيع</a><a class="chip" href="madinaty-b6.html" data-en="Apartments for sale in B6, Madinaty">شقق B6 مدينتي للبيع</a><a class="chip" href="madinaty-b8.html" data-en="Apartments for sale in B8, Madinaty">شقق B8 مدينتي للبيع</a><a class="chip" href="madinaty-b10.html" data-en="Apartments for sale in B10, Madinaty">شقق B10 مدينتي للبيع</a><a class="chip" href="madinaty-b11.html" data-en="Apartments for sale in B11, Madinaty">شقق B11 مدينتي للبيع</a><a class="chip" href="madinaty-b12.html" data-en="Apartments for sale in B12, Madinaty">شقق B12 مدينتي للبيع</a><a class="chip" href="madinaty-b14.html" data-en="Apartments for sale in B14, Madinaty">شقق B14 مدينتي للبيع</a><a class="chip" href="madinaty-privado.html" data-en="Apartments for sale in Privado, Madinaty">شقق بريفادو مدينتي للبيع</a><a class="chip" href="noor-city.html" data-en="Homes for sale in Noor City">وحدات للبيع في مدينة نور</a></div></div></section><!-- land:end -->
 </main>
 
 <footer class="site-footer">
@@ -462,23 +482,24 @@
   <i data-icon="whatsapp"></i><span data-en="Chat with us">تحدّث معنا</span>
 </a>
 
-<script src="assets/js/config.js?v=2026-12-28.1"></script>
-<script src="assets/js/guard.js?v=2026-12-28.1"></script>
-<script src="assets/js/i18n.js?v=2026-12-28.1"></script>
-<script src="assets/js/content.js?v=2026-12-28.1"></script>
-<script src="assets/js/data.js?v=2026-12-28.1"></script>
-<script src="assets/js/extras.js?v=2026-12-28.1"></script>
-<script src="assets/js/cloud.js?v=2026-12-28.1"></script>
-<script src="assets/js/account.js?v=2026-12-28.1"></script>
-<script src="assets/js/arabic.js?v=2026-12-28.1"></script>
-<script src="assets/js/ui.js?v=2026-12-28.1"></script>
-<script src="assets/js/ask.js?v=2026-12-28.1"></script>
-<script src="assets/js/watch.js?v=2026-12-28.1"></script>
-<script src="assets/js/shortlist.js?v=2026-12-28.1"></script>
-<script src="assets/js/leads.js?v=2026-12-28.1"></script>
-<script src="assets/js/geo.js?v=2026-12-28.1"></script>
-<script src="assets/js/zones.js?v=2026-12-28.1"></script>
-<script src="assets/js/properties.js?v=2026-12-28.1"></script>
-<script src="assets/js/customer.js?v=2026-12-28.1"></script>
+<script src="assets/js/config.js?v=2026-12-28.2"></script>
+<script src="assets/js/guard.js?v=2026-12-28.2"></script>
+<script src="assets/js/i18n.js?v=2026-12-28.2"></script>
+<script src="assets/js/content.js?v=2026-12-28.2"></script>
+<script src="assets/js/data.js?v=2026-12-28.2"></script>
+<script src="assets/js/facts.js?v=2026-12-28.2"></script>
+<script src="assets/js/extras.js?v=2026-12-28.2"></script>
+<script src="assets/js/cloud.js?v=2026-12-28.2"></script>
+<script src="assets/js/account.js?v=2026-12-28.2"></script>
+<script src="assets/js/arabic.js?v=2026-12-28.2"></script>
+<script src="assets/js/ui.js?v=2026-12-28.2"></script>
+<script src="assets/js/ask.js?v=2026-12-28.2"></script>
+<script src="assets/js/watch.js?v=2026-12-28.2"></script>
+<script src="assets/js/shortlist.js?v=2026-12-28.2"></script>
+<script src="assets/js/leads.js?v=2026-12-28.2"></script>
+<script src="assets/js/geo.js?v=2026-12-28.2"></script>
+<script src="assets/js/zones.js?v=2026-12-28.2"></script>
+<script src="assets/js/properties.js?v=2026-12-28.2"></script>
+<script src="assets/js/customer.js?v=2026-12-28.2"></script>
 </body>
 </html>

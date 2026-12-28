@@ -482,7 +482,7 @@
     ['title', 20, 'العنوان', 'The title', 'من 4 لـ 16 كلمة = 20. أطول = 10. أقصر = 6. علامات مكررة زي !!! بتنقص 5.', '4 to 16 words = 20. Longer = 10. Shorter = 6. Repeated marks like !!! cost 5.', 'مثال كويس: شقة 120 متر، 3 غرف، دور تاني، فيو جاردن، B8.', 'A good one: 120 m\u00b2 flat, 3 bedrooms, second floor, garden view, B8.'],
     ['text', 15, 'الوصف', 'The description', 'نقط قصيرة = 15. أقل من 15 كلمة = 8. فقرة أطول من 80 كلمة = 5. مفيش وصف = صفر.', 'Short points = 15. Under 15 words = 8. A paragraph over 80 words = 5. None = 0.', 'محدش بيقرا بلوك كلام على الموبايل.', 'Nobody reads a block of text on a phone.']
   ];
-  let qMine = null, qShow = 12, qOdd = 6;
+  let qMine = null, qShow = 12, qOdd = 6, qPay = 5;
   function myAgent() {
     const w = window.DARAK_ACCOUNT && DARAK_ACCOUNT.who && DARAK_ACCOUNT.who();
     const p = w && window.DARAK_PEOPLE && DARAK_PEOPLE.byId(w.person);
@@ -516,10 +516,22 @@
        and were filed as a flat, or said B14 and were filed under B12. */
     const odd = window.DARAK_ADVERT ? scored.map(r => ({ p: r.p, c: DARAK_ADVERT.clash(r.p) })).filter(r => r.c.length) : [];
     const nm = (k, v) => k === 'type' ? DARAK.typeLabel(v) : k === 'phase' ? DARAK.label(DARAK.data().phases, v) : n(v) + t(' م²', ' m²');
-    const oddBox = !odd.length ? '' : '<section class="panel qodd"><header class="panel__h"><h2>' + esc(t('العنوان بيقول حاجة، والمسجّل حاجة تانية', 'The title says one thing, the record another')) + ' <small>(' + n(odd.length) + ')</small></h2></header>' +
+    /* December 2026: 145 of our own "cash" adverts say in their text that instalments
+       are still owed. The site already shows them as what they are (ui.js); here is
+       the list, so the record itself is put right. */
+    const pay = scored.filter(r => r.p.was === 'sale_cash');
+    const payBox = !pay.length ? '' : '<section class="panel qodd"><header class="panel__h"><h2>' + esc(t('مسجّلة كاش، والإعلان بيقول عليها أقساط', 'Recorded as cash, and the advert says instalments are left')) + ' <small>(' + n(pay.length) + ')</small></h2></header>' +
+      '<p class="panel__note">' + esc(t('الموقع بيعرضها للعميل صح لوحده. بس صلّح المسجّل: افتح الوحدة، واتأكد من المالك، ودوس "خليها تقسيط".', 'The site already shows them correctly to customers. Put the record right too: open the unit, check with the owner, and press "Make it instalments".')) + '</p><ul class="qodd__l">' +
+      pay.slice(0, qPay).map(r => { const i = r.p.installment || {}; return '<li><a href="inventory.html#unit=' + esc(r.p.code) + '"><b>' + esc(DARAK.unitTitle(r.p)) + '</b><small>' + esc((i.is === 'now' ? t('المطلوب دلوقتي ', 'Needed now ') + n(i.down) : i.is === 'ask' ? t('مش واضح السعر شامل الباقي ولا لأ', 'Unclear whether the price includes the rest') : t('الإجمالي ', 'Total ') + n(i.total)) + ' · ' + DARAK_PEOPLE.agent(r.p.agent)) + '</small></a></li>'; }).join('') + '</ul>' +
+      (pay.length > qPay ? '<button type="button" class="btn btn--sm btn--ghost" data-qpay>' + esc(t('وريني الباقي (', 'Show the rest (') + (pay.length - qPay) + ')') + '</button>' : '') + '</section>';
+    const low40 = scored.filter(r => r.p.was !== 'sale_cash' && DARAK.oddPrice(r.p));
+    const lowBox = !low40.length ? '' : '<section class="panel qodd"><header class="panel__h"><h2>' + esc(t('سعرها أقل بكتير من اللي زيها', 'Priced far under units like it')) + ' <small>(' + n(low40.length) + ')</small></h2></header>' +
+      '<p class="panel__note">' + esc(t('غالبًا ده المقدّم مكتوب في خانة السعر، أو رقم ناقص. اسأل المالك وصلّحها. لحد ما تتصلّح، الموقع بيقول للعميل إن السعر محتاج تأكيد.', 'Usually a down payment in the price box, or a digit missing. Ask the owner and correct it. Until then the site tells customers the price has to be confirmed.')) + '</p><ul class="qodd__l">' +
+      low40.map(r => '<li><a href="inventory.html#unit=' + esc(r.p.code) + '"><b>' + esc(DARAK.unitTitle(r.p)) + '</b><small>' + esc(n(r.p.price) + t(' ج.م · المتر بـ ', ' EGP · per m² ') + n(Math.round(r.p.price / r.p.area)) + ' · ' + DARAK_PEOPLE.agent(r.p.agent)) + '</small></a></li>').join('') + '</ul></section>';
+    const oddBox = lowBox + payBox + (!odd.length ? '' : '<section class="panel qodd"><header class="panel__h"><h2>' + esc(t('العنوان بيقول حاجة، والمسجّل حاجة تانية', 'The title says one thing, the record another')) + ' <small>(' + n(odd.length) + ')</small></h2></header>' +
       '<p class="panel__note">' + esc(t('العميل بيفلتر بالمسجّل، فلو مكتوب "فيلا" ومسجّلة شقة، اللي بيدوّر على فيلا مش هيشوفها. افتحها وهتلاقي زرار يصلّحها بضغطة، أو صلّح العنوان لو المسجّل هو الصح.', 'Customers filter by the record. If it reads "villa" and is filed as a flat, nobody looking for a villa sees it. Open it and press the button, or correct the title if the record is right.')) + '</p><ul class="qodd__l">' +
       odd.slice(0, qOdd).map(r => '<li><a href="inventory.html#unit=' + esc(r.p.code) + '"><b>' + esc(DARAK.unitTitle(r.p)) + '</b><small>' + esc(r.c.map(c => t('العنوان: ', 'Title: ') + nm(c.k, c.says) + t(' · المسجّل: ', ' · Record: ') + nm(c.k, c.has)).join(t('، ', ', ')) + ' · ' + DARAK_PEOPLE.agent(r.p.agent)) + '</small></a></li>').join('') + '</ul>' +
-      (odd.length > qOdd ? '<button type="button" class="btn btn--sm btn--ghost" data-qodd>' + esc(t('وريني الباقي (', 'Show the rest (') + (odd.length - qOdd) + ')') + '</button>' : '') + '</section>';
+      (odd.length > qOdd ? '<button type="button" class="btn btn--sm btn--ghost" data-qodd>' + esc(t('وريني الباقي (', 'Show the rest (') + (odd.length - qOdd) + ')') + '</button>' : '') + '</section>');
 
     const low = scored.filter(r => r.q.score < 85);
     if (!low.length) return oddBox + how + head + allWell(t('كل الإعلانات دي مكتوبة كويس.', 'All of these are written well.'));
@@ -567,6 +579,7 @@
       if (m) { qMine = m.dataset.qmine === '1'; qShow = 12; }
       else if (e.target.closest('[data-qmore]')) qShow += 12;
       else if (e.target.closest('[data-qodd]')) qOdd = 1000;
+      else if (e.target.closest('[data-qpay]')) qPay = 1000;
       else return;
       ql.innerHTML = renderQuality(); DARAK.hydrateIcons();
     });
