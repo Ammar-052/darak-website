@@ -1090,6 +1090,12 @@ it breaks their rules and costs the office its account. The database half is
   the code checks after every change, and the button presser every Friday. When something
   is wrong, GitHub sends an email.
 
+To have every button pressed after a particular change, write `[every button]`
+in its commit message. GitHub does it on its own computers. On a laptop, three
+browsers at once (`AT_ONCE=3`) finish sooner than nine: past that the memory
+runs out. `ONLY=inventory,units` presses only the pages with those words in
+their address.
+
 ## 5d. Putting it on a real .com
 
 The site is live at `ammar-052.github.io/darak-website` and works. A domain

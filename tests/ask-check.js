@@ -6,7 +6,7 @@
    is copied. For each: what the box must have understood, and that the results
    page has something to show for it. "all" prints every sentence and its answer.
    ========================================================================== */
-const w = require('./engine')(['ask']);
+const w = require('./engine')(['ask', 'watch']);
 
 const CASES = [
   ['مطلوب شقة 116 متر دور متكرر كاش من المالك', { type: ['apartment'], area_min: '114', area_max: '118', floor: 'typ', purpose: 'sale_cash' }],
@@ -41,7 +41,20 @@ let bad = 0; const same = (a, b) => (typeof b === 'function' ? !!b(a) : JSON.str
 for (const [text, want] of CASES) {
   const r = w.DARAK_ASK.parse(text), f = r.f || {}, wrong = Object.keys(want).filter(k => !same(f[k], want[k]));
   const n = w.DARAK.search(Object.assign({ group: 'sale' }, f, { words: f.words })).length;
+  /* and it says so in words: no inside code ("typ", "1") may reach a reader */
+  (r.recorded || []).forEach(x => { const said = w.DARAK_ASK.named(x); if (!said || said === String(x.value) || !/[\u0600-\u06FF]/.test(said) || /[a-z]{2,}/i.test(said)) wrong.push('says "' + said + '" for ' + x.field); });
   if (wrong.length) bad++;
   if (wrong.length || process.argv[2] === 'all') console.log((wrong.length ? 'WRONG ' : 'ok    ') + text + '\n        ' + JSON.stringify(f) + '  -> ' + n + ' units' + (wrong.length ? '\n        wanted ' + wrong.map(k => k + '=' + (typeof want[k] === 'function' ? '(rule)' : JSON.stringify(want[k]))).join(' ') : '') + ((r.notes || []).length ? '\n        ' + r.notes.join(' | ') : ''));
 }
-console.log((CASES.length - bad) + '/' + CASES.length + ' sentences understood'); process.exit(bad ? 1 : 0);
+console.log((CASES.length - bad) + '/' + CASES.length + ' sentences understood');
+
+/* A saved search is called by everything that was chosen. Each filter has to
+   change the name, and in Arabic no inside code may show. */
+const FILTERS = { purpose: 'rent_furnished', group: 'rent', city: 'noor', zones: ['B12'], beds: '3', baths: '2', price_min: '1000000', price_max: '6000000', area_min: '114', area_max: '118', floor: 'typ', finishing: 'super_lux', garden: '1', cluster: '122', model: '100', booked: '1', ready: '1', max_down: '2000000', min_years: '5', view: ['garden'], aspect: ['north'], furnished: ['full'], amenities: ['kitchen'], deal: '1', sure: '1', fresh: '1', featured: '1', code: '131612737' };
+const plain = w.DARAK_WATCH.describe({ type: ['apartment'] }), mute = Object.keys(FILTERS).filter(k => {
+  const s = w.DARAK_WATCH.describe({ type: ['apartment'], [k]: FILTERS[k] });
+  if (process.argv[2] === 'all') console.log('  ' + k + ': ' + s);
+  return s === plain || /[a-z_]{3,}/.test(s);
+});
+if (mute.length) { bad++; console.log('A saved search does not say: ' + mute.join(', ')); } else console.log(Object.keys(FILTERS).length + ' filters named in a saved search');
+process.exit(bad ? 1 : 0);

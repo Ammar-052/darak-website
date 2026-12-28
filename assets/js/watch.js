@@ -110,10 +110,39 @@ window.DARAK_WATCH = (function () {
     if (zones.length) bits.push(zones.map(function (z) { return DARAK.label(D.phases, z) || z; }).join(' / '));
     else if (f.city) bits.push(DARAK.label(D.cities, f.city) || f.city);
 
-    if (f.price_max) bits.push(I18N.t('watch_upto') + ' ' + I18N.money(Number(f.price_max)));
-    else if (f.price_min) bits.push(I18N.t('watch_from') + ' ' + I18N.money(Number(f.price_min)));
+    const L = function (ar, en) { return I18N.lang === 'ar' ? ar : en; };
+    const span = function (lo, hi, show) {
+      return lo && hi ? L('من ', 'from ') + show(lo) + L(' إلى ', ' to ') + show(hi)
+        : hi ? I18N.t('watch_upto') + ' ' + show(hi) : I18N.t('watch_from') + ' ' + show(lo);
+    };
+    if (f.price_min || f.price_max) bits.push(span(f.price_min, f.price_max, function (v) { return I18N.money(Number(v)); }));
 
     if (f.purpose) bits.push(DARAK.label(D.purposes, f.purpose) || f.purpose);
+    else if (f.group) bits.push(f.group === 'rent' ? L('للإيجار', 'For rent') : L('للبيع', 'For sale'));
+
+    /* Everything else that was chosen. Left out, two different searches had
+       one name, and "any unit" was the name of a very particular one. */
+    if (f.area_min || f.area_max) bits.push(span(f.area_min, f.area_max, I18N.num) + L(' م²', ' m²'));
+    if (f.baths) bits.push(I18N.num(f.baths) + '+ ' + I18N.t('bathrooms'));
+    if (f.floor) bits.push(I18N.t('floor') + ' ' + (DARAK.label(D.floors, f.floor) || f.floor));
+    if (f.finishing) bits.push(DARAK.label(D.finishings, f.finishing) || f.finishing);
+    if (f.garden) bits.push(L('أرضي بحديقة خاصة', 'Ground floor with its own garden'));
+    if (f.cluster) bits.push(L('المجموعة رقم ', 'Group no. ') + f.cluster);
+    if (f.model) bits.push(I18N.t('model') + ' ' + f.model);
+    if (f.booked) bits.push(L('حجز قديم', 'An old booking'));
+    if (f.ready) bits.push(L('جاهزة للاستلام', 'Ready now'));
+    if (f.max_down) bits.push(I18N.t('max_down') + ' ' + I18N.money(Number(f.max_down)));
+    if (f.min_years) bits.push(I18N.num(f.min_years) + '+ ' + L('سنوات', 'years'));
+    [['view', 'views'], ['aspect', 'aspects'], ['furnished', 'furnishings'], ['amenities', 'amenities']].forEach(function (x) {
+      const names = [].concat(f[x[0]] || []).map(function (v) { return DARAK.label(D[x[1]], v); }).filter(Boolean);
+      if (names.length) bits.push(names.join(L('، ', ', ')));
+    });
+    if (f.deal) bits.push(L('أقل من المشابه', 'Below similar units'));
+    if (f.sure) bits.push(L('معروضة حاليًا', 'Currently advertised'));
+    if (f.fresh) bits.push(L('آخر 30 يوم', 'Last 30 days'));
+    if (f.featured) bits.push(L('المدفوعة فقط', 'Paid adverts only'));
+    if (f.words) bits.push([].concat(f.words).join(L('، ', ', ')));
+    if (f.code) bits.push(I18N.t('code') + ' ' + f.code);
     if (f.q) bits.push('"' + f.q + '"');
     return bits.filter(Boolean).join(' · ');
   }
@@ -133,7 +162,7 @@ window.DARAK_WATCH = (function () {
       const href = 'properties.html?' + query(w.f);
       return '<li class="watch' + (n ? ' watch--new' : '') + '">' +
         '<div class="watch__main">' +
-          '<a class="watch__label" href="' + href + '">' + DARAK.esc(w.label) + '</a>' +
+          '<a class="watch__label" href="' + href + '">' + DARAK.esc(describe(w.f)) + '</a>' +
           '<p class="watch__meta">' +
             DARAK.esc(I18N.num(total) + ' ' + I18N.t('results')) +
             ' · ' + DARAK.esc(I18N.t('watch_since') + ' ' + I18N.date(w.made)) +

@@ -566,9 +566,8 @@
         said.textContent = (r.notes && r.notes[0]) || L('لم أفهم بعد. جرّب: شقة، فيلا، B12، 3 غرف، تحت 6 مليون، إيجار.',
                              'Not sure yet. Try: flat, villa, B12, 3 bedrooms, under 6 million, rent.');
       } else {
-        const FIELD = { view: 'views', aspect: 'aspects', furnished: 'furnishings' };
         const bits = (r.known || [])
-          .concat((r.recorded || []).map(x => DARAK.label(DARAK.data()[FIELD[x.field]], x.value) || x.value))
+          .concat((r.recorded || []).map(DARAK_ASK.named))
           .concat((r.written || []).map(w => '\u201C' + w + '\u201D'));
         said.className = 'smartbar__said';
         said.innerHTML = DARAK.icon('check') + '<span>' + DARAK.esc(L('سنبحث عن: ', 'Searching for: ')) +

@@ -528,6 +528,17 @@ window.DARAK_ASK = (function () {
 
   /* ------------------------------ the panel ---------------------------- */
 
+  /* What a recorded box is called, in the language on screen. The home page
+     says the same words from here: it once wrote "typ" to an Arabic reader. */
+  const LOOKUP = { view: 'views', aspect: 'aspects', furnished: 'furnishings', floor: 'floors', finishing: 'finishings' };
+  function named(x) {
+    if (x.label) return x.label;
+    const list = DARAK.data()[LOOKUP[x.field]], row = list && DARAK.label(list, x.value);
+    if (row) return (x.field === 'floor' ? I18N.t('floor') + ' ' : '') + row;
+    const t = WORDS.filter(function (w) { return w.field === x.field && w.value === x.value && w.ar; })[0];
+    return t ? say(t.ar, t.en) : String(x.value);
+  }
+
   function explain(r) {
     const out = document.getElementById('ask-out');
     if (!out) return;
@@ -537,7 +548,6 @@ window.DARAK_ASK = (function () {
       return;
     }
     out.hidden = false;
-    const LOOKUP = { view: 'views', aspect: 'aspects', furnished: 'furnishings', floor: 'floors', finishing: 'finishings' };
     let html = '';
 
     const line = function (tag, cls, items, extra) {
@@ -555,7 +565,7 @@ window.DARAK_ASK = (function () {
     if (r.recorded && r.recorded.length) {
       const all = DARAK.data().properties || [];
       const labels = r.recorded.map(function (x) {
-        const row = x.label || (x.field === 'floor' ? I18N.t('floor') + ' ' : '') + (DARAK.label(DARAK.data()[LOOKUP[x.field]], x.value) || x.value);
+        const row = named(x);
         const n = DARAK.countIf({}, x.field, LOOKUP[x.field] && !/^(floor|finishing)$/.test(x.field) ? [x.value] : x.value);
         return row + ' (' + I18N.num(n) + ')';
       });
@@ -681,8 +691,7 @@ window.DARAK_ASK = (function () {
       });
     });
     ['floor', 'finishing', 'booked', 'ready'].forEach(function (field) {
-      const v = q.get(field), t = v && WORDS.filter(function (x) { return x.field === field && x.value === v; })[0];
-      if (v) recorded.push({ field: field, value: v, label: t && t.ar ? say(t.ar, t.en) : '' });
+      if (q.get(field)) recorded.push({ field: field, value: q.get(field) });
     });
     const back = (q.get('words') || '').split(',').filter(Boolean);
     const labels = back.map(function (w) {
@@ -696,7 +705,7 @@ window.DARAK_ASK = (function () {
     }
   }
 
-  return { parse: parse, init: init, normalise: normalise, target: target };
+  return { parse: parse, init: init, named: named, normalise: normalise, target: target };
 })();
 
 if (window.DARAK && DARAK.boot) DARAK.boot(function () { DARAK_ASK.init(); });
