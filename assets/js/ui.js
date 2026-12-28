@@ -62,7 +62,7 @@ const DARAK = (function () {
      trusted while the record's price is the one it was read against; when the
      team changes the price, this is forgotten. `was` keeps the record's own
      word, for the team's list of adverts to correct. */
-  const SAID = ['floor', 'last', 'garden', 'finishing', 'model', 'cluster', 'phase', 'booked', 'alloc'];
+  const SAID = ['beds', 'floor', 'last', 'garden', 'finishing', 'model', 'cluster', 'phase', 'booked', 'alloc'];
   function withFacts(m) {
     const F = window.DARAK_FACTS;
     if (F) m.properties = m.properties.map(p => (F[p.code] ? layFacts(p, F[p.code]) : p));
@@ -72,6 +72,13 @@ const DARAK = (function () {
     const q = Object.assign({}, p), said = (p.said || []).slice();
     const blank = v => v === undefined || v === null || v === '';
     SAID.forEach(k => { if (!blank(f[k]) && blank(p[k])) { q[k] = f[k]; said.push(k); } });
+    /* The title says B14 and the box B12, or "detached villa" and the box "flat".
+       Same rule as `pay`: only against the word it was read against, and `rec`
+       keeps that word for the team's list. */
+    [['kind', 'type'], ['place', 'phase']].forEach(x => {
+      const o = f[x[0]]; if (!o || p[x[1]] !== o.at) return;
+      q.rec = Object.assign({}, q.rec, { [x[1]]: o.at }); q[x[1]] = o.is; said.push(x[1]);
+    });
     const y = f.pay, old = p.installment || {};
     const rec = p.purpose === 'sale_cash' ? p.price : p.purpose === 'sale_installment' ? old.total : null;
     if (y && Number(rec) === y.at && blank(old.down)) {
@@ -550,6 +557,10 @@ const DARAK = (function () {
            esc(label(DATA().statuses, id)) + '</span>';
   }
 
+
+  /** Somebody who asks for a villa is shown twin and town houses too: people
+      call them all "فيلا". Asked for by name, each comes alone. */
+  const isType = (want, has) => want === has || (want === 'villa' && /^(twinhouse|townhouse|ivilla)$/.test(has));
 
   function typeLabel(id, plural) {
     const r = lk.type(id);
@@ -1218,7 +1229,7 @@ const DARAK = (function () {
     if (zones.length && zones.indexOf(p.phase) === -1) return false;
 
     const types = asList(f.type);
-    if (types.length && types.indexOf(p.type) === -1) return false;
+    if (types.length && !types.some(t => isType(t, p.type))) return false;
 
     if (given(f.model)     && p.model !== f.model)         return false;
     if (given(f.finishing) && p.finishing !== f.finishing) return false;
@@ -1887,7 +1898,7 @@ const DARAK = (function () {
 
   return {
     swipe,
-    cfg: CFG, data: DATA, icon, hydrateIcons, lk, label, typeLabel, locationLine,
+    cfg: CFG, data: DATA, icon, hydrateIcons, lk, label, typeLabel, isType, locationLine,
     propertyUrl, teamUnitUrl, isListed, liveReady, telLink, waLink, waAboutProperty, priceMarkup, restText, floorText, partOnly, oddPrice, purposeBadgeClass,
     card, esc, plain, prose, matches, search, effectivePrice, priceOf, priceAxis, countBy,
     photoUrl, photoCount, photoTotal, photos, cdn, offerText, galleryMarkup,

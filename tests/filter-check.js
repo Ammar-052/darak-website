@@ -72,7 +72,7 @@ window.DARAK_FILTER_CHECK = (function () {
     if (zones.length && zones.indexOf(u.phase) < 0) return false;
 
     const types = list(f.type);
-    if (types.length && types.indexOf(u.type) < 0) return false;
+    if (types.length && types.indexOf(u.type) < 0 && !(types.indexOf('villa') > -1 && ['twinhouse', 'townhouse', 'ivilla'].indexOf(u.type) > -1)) return false;   // a twin house is a kind of villa
 
     if (set(f.model)     && u.model !== f.model) return false;
     if (set(f.finishing) && u.finishing !== f.finishing) return false;
@@ -419,7 +419,10 @@ window.DARAK_FILTER_CHECK = (function () {
       derived.every(u => u.said.every(k => k === 'pay' ? !!u.installment : u[k] !== undefined && u[k] !== null && u[k] !== '')));
     check('⑤c `said` never names anything but the fields read from the advert',
       derived.every(u => u.said.every(k => ['view', 'aspect', 'furnished', 'floor', 'finishing', 'garden', 'model',
-        'cluster', 'phase', 'booked', 'alloc', 'pay'].indexOf(k) > -1)));
+        'cluster', 'phase', 'booked', 'alloc', 'pay', 'type', 'beds'].indexOf(k) > -1)));
+    check('⑤c where the title corrects the record, the record\'s own word is kept and the new one is a real id',
+      units.some(u => u.rec) && units.every(u => !u.rec || Object.keys(u.rec).every(k => (k === 'type' || k === 'phase') && u.rec[k] !== u[k] && u.said.indexOf(k) > -1 &&
+        (k === 'type' ? DARAK.data().types : DARAK.data().phases).some(x => x.id === u[k]))));
     check('⑤c every floor and finishing is a real id, so the list can offer it',
       units.every(u => (!u.floor || (DARAK.data().floors || []).some(x => x.id === String(u.floor))) &&
                        (!u.finishing || (DARAK.data().finishings || []).some(x => x.id === u.finishing))));

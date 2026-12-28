@@ -185,11 +185,43 @@ function payOf(p, t) {
 
 /* ------------------------------------------------------------------ the lot */
 const HAND = fs.existsSync(path.join(__dirname, 'facts-by-hand.json')) ? JSON.parse(fs.readFileSync(path.join(__dirname, 'facts-by-hand.json'), 'utf8')) : {};
+/* The title names what it is and where, and the portal's box says another thing:
+   B14 filed under B12, a shop in Craft Zone filed under Privado, a detached villa
+   filed as a flat. Whoever filters by the box never meets it. Only the title
+   counts (the body names the neighbours), only one name in it, and for a group
+   nothing in the body may disagree. */
+const PLACE = [['CRAFT', /كرافت|craft ?zone/], ['EASTHUB', /ايست ?هاب|east ?hub/], ['OPENAIR', /اوبن ?[اي]ير|open ?air/]];
+const GROUP = /(?:^|[^a-z0-9])b ?-?(1[0-5]|[1-9])(?!\d)/g;
+function placeOf(p, title, t) {
+  if (p.city !== 'madinaty' || HOUSE.test(p.type)) return undefined;
+  if (/^(shop|office|clinic|restaurant|cafe)$/.test(p.type)) { const s = PLACE.filter(x => x[1].test(title)); return s.length === 1 ? s[0][0] : undefined; }
+  const b = one(all(GROUP, title)), every = all(GROUP, t);
+  return p.phase && b && every.size === 1 ? 'B' + b : undefined;
+}
+function kindOf(p, title) {
+  if (!/^(apartment|villa)$/.test(p.type)) return undefined;
+  const t = title.replace(/(?:فيو|علي|حياه|امام|view)\s*(?:ال)?(?:فيلات|فيلا|villas?)|فيلات|فيلا مصغره/g, ' ');
+  const twin = /توين|twin ?house/.test(t), town = /تاون|town ?house/.test(t), villa = /فيلا|فيللا|(?<![a-z])villa/.test(t);
+  if (twin && town) return undefined;
+  if (p.area >= 150 && (twin || town)) return twin ? 'twinhouse' : 'townhouse';
+  if (p.type === 'apartment' && villa && p.area >= 150 && !/شقه|شقت/.test(t)) return 'villa';      // "a flat finished like a villa" is a flat
+  if (p.type === 'apartment' && /شاليه|chalet/.test(t)) return 'chalet';
+  return undefined;
+}
 function read(p) {
   let d = {}; try { d = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/data/desc', p.code + '.json'), 'utf8')); } catch (e) { /* title only */ }
   const arabic = s => (String(s || '').match(/[\u0621-\u064a]/g) || []).length;
   const body = arabic(d.ar) > 60 ? d.ar : (d.ar || '') + '\n' + (d.en || '');
-  const title = norm(p.title_ar), t = title + '\n' + norm(body), f = {}, house = HOUSE.test(p.type);
+  const title = norm(p.title_ar), t = title + '\n' + norm(body), f = {}, kind = kindOf(p, title);
+  if (kind) { f.kind = { at: p.type, is: kind }; p = Object.assign({}, p, { type: kind }); }
+  const spot = placeOf(p, title, t);
+  if (spot && !p.phase) f.phase = spot;
+  else if (spot && spot !== p.phase) f.place = { at: p.phase, is: spot };
+  if (spot) p = Object.assign({}, p, { phase: spot });
+  /* A studio is a flat with one bedroom; ten were filed with no number at all,
+     and a search for one bedroom passed them by. */
+  if (p.type === 'apartment' && !p.beds && !/\d\s*غرف|غرفت|غرف نوم/.test(t.replace(/(?:^|\D)1\s*غرف/g, ' ')) && /[اأ]?ستد*يو|ستوديو|studio|غرفه نوم/.test(t)) f.beds = 1;
+  const house = HOUSE.test(p.type);
 
   if (!house) {
     /* Many adverts sign off with our own address: "second floor, over the bank" */
@@ -255,4 +287,4 @@ if (mode === 'pay') {
     'window.DARAK_FACTS = {\n' + body + '\n};\n');
   console.log('assets/js/facts.js', Object.keys(facts).length, 'units');
 }
-console.log(['floor', 'last', 'garden', 'finishing', 'model', 'cluster', 'phase', 'booked', 'alloc', 'pay'].map(k => k + ' ' + count(k)).join(' · '));
+console.log(['kind', 'place', 'beds', 'floor', 'last', 'garden', 'finishing', 'model', 'cluster', 'phase', 'booked', 'alloc', 'pay'].map(k => k + ' ' + count(k)).join(' · '));

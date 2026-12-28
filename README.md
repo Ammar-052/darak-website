@@ -232,6 +232,17 @@ read: the site asks a visitor to prove they are a person, and that is not someth
 to get around. Bayut can send the office its own adverts as a file; that file can be
 compared with ours.
 
+### When the title and the box disagree
+
+21 units named another place in their title than the portal's box (B14 filed under
+B12, a shop in Craft Zone under Privado), 51 another type (a detached villa filed as
+a flat, a twin house as a villa), and 9 studios had no bedroom count. A customer who
+filtered never met them. `tools/read-facts.js` now takes the title's word (`kind`,
+`place`, `beds`), only when the title names one thing and, for a group, nothing in the
+text disagrees. The record itself is not changed: `rec` keeps its word, the team still
+sees the disagreement in "جودة الإعلانات", and once they correct the box this is
+dropped. A search for "فيلا" includes twin and town houses.
+
 ### The 700,000-a-month flat, worked through
 
 | | |

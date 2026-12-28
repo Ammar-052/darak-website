@@ -37,7 +37,7 @@
   function beds(list, n) { return list.filter(function (p) { return Number(p.beds) === n; }).map(function (p) { return p.price; }); }
 
   function rows() {
-    const D = DARAK.data(), all = cash(open()).filter(function (p) { return p.type === S.type; });
+    const D = DARAK.data(), all = cash(open()).filter(function (p) { return DARAK.isType(S.type, p.type); });
     const out = [];
     D.phases.forEach(function (ph) {
       const L = all.filter(function (p) { return p.phase === ph.id; });
@@ -67,7 +67,7 @@
     const R = rows(), shown = R.filter(function (r) { return r.mid; });
     const top = Math.max.apply(null, shown.map(function (r) { return r.mid; }).concat([1]));
     const apt = cash(open()).filter(function (p) { return p.type === 'apartment' && p.city === 'madinaty'; });
-    const vil = cash(open()).filter(function (p) { return p.type === 'villa' && p.city === 'madinaty'; });
+    const vil = cash(open()).filter(function (p) { return DARAK.isType('villa', p.type) && p.city === 'madinaty'; });
     const rent = open().filter(function (p) { return p.purpose === 'rent_newlaw' && p.type === 'apartment' && DARAK.priceOf(p); });
     const furn = open().filter(function (p) { return p.purpose === 'rent_furnished' && p.type === 'apartment' && DARAK.priceOf(p); });
     const ppm = function (L) { return mid(L.map(function (p) { return p.price / p.area; })); };

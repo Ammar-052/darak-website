@@ -122,6 +122,7 @@ window.DARAK_ADVERT = (function () {
       filters by the box never meets the unit the title describes. */
   const HOUSE = /^(villa|twinhouse|townhouse|ivilla)$/;
   function clash(p) {
+    if (p.rec) p = Object.assign({}, p, p.rec);            // what the record says, not what the page made of it (ui.js)
     const t = norm(p.title_ar || ''), x = read(p.title_ar || '').data, ty = first(t, TYPES), out = [];
     const add = function (k, says, has) { out.push({ k: k, says: says, has: has }); };
     if (ty && p.type && ty !== p.type && !(ty === 'villa' && HOUSE.test(p.type)) && !(ty === 'apartment' && HOUSE.test(p.type)) && !(HOUSE.test(p.type) && !HOUSE.test(ty) && ty !== 'chalet')) add('type', ty, p.type);

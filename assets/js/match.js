@@ -51,7 +51,7 @@ window.DARAK_MATCH = (function () {
     if (!w.enough || !d) return null;
     if (w.group && group(d) !== w.group) return null;
     if (w.ref && String(d.code) === String(w.ref.code)) return null;
-    if (w.types.length && w.types.indexOf(d.type) < 0) return null;
+    if (w.types.length && !w.types.some(function (t) { return DARAK.isType(t, d.type); })) return null;
     let s = 0; const why = [], p = price(d);
     if (w.budget) {
       if (!p || p > w.budget * 1.1 || p < w.budget * .5) return null;

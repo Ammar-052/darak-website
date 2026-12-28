@@ -69,7 +69,7 @@
     bayut: ['محتاجة حساب دارك عندهم يطلب ملف الإعلانات.', 'Needs Darak\u2019s account there to ask for the listings feed.']
   };
   /* Read from the advert's words, offered for the empty boxes */
-  const AD_FACTS = ['phase', 'cluster', 'floor', 'garden', 'finishing', 'model', 'booked'];
+  const AD_FACTS = ['beds', 'phase', 'cluster', 'floor', 'garden', 'finishing', 'model', 'booked'];
   const MISSING = {
     purpose: ['الغرض (بيع / إيجار)', 'Purpose'], type: ['النوع', 'Type'], city: ['المدينة', 'City'],
     area: ['المساحة', 'Area'], price: ['السعر', 'Price'], title: ['العنوان', 'Title'], photos: ['الصور', 'Photos']
