@@ -42,7 +42,7 @@ const follow = (lang, phone) => async h => {
     const said = await h.js(`const q=new URLSearchParams(${JSON.stringify(href.split('?')[1] || '')}),by={};DARAK.data().properties.forEach(p=>by[p.code]=p);
       const cards=[...new Set([...document.querySelectorAll('#results a[href*="code="]')].map(a=>new URL(a.href).searchParams.get('code')))].map(c=>by[c]).filter(Boolean);
       if(!cards.length) return 'no units';
-      const wrong=cards.filter(p=>['city','type','phase','purpose'].some(k=>q.get(k)&&q.get(k)!==String(p[k])));
+      const wrong=cards.filter(p=>['city','type','phase','purpose'].some(k=>q.get(k)&&q.get(k)!==String(p[k])&&!(k==='type'&&DARAK.isType(q.get(k),p.type))));
       if(wrong.length) return wrong.length+' of '+cards.length+' units are something else';
       const h1=document.querySelector('h1').innerText.trim(); if(/(^| )(في|in)$/.test(h1)) return 'the title has no name: '+h1;
       if([...document.querySelectorAll('.activechip')].some(c=>!c.innerText.replace(/[✕\\s]/g,''))) return 'a chip without a name';
