@@ -6,7 +6,7 @@
    words in a window and lets go outside it, and carries a client from one column
    to the next. Made-up database only.
    ========================================================================== */
-const { walks } = require('./hands.js'); const sleep = ms => new Promise(r => setTimeout(r, ms));
+const { walks, tell } = require('./hands.js'); const sleep = ms => new Promise(r => setTimeout(r, ms));
 const all = []; const need = (ok, what) => { if (!ok) all.push(what); };
 const at = (h, sel, n) => h.js(`const e=[...document.querySelectorAll(${JSON.stringify(sel)})].filter(x=>x.offsetParent!==null)[${n || 0}]; if(!e) return null; e.scrollIntoView({block:'center',behavior:'instant'}); await new Promise(r=>setTimeout(r,250)); const r=e.getBoundingClientRect(); return {x:r.left+r.width/2,y:r.top+r.height/2,l:r.left,r:r.right,t:r.top,b:r.bottom,w:r.width}`);
 const thumb = (h, sel) => h.js(`const e=document.querySelector(${JSON.stringify(sel)}); e.scrollIntoView({block:'center',behavior:'instant'}); await new Promise(r=>setTimeout(r,250)); const r=e.getBoundingClientRect(),f=(e.value-e.min)/((e.max-e.min)||1),k=getComputedStyle(e).direction==='rtl'?1-f:f; return {x:r.left+10+(r.width-20)*k,y:r.top+r.height/2,v:+e.value,l:r.left,r:r.right,rtl:getComputedStyle(e).direction==='rtl'}`);
@@ -105,4 +105,4 @@ const outside = async h => {
 };
 walks([{ name: 'price and area sliders', walk: sliders('ar') }, { name: 'sliders in English', lang: 'en', walk: sliders('en') }, { name: 'the calculator', walk: calc }, { name: 'pulling photos', walk: pull }, { name: 'a price written slowly', walk: slowly }, { name: 'the usual prices on the line', walk: reach }, { name: 'a finger', phone: true, walk: finger },
   { name: 'numbers, customers', walk: numbers(['index.html', 'properties.html', 'add-property.html', 'contact.html', 'prices.html']) }, { name: 'numbers, team', who: 'hisham', walk: numbers(['staff.html#clients', 'staff.html#tools', 'inventory.html#new', 'staff.html#deals']) },
-  { name: 'carrying a client', who: 'hisham', walk: carry }, { name: 'letting go outside', who: 'ammar', walk: outside }], 3).then(bad => { console.log(all.length + ' to look at'); all.forEach(x => console.log('   ' + x)); process.exit(bad || all.length ? 1 : 0); });
+  { name: 'carrying a client', who: 'hisham', walk: carry }, { name: 'letting go outside', who: 'ammar', walk: outside }], 3).then(bad => { console.log(all.length + ' to look at'); all.forEach(x => { console.log('   ' + x); tell('error', x); }); process.exit(bad || all.length ? 1 : 0); });

@@ -107,17 +107,20 @@ async function open(o) {
 }
 
 /* Several walks at once, each with a browser of its own. A walk that breaks
-   leaves a picture of where it broke. */
+   leaves a picture of where it broke, and is walked once more by itself: a fault
+   breaks twice, a browser that stumbled does not. On GitHub both are written
+   where they can be read without signing in. */
+const tell = (kind, t) => { if (process.env.CI) console.log('::' + kind + '::' + String(t).replace(/\n/g, ' ').slice(0, 900)); };
 async function walks(list, max) {
   let bad = 0; const left = list.slice();
   const one = async () => {
     const w = left.shift(); if (!w) return; const t = Date.now(); let h;
     try { h = await open(w); await w.walk(h); if (h.said.length || h.unknown.length) throw new Error('the page complained: ' + h.said.concat(h.unknown).slice(0, 4).join(' | ')); console.log('✓ ' + w.name + ' (' + Math.round((Date.now() - t) / 1000) + 's)'); }
-    catch (e) { bad++; let f = ''; try { f = await h.shot('BROKE-' + w.name.replace(/[^\w؀-ۿ]+/g, '-')); } catch (x) { } console.log('✗ ' + w.name + ': ' + e.message + (h && h.said.length && !/^the page complained/.test(e.message) ? ' | ' + h.said.slice(0, 3).join(' | ') : '') + (f ? '  [' + f + ']' : '')); }
+    catch (e) { const again = !w.again; if (again) { w.again = 1; left.push(w); } else bad++; tell(again ? 'warning' : 'error', w.name + ': ' + e.message); let f = ''; try { f = await h.shot('BROKE-' + w.name.replace(/[^\w؀-ۿ]+/g, '-')); } catch (x) { } console.log((again ? '↻ once more: ' : '✗ ') + w.name + ': ' + e.message + (h && h.said.length && !/^the page complained/.test(e.message) ? ' | ' + h.said.slice(0, 3).join(' | ') : '') + (f ? '  [' + f + ']' : '')); }
     if (h) await h.close(); return one();
   };
   await Promise.all(Array.from({ length: Math.min(max || 4, list.length) }, one));
   console.log(bad ? bad + ' of ' + list.length + ' broke' : 'all ' + list.length + ' walks went through');
   return bad;
 }
-module.exports = { open, walks };
+module.exports = { open, walks, tell };

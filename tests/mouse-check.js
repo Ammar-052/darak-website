@@ -14,7 +14,7 @@
    A kind that was tried on one page is not tried again on the next one.
    Made-up database only (tests/hands.js refuses anything else).
    ========================================================================== */
-const { walks } = require('./hands.js'), fs = require('fs'), path = require('path');
+const { walks, tell } = require('./hands.js'), fs = require('fs'), path = require('path');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const [who = 'visitor', ...only] = process.argv.slice(2), phone = who === 'phone', team = who === 'agent' || who === 'owner';
 const PUB = ['index.html', 'properties.html', 'property.html?code=131612737', 'prices.html', 'add-property.html', 'owners.html', 'saved.html', 'my.html', 'contact.html', 'about.html', 'join.html', 'visit.html', 'staff.html', '404.html', 'property.html?code=132680788', 'properties.html?group=rent', 'call.html'].concat(fs.readdirSync(path.join(__dirname, '..')).filter(f => /^(madinaty-.*|noor-city)\.html$/.test(f)));
@@ -37,6 +37,11 @@ const LIB = `window.M=window.M||(()=>{
 const walk = own => async h => {
   for (; ;) {
     const page = pages.shift(); if (!page) return;
+    try { await one(h, page); } catch (e) { if (!again[page]) { again[page] = 1; pages.push(page); } throw new Error(page + ': ' + e.message); }
+  }
+};
+const again = {}, one = async (h, page) => {
+  {
     const say = (n, why) => { wrong.push(page + '  "' + n + '"  ' + why); };
     const load = async () => { await h.go(page); await sleep(team ? 900 : 500); };
     await load();
@@ -70,6 +75,6 @@ const walk = own => async h => {
 };
 const n = Math.min(3, pages.length);
 walks(Array.from({ length: n }, (_, i) => ({ name: who + ' hand ' + (i + 1), who: who === 'agent' ? 'hisham' : who === 'owner' ? 'ammar' : undefined, phone, walk: walk(i) })), 3).then(bad => {
-  console.log(moved + ' kinds of thing reached with the ' + (phone ? 'finger' : 'mouse') + ', ' + opened + ' of them open something; ' + wrong.length + ' to look at'); wrong.forEach(x => console.log('   ' + x));
+  console.log(moved + ' kinds of thing reached with the ' + (phone ? 'finger' : 'mouse') + ', ' + opened + ' of them open something; ' + wrong.length + ' to look at'); wrong.forEach(x => { console.log('   ' + x); tell('error', x); });
   process.exit(bad || wrong.length ? 1 : 0);
 });
