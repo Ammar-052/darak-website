@@ -5289,3 +5289,6 @@ body.has-mobilebar .wa-float { display: none; }
   .land .prtab td:nth-child(2) { justify-content: flex-end; align-items: center; font-weight: 600; } .land .prtab td:nth-child(2)::before { content: none; } .land .prtab td:nth-child(4) { justify-content: flex-end; }
 }
 .fair--odd { border-color: var(--gold-400); } .pcard__price .sub--odd { color: var(--gold-700); }
+
+/* The one question in a row of answers. */
+.chip--ask { background: var(--gold-500); border-color: var(--gold-500); color: var(--brand-900); font-weight: 700; }

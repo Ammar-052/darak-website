@@ -33,7 +33,7 @@ for (const s of live) {
 /* A page that no longer has enough units to be worth reading is taken away. */
 L.LIST.filter(s => !live.includes(s) && fs.existsSync(path.join(R, s.id + '.html'))).forEach(s => { fs.unlinkSync(path.join(R, s.id + '.html')); console.log('taken away: ' + s.id); });
 
-const links = '<!-- land:start, written by tools/build-pages.js --><section class="section section--sand land-links"><div class="container"><h2 data-en="Go straight to what you are looking for">ادخل مباشرة على ما تبحث عنه</h2><div class="chips">' + live.map(s => '<a class="chip" href="' + s.id + '.html" data-en="' + esc(s.h[1]) + '">' + esc(s.h[0]) + '</a>').join('') + '</div></div></section><!-- land:end -->';
+const links = '<!-- land:start, written by tools/build-pages.js --><section class="section section--sand land-links"><div class="container"><h2 data-en="Go straight to what you are looking for">ادخل مباشرة على ما تبحث عنه</h2><div class="chips"><a class="chip chip--ask" href="prices.html#suit" data-en="Which group suits me?">أي مجموعة تناسبني؟</a>' + live.map(s => '<a class="chip" href="' + s.id + '.html" data-en="' + esc(s.h[1]) + '">' + esc(s.h[0]) + '</a>').join('') + '</div></div></section><!-- land:end -->';
 for (const f of ['index.html', 'properties.html', 'prices.html']) {
   const s = read(f), crlf = /\r\n/.test(fs.readFileSync(path.join(R, f), 'utf8'));
   const out = /<!-- land:start[\s\S]*?land:end -->/.test(s) ? s.replace(/<!-- land:start[\s\S]*?land:end -->/, () => links) : s.replace(/\n<\/main>/, () => '\n' + links + '\n</main>');

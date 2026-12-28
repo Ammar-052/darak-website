@@ -107,8 +107,28 @@
         'هذه أسعار مطلوبة وليست أسعار بيع تمّت، محسوبة الآن من الوحدات المعروضة كاش على الموقع. «سعر المتر» هو الأوسط: نصف الوحدات أقل منه ونصفها أعلى. ولا نكتب سعراً لمجموعة فيها أقل من ' + I18N.num(MIN) + ' وحدات. الدور والإطلالة والتشطيب تغيّر السعر داخل المجموعة الواحدة.',
         'These are asking prices, not completed sales, worked out now from the units offered for cash on this site. "Per m²" is the median: half ask less and half ask more. A group with fewer than ' + MIN + ' units gets no figure. Floor, view and finish move the price inside any one group.')) + '</p>';
     /* After the fonts and the header have settled, or the row drifts away. */
-    if (location.hash.length > 1) setTimeout(mark, 350);
+    land();
   }
+
+  /* The live inventory arrives a moment later and draws the page again, which
+     pushed the place somebody asked for out of view. So: go there again after
+     each drawing, until they touch the page themselves. */
+  let theirs = false, due = 0;
+  ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(function (k) { window.addEventListener(k, function () { theirs = true; }, { passive: true }); });
+  function land() {
+    if (theirs || location.hash.length < 2) return;
+    clearTimeout(due); due = setTimeout(function () { hold(4, null); }, 350);
+  }
+  /* The browser makes a jump of its own once everything is loaded, to where the
+     place used to be. Look again a few times, and go back if it moved. */
+  function hold(times, was) {
+    let el = null; try { el = document.getElementById(decodeURIComponent(location.hash.slice(1))); } catch (e) { }
+    if (theirs || !el || !times) return;
+    if (was === null || Math.abs(el.getBoundingClientRect().top - was) > 4) mark();
+    const now = el.getBoundingClientRect().top;
+    clearTimeout(due); due = setTimeout(function () { hold(times - 1, now); }, 450);
+  }
+  if (window.ResizeObserver) { const m = document.getElementById('main'); if (m) new ResizeObserver(land).observe(m); }
 
   function mark() {
     let id = ''; try { id = decodeURIComponent(location.hash.slice(1)); } catch (e) { return; }
@@ -123,7 +143,7 @@
     if (b) { S.type = b.dataset.ptype; draw(); }
   });
   document.addEventListener('darak:lang', draw);
-  window.addEventListener('hashchange', mark);
+  window.addEventListener('hashchange', function () { theirs = false; mark(); });
   if (window.DARAK && DARAK.boot) DARAK.boot(draw); else document.addEventListener('DOMContentLoaded', draw);
 })();
 
